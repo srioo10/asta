@@ -523,14 +523,14 @@
    "31e03dc7",
    "77a1e4c8"
   ],
-  "deepseek_weak": [
-   "ac/get_abs: precision only"
-  ],
   "luna_side_effect": [
    "1c16c74b"
   ],
   "luna_return_shape_only": [
    "f181c657"
+  ],
+  "deepseek_precision_only": [
+   "d01b971a"
   ]
  }
 }
