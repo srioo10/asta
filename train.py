@@ -86,7 +86,8 @@ def pick(root, most, rng):
 
 def twin(root, t, to):
     """A copy of the library with the bug in it. Hard links, so it's quick."""
-    subprocess.run(["cp", "-al", str(root), str(to)], check=True); p = to / t["file"]; p.unlink(); p.write_text(t["new"]); return to
+    subprocess.run(["rm", "-rf", str(to)], check=True); subprocess.run(["cp", "-al", str(root), str(to)], check=True);      # an old copy would make cp nest the new one inside it
+    p = to / t["file"]; p.unlink(); p.write_text(t["new"]); return to
 
 
 def real():
@@ -181,7 +182,10 @@ def score():
             if r: res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "model": model, "tries": r, "search": more})
         pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)])
         if len(res) % 50 < len(said): print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
-    with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
+    def safe(t):
+        try: one(t)
+        except Exception as e: print("skipped", t["id"], repr(e)[:300], flush=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(safe, todo))
     Path("/kaggle/working/scores.json").write_text(json.dumps(res)); summary(res)
 
 

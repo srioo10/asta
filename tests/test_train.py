@@ -76,3 +76,9 @@ def test_training_only_asks_for_the_teacher_when_told_to(tmp_path):
     for taught in ("", "yes"):
         t.build("learn", "0", tmp_path, taught); m = json.loads((tmp_path / "kernel-metadata.json").read_text())
         assert ("srioocode/asta-score-teacher" in m["kernel_sources"]) == bool(taught) == bool(m["dataset_sources"]) and "srioocode/asta-score-0" in m["kernel_sources"]
+
+
+def test_a_planted_bug_copy_replaces_an_old_one(tmp_path):
+    root = tmp_path / "lib"; (root / "pkg").mkdir(parents=True); (root / "pkg/a.py").write_text("x = 1\n"); to = tmp_path / "twin"
+    for n in (2, 3): t.twin(root, {"file": "pkg/a.py", "new": f"x = {n}\n"}, to)
+    assert (to / "pkg/a.py").read_text() == "x = 3\n" and not (to / "lib").exists() and (root / "pkg/a.py").read_text() == "x = 1\n"
