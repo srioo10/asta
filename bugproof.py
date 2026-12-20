@@ -374,11 +374,12 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     return weak
 
 
-def check(pair, ch, root, budget=60, first=(), stats=None):
-    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
-    stats = stats if stats is not None else {}; t0, reached, broke, strange = time.time(), set(), None, 0; tests = whole_tests(root, ch)
+def scout(pair, ch, root, budget):
+    """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function."""
+    if "scouted" in ch: return ch["scouted"]
+    t0, reached, broke, strange = time.time(), set(), None, 0; tests = whole_tests(root, ch)
     for k in range(0, len(tests), 12):
-        if time.time() - t0 > budget * .3 or len(reached) >= 10: break
+        if time.time() - t0 > budget or len(reached) >= 10: break
         a, b = pair.run(ch, tests[k:k + 12], 4)
         if isinstance(a, dict) or isinstance(b, dict): break
         for c, x, y in zip(tests[k:k + 12], a, b):
@@ -387,6 +388,12 @@ def check(pair, ch, root, budget=60, first=(), stats=None):
                 if pair.steady(ch, c, kind): broke = {"kind": kind, "case": c, "old": "the test passes" if "ok" in x else outcome(x), "new": "the test passes" if "ok" in y else outcome(y), "odd": False}; reached = {c["test"]}
                 else: strange += 1
         if broke: break
+    ch["scouted"] = reached, broke; return ch["scouted"]
+
+
+def check(pair, ch, root, budget=60, first=(), stats=None):
+    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
+    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
     stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
     return hit if hit and not hit.get("odd") else broke or hit
 
@@ -522,11 +529,40 @@ def claim_cases(root, ch, text):
         if len(parts) == 1 and need:
             args = [p or (spare.pop(0) if spare else None) for p in pick]
             if all(args): add(f"{parts[0]}({', '.join(args)})")
+        elif (f := function_of(ch["new"] or ch["old"])) and any(getattr(x, "id", "") in ("classmethod", "staticmethod") for x in f.decorator_list):
+            args = [p or (spare.pop(0) if spare else None) for p in pick]
+            if args and all(args): add(f"{parts[-2]}.{parts[-1]}({', '.join(args)})")
         elif len(parts) > 1:
             for me in list(spare):
                 rest = [k for k in spare if k != me]; args = [p or (rest.pop(0) if rest else None) for p in pick]
                 if all(args): add(f"{me}.{parts[-1]}({', '.join(args)})")
     return [{"setup": needs(c, known), "code": c, "pkg": "", "said": True} for c in dict.fromkeys(codes)]
+
+
+def woven(root, ch, text, reached, most=160):
+    """Comments often give a value but not the whole call. This puts their values into calls the project's tests already make."""
+    known = lookup(root, ch); last = ch["name"].split(".")[-1]; names = {last, last.lstrip("_").removeprefix("eval_")}; values, calls, parts = {}, [], []
+    for n in snippets(text):
+        if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name): values[n.targets[0].id] = ast.unparse(n.value); parts.append(n.value)
+        elif isinstance(n, ast.Expr):
+            (calls if isinstance(n.value, ast.Call) and called(n.value) in names else parts).append(n.value)
+            parts += [n.value.left] if isinstance(n.value, ast.Compare) else []
+    parts = list({ast.unparse(v): v for v in parts if isinstance(v, (ast.Call, ast.BinOp, ast.UnaryOp, ast.List, ast.Tuple))}.values())[:5]; out = []
+    for c in seeds(root, ch, 60, reached):
+        t = ast.parse(c["code"])
+        if len(t.body) != 1 or len(c["code"]) > 300 or not isinstance(v := t.body[0].value, ast.Call): continue
+        new = []
+        for n in ast.walk(v):                                               # the same call with the comment's arguments
+            if isinstance(n, ast.Call) and called(n) in names:
+                for w in calls: was = n.args, n.keywords; n.args, n.keywords = w.args, w.keywords; new.append(ast.unparse(t)); n.args, n.keywords = was
+        for i, was in enumerate(v.args[:2]):                                # or the comment's value in place of one of the test's
+            for w in parts: v.args[i] = w; new.append(ast.unparse(t)); v.args[i] = was
+        have = {a.asname or a.name for n in ast.walk(ast.parse(c["setup"])) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names} | {n.id for n in ast.walk(ast.parse(c["setup"])) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        for code in new:
+            use = {n.id for n in ast.walk(ast.parse(code)) if isinstance(n, ast.Name)}; code = "".join(f"{k} = {x}\n" for k, x in values.items() if k in use) + code
+            more = [l for l in needs(code, known).splitlines() if not any(isinstance(n, ast.Name) and n.id in have and isinstance(n.ctx, ast.Store) for n in ast.walk(ast.parse(l)))]
+            out.append({"setup": "\n".join([*more, c["setup"]]), "code": code, "pkg": c["pkg"], "woven": True})
+    return list({c["code"]: c for c in out}.values())[:most]
 
 
 def claim_prompt(ch, text, root):
@@ -551,7 +587,15 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
             if pair.steady(ch, cases[i], kind := differs(a[i], b[i])): return {"verdict": "proven", "hit": {"kind": kind, "case": cases[i], "old": outcome(a[i]), "new": outcome(b[i]), "odd": strange}, "ch": ch, "same": same}
         same += [(c["code"], outcome(y)) for c, x, y in zip(cases, a, b) if c.get("said") and "bad" not in x and "bad" not in y and not differs(x, y)]
     for ch in here:
-        if left := budget - (time.time() - t0) > 2:
+        cases = woven(root, ch, claim["text"], scout(pair, ch, root, budget * .25)[0])
+        for k in range(0, len(cases), 12):
+            if time.time() - t0 > budget * .6: break
+            a, b = pair.run(ch, cases[k:k + 12])
+            if isinstance(a, dict) or isinstance(b, dict): break
+            for c, x, y in sorted(zip(cases[k:], a, b), key=lambda r: len(r[0]["code"])):
+                if (kind := differs(x, y)) and not odd(x, y) and pair.steady(ch, c, kind): return {"verdict": "proven", "hit": {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": False}, "ch": ch, "same": same}
+    for ch in here:
+        if budget - (time.time() - t0) > 2:
             hit = check(pair, ch, root, max(5, (budget - (time.time() - t0)) / len(here)), claim_cases(root, ch, claim["text"]))
             if hit and (not near or near["hit"].get("odd")): near = {"verdict": "near", "hit": hit, "ch": ch, "same": same}
             if near and not near["hit"].get("odd"): break
@@ -647,7 +691,7 @@ def show(hit, ch, pair, i):
 def report(claim, r, pair, done, i):
     """One reviewer comment and what running the code says about it. Returns 1 for a proof."""
     line = re.sub(r"[*`]", "", next((l for l in claim["text"].splitlines() if l.strip()), ""))[:160]; at = f"{claim['file']}:{claim['line']}  {line}"
-    if r["verdict"] == "proven": print(f"PROVEN  {at}\n  {r['ch']['name']} {r['hit']['kind']}"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
+    if r["verdict"] == "proven": print(f"PROVEN  {at}\n  {r['ch']['name']} {r['hit']['kind']}" + (", with the comment's values in a call from the tests" if r["hit"]["case"].get("woven") else "")); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "near": print(f"NOT SHOWN, but the same code did change  {at}\n  {r['ch']['name']} {r['hit']['kind']}, which may be a different problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "outside": print(f"NOT CHECKED  {at}\n  it isn't about a changed function")
     else: print(f"NO PROOF  {at}\n  " + ("its example does the same before and after: " + "; ".join(f"{c.splitlines()[-1][9:]} gives {o[:80]}" for c, o in r["same"][:2]) if r["same"] else "nothing it says could be shown by running the code"))

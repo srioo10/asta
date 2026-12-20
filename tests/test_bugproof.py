@@ -144,3 +144,13 @@ def test_a_slowdown_is_measured(tmp_path):
     pair = b.Pair(tmp_path / "old", tmp_path / "new"); ch = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0][0]; stats = {}
     try: assert b.hunt(pair, ch, [b.as_case("from pkg.calc import f\nf(1)")], 3, stats=stats) is None and stats["slower"]["new"] > 3 * stats["slower"]["old"]
     finally: pair.close()
+
+
+def test_values_from_a_comment_go_into_calls_from_the_tests(tmp_path):
+    src = "def _inner(xs): return abs(xs[0])\ndef outer(xs, k): return _inner(xs) + k\n"; tests = "from pkg.calc import outer\ndef test_o():\n    assert outer([4], 1) == 5\n"
+    r = one(tmp_path, src.replace("abs(xs[0])", "xs[0]"), '{"file": "pkg/calc.py", "line": 1, "comment": "With `[-7, 2]` the sign is lost."}', src, tests)
+    assert r["verdict"] == "proven" and r["hit"]["case"]["code"] == "result = outer([-7, 2], 1)"
+
+
+def test_a_call_without_its_object_is_completed(tmp_path):
+    r = one(tmp_path, OLD.replace("k > 7", "k > 8"), "pkg/calc.py:13 `grow(8)` forgets the extra one"); assert r["verdict"] == "proven" and r["hit"]["case"]["code"] == "result = Box(4).grow(8)"
