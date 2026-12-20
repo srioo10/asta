@@ -440,34 +440,35 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     return weak
 
 
-def scout(pair, ch, root, budget):
-    """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function."""
-    if "scouted" in ch: return ch["scouted"]
-    reached, broke, strange, tried = set(), None, 0, set()
-    for far in (False, True):
-        if far:
-            if reached or broke or not (via := climb(root, ch)): break
-            ch["via"] = via
-        t0 = time.time(); tests = [c for c in whole_tests(root, ch) if c["test"] not in tried]
-        for k in range(0, len(tests), 12):
-            if time.time() - t0 > budget or len(reached) >= 10: break
-            tried |= {c["test"] for c in tests[k:k + 12]}; a, b = pair.run(ch, tests[k:k + 12], 4)
-            if isinstance(a, dict) or isinstance(b, dict): break
-            for c, x, y in zip(tests[k:k + 12], a, b):
-                if x["lines"] or y["lines"]: reached.add(c["test"])
-                if (kind := differs(x, y)) and not broke and strange < 3:
-                    if pair.steady(ch, c, kind): broke = {"kind": kind, "case": c, "old": "the test passes" if "ok" in x else outcome(x), "new": "the test passes" if "ok" in y else outcome(y), "odd": False}; reached = {c["test"]}
-                    else: strange += 1
-            if broke: break
+def scout(pair, ch, root, budget, far=False):
+    """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function.
+    With far, it runs the tests of whoever calls the function instead."""
+    if "scouted" in ch and not far: return ch["scouted"]
+    if far: ch["via"] = climb(root, ch)
+    t0, reached, broke, strange, tried = time.time(), set(), None, 0, ch.setdefault("tried", set()); tests = [c for c in whole_tests(root, ch) if c["test"] not in tried] if not far or ch["via"] else []
+    for k in range(0, len(tests), 12):
+        if time.time() - t0 > budget or len(reached) >= 10: break
+        tried |= {c["test"] for c in tests[k:k + 12]}; a, b = pair.run(ch, tests[k:k + 12], 4)
+        if isinstance(a, dict) or isinstance(b, dict): break
+        for c, x, y in zip(tests[k:k + 12], a, b):
+            if x["lines"] or y["lines"]: reached.add(c["test"])
+            if (kind := differs(x, y)) and not broke and strange < 3:
+                if pair.steady(ch, c, kind): broke = {"kind": kind, "case": c, "old": "the test passes" if "ok" in x else outcome(x), "new": "the test passes" if "ok" in y else outcome(y), "odd": False}; reached = {c["test"]}
+                else: strange += 1
+        if broke: break
     ch["scouted"] = reached, broke; return ch["scouted"]
 
 
 def check(pair, ch, root, budget=60, first=(), stats=None):
-    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
+    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
+    If none of that ever gets to the function, it tries again through whole tests and the tests of its callers. That's slow, so only then."""
     stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
-    stats["tests"] = len(reached)
-    whole = sorted((noted(c) for c in whole_tests(root, ch) if c["test"] in reached), key=lambda c: len(c["code"]))[:4] if reached else []
-    hit = hunt(pair, ch, [*first, *whole, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
+    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
+    if not (hit or broke or stats["reached"] or "broken" in stats):
+        if not reached: reached, broke = scout(pair, ch, root, budget * .3, far=True)
+        if reached and not broke:
+            whole = sorted((noted(c) for c in whole_tests(root, ch) if c["test"] in reached), key=lambda c: len(c["code"]))[:4]; more = {}
+            hit = hunt(pair, ch, [*whole, *seeds(root, ch, reached=reached)], budget * .5, stats=more); stats.update({**more, "runs": stats["runs"] + more["runs"], "far": len(reached)})
     return hit if hit and not hit.get("odd") else broke or hit
 
 

@@ -228,7 +228,7 @@ def test_a_helper_is_reached_through_the_tests_of_its_callers(tmp_path):
         d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def _helper(x): return x + {n}\ndef _middle(x): return _helper(x)\n")
         (d / "top.py").write_text("from pkg.deep import _middle\ndef shown(x): return _middle(x)\n"); t = tmp_path / side / "tests"; t.mkdir(); (t / "test_other.py").write_text("from pkg.top import shown\ndef test_it(): assert shown(3) in (4, 5)\n")
     old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new)
-    try: assert b.climb(new, ch) == {"_middle": 1, "shown": 2} and b.scout(pair, ch, new, 10)[0] == {"tests/test_other.py::test_it"} and not b.check(pair, ch, new, 10)["odd"]
+    try: assert b.climb(new, ch) == {"_middle": 1, "shown": 2} and b.scout(pair, ch, new, 10)[0] == set() and b.scout(pair, ch, new, 10, far=True)[0] == {"tests/test_other.py::test_it"} and not b.check(pair, ch, new, 10)["odd"]
     finally: pair.close()
 
 
