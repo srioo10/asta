@@ -25,3 +25,12 @@ def test_only_a_script_that_shows_the_bug_wins(tmp_path):
     say = lambda *s: "\n".join(f"```python\nfrom shop import price\n{x}\n```" for x in s)
     try: assert t.judge(pair, ch, say("price(10)", "price(3)", "price(-1)", "nope(1)", "import random\nrandom.random()"))[0] == ["win", "touched", "miss", "miss", "miss"]
     finally: pair.close()
+
+
+def test_the_teacher_is_never_asked_about_real_cases_and_can_resume(tmp_path, monkeypatch):
+    asked = []
+    class Said: stdout = '{"type": "step_start", "part": {}}\n{"type": "text", "part": {"text": "```python\\n1\\n```"}}\n'
+    monkeypatch.setattr(t.subprocess, "run", lambda cmd, **k: asked.append(cmd[-1]) or Said)
+    (tmp_path / "t.json").write_text(t.json.dumps([{"id": s, "set": s, "prompt": s} for s in ("train", "held", "real fix", "real refactor")]))
+    assert t.teach(tmp_path / "t.json", tmp_path / "o.json") and t.teach(tmp_path / "t.json", tmp_path / "o.json")
+    assert sorted(a.split()[0] for a in asked) == ["held", "train"] and t.json.loads((tmp_path / "o.json").read_text())["replies"]["train"] == ["```python\n1\n```"]

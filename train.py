@@ -5,6 +5,8 @@ tasks   puts one small bug at a time into other people's libraries and writes th
 compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
+teach   a much bigger open model answers the training prompts, here and not on Kaggle: `python train.py teach TASKS.json REPLIES.json`. `score teacher` marks
+        its scripts exactly like the student's, and only the ones that win are ever learned from. It sees public library code and nothing else.
 Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
 
 Fixed before any training: the trained model is kept only if, with the same number of tries, it shows more of the real SymPy practice bugs than the
@@ -14,7 +16,7 @@ import ast, copy, json, os, random, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-MODEL, TRIES = "Qwen/Qwen3-4B-Instruct-2507", 8; RIVALS = [MODEL, "Qwen/Qwen3.5-4B"]
+MODEL, TRIES = "Qwen/Qwen3-4B-Instruct-2507", 8; TEACHER = "opencode/deepseek-v4.1-flash-free"; RIVALS = [MODEL, "Qwen/Qwen3.5-4B"]
 LIBS = json.loads((Path(__file__).resolve().parent / "results/libraries.json").read_text()) if "LIBS" not in globals() else LIBS      # repo -> commit, how many bugs, train or held
 FLIP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In,
         ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.Add, ast.FloorDiv: ast.Div, ast.Div: ast.FloorDiv, ast.And: ast.Or, ast.Or: ast.And}
@@ -169,6 +171,34 @@ def summary(res):
         print(f"{model} {s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}")
 
 
+def words(events):
+    """The answer out of opencode's event lines."""
+    parts = [json.loads(l) for l in events.splitlines() if l.startswith("{")]
+    return "".join(p["part"]["text"] for p in parts if p.get("type") == "text")
+
+
+def teach(tasks, out):
+    """One answer per training prompt. Saved as it goes, so it can be stopped and started again."""
+    import tempfile, threading
+    out = Path(out); done = json.loads(out.read_text())["replies"] if out.exists() else {}; lock, bad = threading.Lock(), [0]
+    todo = [t for t in json.loads(Path(tasks).read_text()) if not t["set"].startswith("real") and t["id"] not in done]; random.Random(0).shuffle(todo); t0 = time.time()
+    with tempfile.TemporaryDirectory(prefix="asta-teacher-") as empty:                  # nothing in there for it to read
+        def one(t):
+            for wait in (0, 20, 90):
+                if bad[0] >= 12: return                                                 # it has stopped answering, so stop asking
+                time.sleep(wait)
+                try: said = words(subprocess.run(["opencode", "run", "--archived", "-m", TEACHER, "--agent", "plan", "--format", "json", t["prompt"][:14000] + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=400, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"}).stdout)
+                except (subprocess.TimeoutExpired, ValueError, KeyError): said = ""
+                with lock:
+                    bad[0] = 0 if blocks(said) else bad[0] + 1
+                    if not blocks(said): continue
+                    done[t["id"]] = [said]; tmp = out.with_suffix(".tmp"); tmp.write_text(json.dumps({"model": TEACHER, "replies": done})); tmp.replace(out)
+                    if len(done) % 50 == 0: print(len(done), "answered", round(time.time() - t0), "s", flush=True)
+                return
+        with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
+    print(len(done), "answered,", len(todo) - sum(t["id"] in done for t in todo), "not"); return bad[0] < 12
+
+
 def build(mode, rnd, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
@@ -176,9 +206,9 @@ def build(mode, rnd, out):
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n"
     if mode in ("sample", "compare"): code += "\n\nif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     else: code += "\n\nif True:\n" + pip("mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy") + f"    {mode}()\n"
-    src = {"tasks": [], "compare": ["asta-tasks-0"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0", "asta-compare-0" if rnd == "compare" else f"asta-sample-{rnd}"]}[mode]
+    src = {"tasks": [], "compare": ["asta-tasks-0"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd == "teacher" else ["asta-compare-0" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
-if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])
+if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:4]) if sys.argv[1] == "teach" else build(*sys.argv[2:5]))
