@@ -1,0 +1,812 @@
+[
+ {
+  "sha": "181b216260760a59fb5e54d653ff5806ee4383fc",
+  "kind": "fix",
+  "title": "algebras: fix Quaternion.from_rotation_matrix for 180-degree rotations",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "5a5360a0e55913935aaa93d9a3cbf4272b40b51f",
+  "kind": "fix",
+  "title": "simplify(fu): fix TR16 calling TR15 on odd cos powers (#31796)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "7282d9a5e38fdd40452638a8c4c79cc5289eaa2f",
+  "kind": "fix",
+  "title": "Fix reshape validation for empty templates (#30952)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "18ea603fd60690c0409e90a78fe2f65388121329",
+  "kind": "fix",
+  "title": "ntheory: fix crt() returning wrong residue and modulus for non-coprime moduli (#31181)",
+  "by_rule": "proven",
+  "by_hand": "partly",
+  "why": "empty list crash, not the wrong modulus",
+  "ruff": 1
+ },
+ {
+  "sha": "62106cfc0e544ab7cd2d055eb65a6662656aa058",
+  "kind": "fix",
+  "title": "physics.control: Fix bug in Series.doit()",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "1fdc9112629e0da6945e2dca6c62c7c299901561",
+  "kind": "fix",
+  "title": "Fix casus irreducibilis crash. (#29085)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "476d2e720a6c3948ee01b79e0b3085bd61d81b52",
+  "kind": "fix",
+  "title": "fix(core): fix is_integer when dividing by even integer",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "65afd23be76f2037a4de216602dd0934888c538f",
+  "kind": "fix",
+  "title": "reversed load fix",
+  "by_rule": "proven",
+  "by_hand": "partly",
+  "why": "dropped check on negative order, not the main fix",
+  "ruff": 0
+ },
+ {
+  "sha": "08c86a752cb65ba56e8a3c249c11f8773a8b715a",
+  "kind": "fix",
+  "title": "Fix bug where OrdinalZero could take args",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "89ca05a32822d0c320aa3e01fcb3e65446453250",
+  "kind": "fix",
+  "title": "\ud83e\udd16 Fix wrong solveset results for modular powers with a non-coprime base (#31016)",
+  "by_rule": "proven",
+  "by_hand": "partly",
+  "why": "dropped non-Mod guard, not the non-coprime case",
+  "ruff": 0
+ },
+ {
+  "sha": "ae570415fd0f9f12132009cd3f611edf89a190f6",
+  "kind": "fix",
+  "title": "fix(matrices): use ceiling instead of floor in MatrixSlice.shape (#30984)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "ee053c66194e56e8cbc6b8ca41edd420e8531adc",
+  "kind": "fix",
+  "title": "geometry: fix Plane.distance() for parallel Segment3D and Ray3D (#30779)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "417aae431e957e169ce2191f05d01ebf0be79542",
+  "kind": "fix",
+  "title": "fix conjugate of MatrixUnit",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "77fc56bc697d643f561572ecf47887e48ab372f2",
+  "kind": "fix",
+  "title": "Fixed two small errors.",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "1fc784dc864a9b7c838f62a8773be6cdebac5071",
+  "kind": "fix",
+  "title": "Fix infinite recursion in FracField.from_expr with EXRAW domain",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "06fd39bc20924ea07b2a3308978a0a40b549b577",
+  "kind": "fix",
+  "title": "fix(core): consistent ordering for nan vs -oo (#30993)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "da154bb111b75b04010162aa4eaa83333cf7e8ad",
+  "kind": "fix",
+  "title": "fix crash in latex/pretty when array has a zero dimension",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "c63b1509d8af32b3a46a1d508effe78e495c1320",
+  "kind": "fix",
+  "title": "Fix branch cut error in sqrt_quadratic_reduction_rule",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "76869de47a2dc5cb527e4e5cc360be72cba6f322",
+  "kind": "fix",
+  "title": "fix(matrices): use self.H instead of self.T in SparseMatrix.solve_least_squares",
+  "by_rule": "odd",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "73f05cf8f0078e66cc79f51c66590d944d6f8226",
+  "kind": "fix",
+  "title": "matrices: fix determinant and inverse evaluation for 0x0 ZeroMatrix and OneMatrix",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "892b6d131413acf11a0498ce652803633e80cf82",
+  "kind": "fix",
+  "title": "fix(printing/rust): Correct precedence for implicit TypeCast",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "e743b723bd3715eb013c9428b09bbf438455f2a8",
+  "kind": "fix",
+  "title": "printing: fix LaTeX of Feedback with Series and non-unity feedback",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "a1021ffb1f40f860960119e70e6329cd5937862c",
+  "kind": "fix",
+  "title": "fix(evalf): do not truncate the term ratio to an integer in hypsum (#30591)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "736d3156145e956e00b8f49ed15b895af00326b2",
+  "kind": "fix",
+  "title": "polys: fix swinnerton_dyer_poly x-sympification and n validation",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "79389816140fac1f61083577d4eb544d400a1be9",
+  "kind": "fix",
+  "title": "ArrayTensorProduct: normalize scalar factors, fix Mul argument shapes",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "6e676c87adc241e28d45ad320ea44e95b89197b3",
+  "kind": "fix",
+  "title": "Fix handling of identity generators in PermutationGroup with dups=False",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "597e4865c754aa5a6d892ee2a6b8e2be60729b0b",
+  "kind": "fix",
+  "title": "Fix denominator restrictions in nonlinsolve (#30540)",
+  "by_rule": "proven",
+  "by_hand": "partly",
+  "why": "a symbol check, not the denominator problem",
+  "ruff": 0
+ },
+ {
+  "sha": "adfdae0bc8022800849193c30590246a07208c7a",
+  "kind": "fix",
+  "title": "fix(matrices): implement scalar derivative for Inverse and safe dispatch in Trace",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "b9d3e05785735c48a0725d78f1876aeb7168e1bc",
+  "kind": "fix",
+  "title": "printing: fix crash in `pretty(Add(S.NaN, x, evaluate=False))`",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "94f14043f5195c6c58d2c21dcc2beccd9d476aa4",
+  "kind": "fix",
+  "title": "fix(acot, acoth): do not extract a minus sign at a possible branch point (#30590)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "a2b101be9365ea63dc82cf9f4bb10df2cf5f39ff",
+  "kind": "fix",
+  "title": "Fixed that `PermutationGroup.is_normal` always returned true for abelian subgroup.",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "7de10299ab3e62b5d8e4bb5ca47bb1fb73d3446f",
+  "kind": "fix",
+  "title": "Fix rischDE() dropping the weak normalizer substitution",
+  "by_rule": "proven",
+  "by_hand": "partly",
+  "why": "a different error on a senseless input",
+  "ruff": 0
+ },
+ {
+  "sha": "c3882307f7f31d977cfbf5c385ec8b02110d383f",
+  "kind": "fix",
+  "title": "Fix algebraicity of negative powers of zero",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "ca1d613d21c10f567e3253f6a3ff3f7eb6331eca",
+  "kind": "fix",
+  "title": "fix: preserve Fibonacci continuation in closed-form rewrites (#31563)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "d9c4af96d4cea4a6fc3e1ef06eb91719e45e0ffd",
+  "kind": "fix",
+  "title": "Fix asech derivative for x < -1",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "fd5d037a88634b39ac4ba1ad1a66dffa3aa24669",
+  "kind": "fix",
+  "title": "fix(core): don't differentiate non-commutative powers (#28893)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "de06b948bd78245559aa355081c1b85feec67f03",
+  "kind": "fix",
+  "title": "Fix convolution empty input (#31022)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "9d7e5b8f20b09f942cad97eb77910d4aa32f799c",
+  "kind": "fix",
+  "title": "matrices: fix PermutationMatrix._eval_power for non-integer and symbolic exponents",
+  "by_rule": "odd",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "f892f57a8afa8aae17517c7eb505c61f4768f9bc",
+  "kind": "fix",
+  "title": "Fix TypeError in Limit.doit() due to missing cdir parameter",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "687d78fc60ac244be1578ed434369f62d9180001",
+  "kind": "fix",
+  "title": "fix issue with derivative of MatPow",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "638dfa48a48adc6a0147a4ec720fecc000c567de",
+  "kind": "fix",
+  "title": "Fix UnboundLocalError in centroid() for mixed geometry types",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "55cd3dd899d517f3e3657a3add38aa1ae2284dcd",
+  "kind": "fix",
+  "title": " Fix IPython printing of modular integers (#31229)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "2b0fbb6baadb53e68ca8e070c1c3bb19ad661af0",
+  "kind": "fix",
+  "title": "Fix nonlinsolve KeyError with trivially true equations",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "301aa35b33dcfeee83387c7026b414a73a1c1109",
+  "kind": "fix",
+  "title": "z3_satisfiable: Fix ignored negated predicate bug",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "d50ee3a3b83019a23b043782cc64f999e0951169",
+  "kind": "fix",
+  "title": "fix diophantine() KeyError (#29272)",
+  "by_rule": "odd",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "0b082ac7eba0af97c6bad18c2c85cd98ea7da91f",
+  "kind": "fix",
+  "title": "Fix hash inconsistency for immutable matrices",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "eb0842453631e7ffb1e9927200a74df94b2c66bb",
+  "kind": "fix",
+  "title": "Fix invert method to handle identity element in homomorphism",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "d4f08f8a21b78e55c0bb32cd68813170bf592897",
+  "kind": "fix",
+  "title": "Fix how cyclic operations of FreeGroupElement treat identity",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "f1b4be1bf83baee7e9ac116e81cdae1f30c5d1cd",
+  "kind": "fix",
+  "title": "Fix inner Mod square bug (#28744)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "66eeab008e07122a11f5e41fc32211fa16db1761",
+  "kind": "fix",
+  "title": "functions: fix conjugate of spherical Hankel functions (#31529)",
+  "by_rule": "proven",
+  "by_hand": "wrong",
+  "why": "the test input is random, so old and new got different numbers",
+  "ruff": 0
+ },
+ {
+  "sha": "42869fd021e987c27eb5ad87ec500d4ed31d8ab0",
+  "kind": "fix",
+  "title": "Fix nP to raise ValueError for negative k (#29119)",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "abc9076687c674008c243caa130facf8d7cbd448",
+  "kind": "fix",
+  "title": "Implement latex printing of FreeGroupElements, fix #29079",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "9e16721c7fb8ec57da54d4e019bbef8ca6d9aa84",
+  "kind": "fix",
+  "title": "many more Mathematica parsing issues fixed",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "3e8d2c3c7f92181556b2b040a71cc014400def7b",
+  "kind": "fix",
+  "title": "fix: improve kernel computation for surjective homomorphisms",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "ceceb8b88ce56b5d1c80bb2add1a1689bceec23f",
+  "kind": "fix",
+  "title": "fixes dup_series_mul, dup_series_compose",
+  "by_rule": "proven",
+  "by_hand": "caught",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "1d66a549775161d2d18a2d71f5117f7f978900a7",
+  "kind": "fix",
+  "title": "BUG: Fix a case in P + (-P) for Elliptic curves.",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "bcd3a171919e08f940d5e97b165b5191f37ed901",
+  "kind": "fix",
+  "title": "Fix finite binomial sum with symbolic integer parameter (#30716)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "f14b5cd2d13c0145521eccec991c315794952117",
+  "kind": "fix",
+  "title": "Fix function_range for composed functions (#30515)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "2c89c30012477411849aa590861dfcae7d1e11f4",
+  "kind": "fix",
+  "title": "Fix convolution() falling back to FFT for sympy.Integer inputs (#29504)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "41cd04802e61a70c1a9feba45781c70d9a88f12b",
+  "kind": "fix",
+  "title": "sets: fix index bounds for finite and right-infinite ranges in Range.__getitem__ (#31334)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "7711be1bfca74a06ba0361b8ba9de9ab9909f5e3",
+  "kind": "refactor",
+  "title": "ENH: refactor check()",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "cf37403735d1453fe731210abd219d6479f7341b",
+  "kind": "refactor",
+  "title": "added type hints for sets.ordinals",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "91a541a58acf379b4c2caeaca74421816b569c5b",
+  "kind": "refactor",
+  "title": "LaTeX parsing: undo PR str.lower() logic, but improve error and add future typing note",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "3f826950b77bd930592889a2df7299f9415cf664",
+  "kind": "refactor",
+  "title": "Merge pull request #29880 from mmythen/add-typing-generators.py",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "9ea69a61b9ef499211129f1f550ec2bc20961d7d",
+  "kind": "refactor",
+  "title": "typ(simplify): annotate nsimplify",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "5cbd89e135d316d9607b4a4f9f7520c720146b80",
+  "kind": "refactor",
+  "title": "logic: refactor dpll2 to call `check()` only after full assignment",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "718302a0c156ffa3400003905019bfb7a0be04ff",
+  "kind": "refactor",
+  "title": "Refactor",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "3ea99495088bfe443e58c877331beadfa0b15bdc",
+  "kind": "refactor",
+  "title": "Annotate Expr.coeff.",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "eb7e27572f71410bd1bccbc494f1eeb00ed05a74",
+  "kind": "refactor",
+  "title": "ENH: refactor the bland's rule",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "da0a81e1b84f7821909e164301aa8501706375d8",
+  "kind": "refactor",
+  "title": "assumptions: Cleanup _ask_recursive",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "f2cb4acc1a7f2f073fc6b23011bfa2c14d6a8476",
+  "kind": "refactor",
+  "title": "Annotate Basic.replace parameters",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "2c06e38b7be6274a0407b2c40b3652de62b0cd06",
+  "kind": "refactor",
+  "title": "refactor(lra_theory): Add type hints to method sig",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 1
+ },
+ {
+  "sha": "f49906eccdcdee8a63c68d0207e6d3f601e28318",
+  "kind": "refactor",
+  "title": "refactor(matrices): simplify Inverse._eval_derivative to single expression",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "59691877b1f502ad3b616d295678e584e16416c3",
+  "kind": "refactor",
+  "title": "refactor(lra_theory): Make variable plural",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "50ba74301eb4da8b02c9f4052595d4efda8c816e",
+  "kind": "refactor",
+  "title": "ENH: Clean up the function",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "6b294e0c7028548a31fa9892be4a33b3ba06aa29",
+  "kind": "refactor",
+  "title": "refactor(lra_theory): Make _assert_bound readable",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "e7d93a6be74ae28f2802f75aa8e5619dcc6b2251",
+  "kind": "refactor",
+  "title": "sympy/ntheory/factor_.py: Add type annotations to functions",
+  "by_rule": "odd",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "762e0ba4676916c68447fa6eec28666b37956cf1",
+  "kind": "refactor",
+  "title": "Annotate fraction, numer, and denom",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "19e82a49a4d25343a0805f247e0917ff22a98110",
+  "kind": "refactor",
+  "title": "typ(sets): Add some type annotations for PowerSet",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "aa66b54b38bcdf9f039ab3069b23407397a03067",
+  "kind": "refactor",
+  "title": "DOC: rename some vars",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "dc101dd21f2a6c7cccdd40fc6390fd3aa1deec43",
+  "kind": "refactor",
+  "title": "refactor imports",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "2b7ec6210f04b2b2d62dd0a84ed7ee3f2890c3ee",
+  "kind": "refactor",
+  "title": "DOC: Rename variables",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "5b8e43b22377228e180a560216f3d04f36d1de7a",
+  "kind": "refactor",
+  "title": "fix typing issues",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "4f3e824d490b62164e347db15e6e61e311f0d156",
+  "kind": "refactor",
+  "title": "Add type annotation to is_sequence in sympy.utilities.iterables (#28915)",
+  "by_rule": "odd",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "4750d4fcd0f368d7daee0b4224a6c947104cde5e",
+  "kind": "refactor",
+  "title": "DOC: Add more information and rename the changed variable.",
+  "by_rule": "proven",
+  "by_hand": "real change: the old code crashed on an undefined name",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "660c0255db0198c9b35d7eafa7c1732f6fbb4e04",
+  "kind": "refactor",
+  "title": "refactor(matrices): express orthogonal and unitary assumptions disjunction via | in refine_MatMul",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "770553d07ab233a3f2a4197662d3e59bf43d1061",
+  "kind": "refactor",
+  "title": "type annotated evaluate and subs",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "585f3c293a042afbc609c883f91920fe05ba83a5",
+  "kind": "refactor",
+  "title": "refactor(lra_theory): use .q, .d LRAVar properties",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "21ec57dc9e133d102bf53f05f305cc2ac52193fa",
+  "kind": "refactor",
+  "title": "add type annotations to sympy/calculus/singularities.py (#28942)",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ },
+ {
+  "sha": "63cf93611298e4c89e6a0674e0ff47ce3bb329c6",
+  "kind": "refactor",
+  "title": "add type hints to fuzzy logic",
+  "by_rule": "none",
+  "by_hand": "",
+  "why": "",
+  "ruff": 0
+ }
+]
