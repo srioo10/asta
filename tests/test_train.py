@@ -36,3 +36,11 @@ def test_the_teacher_is_never_asked_about_real_cases_and_can_resume(tmp_path, mo
     (tmp_path / "s.json").write_text(t.json.dumps([{"id": "train", "tries": [{"scripts": ["win"]}] * 2}, {"id": "held", "tries": [{"scripts": ["miss"]}]}]))
     (n := len(asked), t.teach(tmp_path / "t.json", tmp_path / "o2.json", tmp_path / "s.json")); assert asked[n:] == [asked[n]] and asked.pop().startswith("held")
     assert sorted(a.split()[0] for a in asked) == ["held", "train"] and t.json.loads((tmp_path / "o.json").read_text())["replies"]["train"] == ["```python\n1\n```"]
+
+
+def test_it_only_learns_from_scripts_that_won():
+    say = lambda *s: "\n".join(f"```python\n{x}\n```" for x in s); todo = [{"id": i, "set": s, "prompt": i} for i, s in (("a", "train"), ("b", "train"), ("c", "held"))]
+    said = [{"model": "student", "replies": {"a": [say("lose1", "near1"), say("good1")], "b": [say("lose2")], "c": [say("held1")]}}, {"model": "teacher", "replies": {"a": [say("good2", "lose3")]}}]
+    marks = [("student", "a", [["miss", "touched"], ["win"]]), ("student", "b", [["touched"]]), ("student", "c", [["win"]]), ("teacher", "a", [["win", "miss"]])]
+    rows = t.pairs(todo, said, [{"model": m, "id": i, "tries": [{"scripts": s} for s in x]} for m, i, x in marks], t.random.Random(0))
+    assert [r["prompt"][0]["content"] for r in rows] == ["a"] and sorted(x.strip() for x in t.blocks(rows[0]["completion"][0]["content"])) == ["good1", "good2", "near1"]
