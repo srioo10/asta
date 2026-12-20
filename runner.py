@@ -1,6 +1,7 @@
 """Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by bugproof.py.
-Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process."""
-import io, itertools, json, os, re, resource, signal, sys, traceback
+Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process;
+cases with the same setup share one that has already run it."""
+import io, itertools, json, os, re, resource, selectors, signal, sys, time, traceback
 
 ROOT, LIMIT, JOBS = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]; sys.dont_write_bytecode = True; os.chdir(ROOT)
@@ -27,28 +28,51 @@ def watch(path, names, lines):
     mon.use_tool_id(tool, "bugproof"); mon.register_callback(tool, mon.events.PY_START, enter); mon.register_callback(tool, mon.events.LINE, line); mon.set_events(tool, mon.events.PY_START)
 
 
-def case(c, file, names):
-    lines = set()
-    out = sys.stdout = io.StringIO(); ns = {"__name__": "case", "__package__": c.get("pkg") or None}
+def ready(c):
+    """The setup, run once and then shared by forking. If it fails, the case says nothing about the code under test."""
+    sys.stdout = io.StringIO(); ns = {"__name__": "case", "__package__": c.get("pkg") or None}
+    try: exec(compile(c["setup"], "<setup>", "exec"), ns); return ns
+    except BaseException as e: return type(e).__name__
+
+
+def case(c, ns, file, names):
+    lines = set(); out = sys.stdout = io.StringIO()
+    if isinstance(ns, str): return {"bad": ns, "lines": []}
+    if names: watch(os.path.join(ROOT, file), names, lines)
+    kinds, t0 = [], time.perf_counter()
     try:
-        exec(compile(c["setup"], "<setup>", "exec"), ns); watch(os.path.join(ROOT, file), names, lines)
-        exec(compile(c["code"], "<case>", "exec"), ns); r = ns.get("result"); said = clean(out.getvalue())
+        exec(compile(c["code"], "<case>", "exec"), ns); t = time.perf_counter() - t0; r = ns.get("result"); said = clean(out.getvalue()); kinds = [k.__name__ for k in type(r).__mro__[:-1]][:12]
         got = {"ok": f"{type(r).__name__}: {show(r)}"[:3000] + (f" | printed {said[:500]!r}" if said else "")}
     except BaseException as e:
-        tb = traceback.extract_tb(e.__traceback__); last = tb[-1].filename if tb else "<case>"
+        t = time.perf_counter() - t0; tb = traceback.extract_tb(e.__traceback__); last = tb[-1].filename if tb else "<case>"
         # a missing name or import in the case itself says nothing about the code under test
-        if last == "<setup>" or isinstance(e, SyntaxError) or (last == "<case>" and isinstance(e, (NameError, ImportError))) or isinstance(e, MemoryError): got = {"bad": type(e).__name__}
-        else: got = {"error": type(e).__name__, "message": str(e)[:200]}
-    return {**got, "lines": sorted(lines)[:400]}
+        if isinstance(e, SyntaxError) and last == "<case>" or (last in ("<case>", "<setup>") and isinstance(e, (NameError, ImportError))) or isinstance(e, MemoryError): got = {"bad": type(e).__name__}
+        else: got = {"error": type(e).__name__, "message": clean(str(e))[:200]}
+    return {**got, "lines": sorted(lines)[:400], "kinds": kinds, "t": round(t, 5)}
 
 
-def start(c, file, names, limit):
+def forked(work):
+    """Runs work() in a child and gives back its process id and the end to read from."""
     r, w = os.pipe(); pid = os.fork()
     if pid: os.close(w); return pid, r
-    try:
-        signal.signal(signal.SIGALRM, signal.SIG_DFL); signal.setitimer(signal.ITIMER_REAL, limit); resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30))
-        os.write(w, json.dumps(case(c, file, names)).encode()[:60000])
+    try: os.close(r); work(w)
     finally: os._exit(0)
+
+
+def drain(r):
+    raw = b""
+    while b := os.read(r, 65536): raw += b
+    os.close(r); return raw
+
+
+def group(todo, file, names, limit):
+    """One child for a setup, one grandchild per case."""
+    def work(w):
+        signal.signal(signal.SIGALRM, signal.SIG_DFL); resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30)); signal.setitimer(signal.ITIMER_REAL, LIMIT); ns = ready(todo[0][1]); signal.setitimer(signal.ITIMER_REAL, 0)
+        for i, c in todo:
+            def one(w2): signal.setitimer(signal.ITIMER_REAL, limit); raw = json.dumps(case(c, ns, file, names)).encode(); [os.write(w2, raw[k:k + 60000]) for k in range(0, len(raw), 60000)]
+            pid, r = forked(one); raw = drain(r); os.waitpid(pid, 0); raw = (raw or b'{"timeout": true, "lines": []}') + b"\n"; os.write(w, str(i).encode() + b" " + raw)
+    return forked(work)
 
 
 def main():
@@ -57,14 +81,16 @@ def main():
         job = json.loads(line); mod = job["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")
         try: __import__(mod)                                    # once, so every fork starts with it loaded
         except BaseException as e: real.write(json.dumps({"broken": f"{type(e).__name__}: {e}"[:300]}) + "\n"); real.flush(); continue
-        todo, live, out = list(enumerate(job["cases"])), {}, [None] * len(job["cases"])
+        same = {}; out = [{"bad": "setup", "lines": []} for _ in job["cases"]]
+        for i, c in enumerate(job["cases"]): same.setdefault((c["setup"], c.get("pkg")), []).append((i, c))
+        most = max(1, -(-len(out) // JOBS)); todo = [g[k:k + most] for g in same.values() for k in range(0, len(g), most)]; sel, live = selectors.DefaultSelector(), {}
         while todo or live:
-            while todo and len(live) < JOBS: i, c = todo.pop(0); pid, r = start(c, job["file"], job["names"], job.get("limit", LIMIT)); live[pid] = (i, r)
-            pid, _ = os.wait()
-            if pid not in live: continue
-            i, r = live.pop(pid); raw = b""
-            while b := os.read(r, 65536): raw += b
-            os.close(r); out[i] = json.loads(raw) if raw else {"timeout": True, "lines": []}
+            while todo and len(live) < JOBS: pid, r = group(todo.pop(0), job["file"], job["names"], job.get("limit", LIMIT)); live[r] = (pid, []); sel.register(r, selectors.EVENT_READ)
+            for key, _ in sel.select():
+                r = key.fd; pid, raw = live[r]; b = os.read(r, 65536)
+                if b: raw.append(b); continue
+                sel.unregister(r); os.close(r); os.waitpid(pid, 0); del live[r]
+                for l in b"".join(raw).splitlines(): i, _, text = l.partition(b" "); out[int(i)] = json.loads(text)
         real.write(json.dumps(out) + "\n"); real.flush()
 
 

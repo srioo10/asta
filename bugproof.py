@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Find what a Python change broke, and prove it. Runs the old and new code on the same inputs and reports only real differences."""
-import argparse, ast, copy, difflib, doctest, json, os, random, re, shutil, subprocess, sys, tempfile, time, urllib.request
+"""Proves bugs in Python changes. Give it a reviewer's comments, or let it search: it runs the old and new code on the same inputs and shows one that differs."""
+import argparse, ast, builtins, copy, difflib, doctest, json, os, random, re, shutil, subprocess, sys, tempfile, time, urllib.request
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -71,7 +72,7 @@ def changes(old, new, files):
         for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, sa, sb, False).get_opcodes():
             if tag != "equal": diff[0].update(range(i1 + 1, i2 + 1)); diff[1].update(range(j1 + 1, j2 + 1))
         for n in names:
-            one = {"file": f, "name": n}
+            one = {"file": f, "name": n, "span": (b[n].lineno, b[n].end_lineno) if n in b else (0, 0)}
             for k, (d, s, side) in enumerate(((a, sa, "old"), (b, sb, "new"))):
                 x = d.get(n); lo = min([x.lineno, *(y.lineno for y in x.decorator_list)]) if x else 0
                 one[side] = "\n".join(s[lo - 1:x.end_lineno]) if x else ""; one[side + "_lines"] = sorted(l for l in diff[k] if x and lo <= l <= x.end_lineno)
@@ -110,7 +111,25 @@ def test_files(root, file, name):
         except (OSError, UnicodeDecodeError): continue
         hits = len(names.findall(text)); own = p.name in (f"test_{stem}.py", f"{stem}_test.py")
         if hits or own: found.append((-(own * 1000 + min(hits, 500)), str(p.relative_to(root)), text))
-    return [(f, t) for _, f, t in sorted(found)[:5]]
+    return [(f, t) for _, f, t in sorted(found)[:6]]
+
+
+def head_of(tree):
+    return "\n".join(ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.ClassDef)) or isinstance(n, ast.FunctionDef) and not n.name.startswith("test"))
+
+
+def whole_tests(root, ch):
+    """The project's own tests as cases, likeliest first. Running them shows which ones really get to the changed code."""
+    out = []; last = ch["name"].split(".")[-1]; direct, owner = wanted(ch["name"])
+    for f, text in test_files(root, ch["file"], ch["name"]):
+        try: tree = ast.parse(text)
+        except SyntaxError: continue
+        head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
+        for n in tree.body:
+            if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or n.decorator_list or n.args.args: continue
+            words = Counter(re.findall(r"[A-Za-z_]\w{3,}", ast.unparse(n))); near = sum(min(k, 5) * (4 if w in direct else 2 if w in owner else len(w) > 4 and w in last) for w, k in words.items())
+            out.append((-near, len(out), {"setup": head, "code": f"{ast.unparse(n)}\n{n.name}()\nresult = None", "pkg": pkg, "test": f"{f}::{n.name}"}))
+    return [c for _, _, c in sorted(out, key=lambda x: x[:2])]
 
 
 class Inline(ast.NodeTransformer):
@@ -119,25 +138,25 @@ class Inline(ast.NodeTransformer):
     def visit_Name(self, n): return copy.deepcopy(self.values[n.id]) if isinstance(n.ctx, ast.Load) and n.id in self.values else n
 
 
-def seeds(root, ch, most=300):
+def seeds(root, ch, most=300, reached=()):
+    """Pieces of the project's tests and docs to start from. Tests that were seen reaching the changed code come first."""
     direct, owner = wanted(ch["name"]); out = []
     for f, text in test_files(root, ch["file"], ch["name"]):
         try: tree = ast.parse(text)
         except SyntaxError: continue
-        top = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.ClassDef)) or isinstance(n, ast.FunctionDef) and not n.name.startswith("test")]
-        head = "\n".join(map(ast.unparse, top)); pkg = ".".join(Path(f).parent.parts)
+        head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
         for _, fn in functions(tree):
             if not fn.name.startswith("test"): continue
-            before, values = [], {}
+            before, values = [], {}; far = 0 if not reached or f"{f}::{fn.name}" in reached else 3
             for st in fn.body:
                 methods = {id(n.func) for n in ast.walk(st) if isinstance(n, ast.Call)}
                 calls = [n for n in ast.walk(st) if isinstance(n, ast.Call) and called(n) not in ("raises", "print", "len", "isinstance")
                          or isinstance(n, ast.Attribute) and id(n) not in methods and isinstance(n.ctx, ast.Load) or isinstance(n, (ast.BinOp, ast.Subscript)) and isinstance(st, ast.Assert) and isinstance(getattr(n, "ctx", ast.Load()), ast.Load)]
                 for n in calls:
-                    name = called(n) if isinstance(n, ast.Call) else ""; rank = 0 if name in direct or about(n, ch["name"]) else 1 if name in owner else 2
+                    name = called(n) if isinstance(n, ast.Call) else ""; rank = far + (0 if name in direct or about(n, ch["name"]) else 1 if name in owner else 2)
                     out.append((rank, len(out), {"setup": [head, before[:]], "code": "result = " + ast.unparse(n), "pkg": pkg}))
                     if isinstance(n, ast.Call) and name in owner:            # an object of the changed class: look straight at what changed
-                        for look in looks(ch["name"]): out.append((0, len(out), {**out[-1][2], "code": f"result = ({ast.unparse(n)}){look}"}))
+                        for look in looks(ch["name"]): out.append((far, len(out), {**out[-1][2], "code": f"result = ({ast.unparse(n)}){look}"}))
                     full = ast.unparse(Inline(values).visit(copy.deepcopy(n)))
                     if full != ast.unparse(n) and len(full) < 1500: out.append((rank, len(out), {**out[-1][2], "code": "result = " + full}))
                 if isinstance(st, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Import, ast.ImportFrom, ast.FunctionDef)): before.append(ast.unparse(st))
@@ -172,6 +191,33 @@ def as_case(source, setup=""):
     ast.fix_missing_locations(t); return {"setup": setup, "code": ast.unparse(t), "pkg": ""}
 
 
+# ---------- reaching a method from any object of its class ----------
+
+def signature(ch):
+    """(names of the required arguments, is it a property)"""
+    f = function_of(ch["new"] or ch["old"])
+    if not f: return [], False
+    marks = {x.id if isinstance(x, ast.Name) else getattr(x, "attr", "") for x in f.decorator_list}; a = [x.arg for x in f.args.posonlyargs + f.args.args]; need = a[:len(a) - len(f.args.defaults)]
+    return need[1:] if "." in ch["name"] and "staticmethod" not in marks else need, any("property" in m for m in marks)
+
+
+def function_of(src):
+    try: return ast.parse(re.sub(r"^" + re.match(r"\s*", src)[0], "", src, flags=re.M)).body[0]
+    except (SyntaxError, IndexError): return None
+
+
+def probes(ch, c, kinds, others, rng):
+    """If a case made an object of the changed class, call the changed method on it."""
+    parts = ch["name"].split("."); body = ast.parse(c["code"]).body; last = body[-1]
+    if len(parts) < 2 or parts[-2] not in kinds or parts[-1] in ("__new__", "__init__", "__hash__", "__del__", "__init_subclass__") or not isinstance(last, ast.Assign): return []
+    it = ast.unparse(last.value); pre = "".join(ast.unparse(x) + "\n" for x in body[:-1]); need, prop = signature(ch); names = [parts[-1]] if parts[-1].startswith("__") else [parts[-1], parts[-1].lstrip("_").removeprefix("eval_")]; out = []
+    if not parts[-1].startswith("__"): out += [f"({it}){l}" for l in looks(ch["name"])]
+    if need and not prop:
+        plain = [ast.unparse(v) for o in others if len(o["code"]) < 120 and isinstance(b := ast.parse(o["code"]).body[-1], ast.Assign) and len(ast.parse(o["code"]).body) == 1 for v in [b.value]]
+        for _ in range(6): args = ", ".join(rng.choice([it, f"-({it})", "0", "1", "2", "-1", *rng.sample(plain, min(len(plain), 6))]) for _ in need); out += [f"({it}).{n}({args})" for n in dict.fromkeys(names)]
+    return [{**c, "code": pre + "result = " + x} for x in dict.fromkeys(out)]
+
+
 # ---------- changing inputs ----------
 
 OPS = [ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod, ast.FloorDiv]
@@ -197,18 +243,24 @@ def other(v, rng):
     return rng.choice([None, 0, "", False])
 
 
-def mutate(c, pool, rng):
+def literals(ch):
+    """Plain values written in the function. The ones it compares with are often where behaviour changes."""
+    return [v for side in ("old", "new") if (f := function_of(ch[side])) for v in dict.fromkeys(n.value for n in ast.walk(f) if isinstance(n, ast.Constant) and isinstance(n.value, (int, float, str)) and len(str(n.value)) < 30)]
+
+
+def mutate(c, pool, rng, known=()):
     t = ast.parse(c["code"])
     for _ in range(rng.choice([1, 1, 2, 3])):
         at = list(spots(t))
         if not at: break
         consts = [s for s in at if isinstance(s[3], ast.Constant)]; p, f, i, x = rng.choice(consts if consts and rng.random() < .5 else at); roll = rng.random()
-        if isinstance(x, ast.Constant) and roll < .7: x.value = other(x.value, rng)
+        if isinstance(x, ast.Constant) and roll < .7: same = [v for v in known if type(v) is type(x.value)]; x.value = rng.choice(same) if same and rng.random() < .25 else other(x.value, rng)
         elif isinstance(x, ast.BinOp) and roll < .4: x.op = rng.choice(OPS)()
         elif isinstance(x, ast.BinOp) and roll < .6: x.left, x.right = x.right, x.left
         elif isinstance(x, (ast.List, ast.Tuple)) and x.elts and roll < .6: rng.choice([lambda: x.elts.pop(rng.randrange(len(x.elts))), lambda: x.elts.append(copy.deepcopy(x.elts[-1])), x.elts.reverse, x.elts.clear])()
         elif isinstance(x, ast.Call) and roll < .3 and (x.args or x.keywords): (x.keywords or x.args).pop()
-        elif isinstance(x, ast.Call) and len(x.args) > 1 and roll < .5: rng.shuffle(x.args)
+        elif isinstance(x, ast.Call) and len(x.args) > 1 and roll < .4: rng.shuffle(x.args)
+        elif isinstance(x, ast.Call) and roll < .5: x.args.append(copy.deepcopy(rng.choice([a for a in x.args if not isinstance(a, ast.Starred)] + [ast.Constant(1)])))
         elif roll < .6: put(p, f, i, ast.UnaryOp(ast.USub(), copy.deepcopy(x)))
         else:                                                   # borrow a piece from another input that uses the same setup
             parts = [s[3] for s in spots(ast.parse(rng.choice(pool)["code"]))]
@@ -235,7 +287,7 @@ class Side:
     def __init__(self, tree, python, sandbox, seed=0, jobs=2):
         pre = box(python, tree) + ["--setenv", "PYTHONHASHSEED", str(seed)] if sandbox else []; env = None if sandbox else {**os.environ, "PYTHONHASHSEED": str(seed)}
         self.p = subprocess.Popen([*pre, python, str(HERE / "runner.py"), str(tree), str(LIMIT), str(jobs)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-    def send(self, ch, cases, limit=QUICK): self.p.stdin.write(json.dumps({"file": ch["file"], "names": [ch["name"]], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush()
+    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush()
     def get(self):
         line = self.p.stdout.readline()
         if not line: raise RuntimeError("the runner stopped")
@@ -246,26 +298,31 @@ class Side:
 class Pair:
     """Both versions, kept running so each batch is cheap."""
     def __init__(self, old, new, python=sys.executable, sandbox=True, jobs=2): self.how = (python, sandbox); self.trees = (old, new); self.sides = [Side(t, *self.how, jobs=jobs) for t in self.trees]
-    def run(self, ch, cases):
-        for s in self.sides: s.send(ch, cases)
+    def run(self, ch, cases, limit=QUICK, trace=True):
+        for s in self.sides: s.send(ch, cases, limit, trace)
         return [s.get() for s in self.sides]
     def steady(self, ch, c, kind):
-        """The same difference has to show up again in fresh processes with another hash seed."""
-        sides = [Side(t, *self.how, seed=7) for t in self.trees]
+        """The same difference has to show up again in fresh processes with another hash seed, twice, so random inputs don't count."""
+        sides = [Side(t, *self.how, seed=7) for t in self.trees * 2]
         try:
             for s in sides: s.send(ch, [c, c], LIMIT)
-            a, b = [s.get() for s in sides]
-            return plain(a[0]) == plain(a[1]) and plain(b[0]) == plain(b[1]) and all(differs(x, y) == kind for x, y in zip(a, b))
+            got = [s.get() for s in sides]
+            if any(isinstance(g, dict) for g in got): return False
+            return all(plain(g[0]) == plain(g[1]) for g in got) and all(plain(got[k][0]) == plain(got[k + 2][0]) for k in (0, 1)) and differs(got[0][0], got[1][0]) == kind
         finally: [s.close() for s in sides]
+    def speed(self, ch, cases):
+        """Seconds each version needs, the best of five tries per case."""
+        got = [self.run(ch, cases, LIMIT, False) for _ in range(5)]
+        return [sum(min(g[k][i].get("t", LIMIT) for g in got) for i in range(len(cases))) for k in (0, 1)]
     def close(self): [s.close() for s in self.sides]
 
 
-def plain(r): return {k: v for k, v in r.items() if k != "lines"}
+def plain(r): return {k: v for k, v in r.items() if k not in ("lines", "kinds", "t")}
 
 
 def differs(a, b):
     """What kind of difference this is, or None."""
-    if "bad" in a or "bad" in b or not (a["lines"] or b["lines"]) and "timeout" not in b: return None
+    if "bad" in a or "bad" in b: return None
     if "ok" in a: return None if a.get("ok") == b.get("ok") else "now gives a different result" if "ok" in b else "now crashes" if "error" in b else "now hangs"
     if "error" in a and "ok" in b: return "used to raise an error, now returns"
     if "error" in a and "error" in b and a["error"] != b["error"]: return "now raises a different error"
@@ -274,13 +331,13 @@ def differs(a, b):
 def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     """Run the starting inputs, then keep changing the ones that get furthest into the changed lines. Stops at the first proven difference."""
     rng, t0, corpus, seen, tried = random.Random(seed), time.time(), [], set(), set(); stats = stats if stats is not None else {}; stats.update(runs=0, reached=False, touched=False)
-    edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; todo, unsteady, weak, extra = list(first), 0, None, 0
+    edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; todo, unsteady, weak, extra = list(first), 0, None, 0; known, probed = literals(ch), 0
     while time.time() - t0 < budget and extra < 15:
         extra += weak is not None
         if not todo and not corpus: break
         now, todo = todo[:BATCH * 2 // 3 if corpus else BATCH], todo[BATCH * 2 // 3 if corpus else BATCH:]      # a third of each round is changed inputs, all of it once the first ones run out
         if corpus:
-            picks = rng.choices(corpus, [w for _, w in corpus], k=(BATCH - len(now)) * 2); now += [m for c, _ in picks if (m := mutate(c, [x for x, _ in corpus if x["setup"] == c["setup"]], rng))]
+            picks = rng.choices(corpus, [w for _, w in corpus], k=(BATCH - len(now)) * 2); now += [m for c, _ in picks if (m := mutate(c, [x for x, _ in corpus if x["setup"] == c["setup"]], rng, known))]
         batch = []
         while now and len(batch) < BATCH:
             c = now.pop(0); k = (c["setup"], c["code"])
@@ -298,8 +355,14 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
             if at: stats["reached"] = True
             if at & edited: stats["touched"] = True
             if kind := differs(x, y): found.append((odd(x, y), kind != "now crashes", len(c["code"]), c, x, y, kind))
-            if at - seen or at & edited and len(corpus) < 40: corpus.append((c, (8 if at & edited else 1) * (3 if at - seen else 1) / (1 + len(c["code"]) / 200)))
+            if at - seen or at & edited and len(corpus) < 40: corpus.append((c, (8 if at & edited else 1) * (3 if at - seen else 1) / (1 + len(c["code"]) / 200) / (.05 + y.get("t", QUICK))))      # short, quick inputs get more turns
             seen |= at
+            if probed < 120 and (more := [m for m in probes(ch, c, y.get("kinds", ()), [o for o in batch if o["setup"] == c["setup"]], rng) if (m["setup"], m["code"]) not in tried]): probed += len(more); todo = more + todo
+            if at and "ok" in y and x.get("ok") == y["ok"]:
+                if len(stats.setdefault("good", [])) < 12 and at & edited: stats["good"].append(c)
+                if y["t"] > .05 and y["t"] > 4 * x["t"] and "slower" not in stats and stats.get("timed", 0) < 3:
+                    stats["timed"] = stats.get("timed", 0) + 1; was, now_ = pair.speed(ch, [c])
+                    if now_ > .05 and now_ > 3 * was: stats["slower"] = {"case": c, "old": was, "new": now_}
         for strange, _, _, c, x, y, kind in sorted(found, key=lambda f: f[:3])[:3]:
             if strange and weak: break
             if pair.steady(ch, c, kind):
@@ -309,6 +372,23 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
             unsteady += 1
         if unsteady > 12: break
     return weak
+
+
+def check(pair, ch, root, budget=60, first=(), stats=None):
+    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
+    stats = stats if stats is not None else {}; t0, reached, broke, strange = time.time(), set(), None, 0; tests = whole_tests(root, ch)
+    for k in range(0, len(tests), 12):
+        if time.time() - t0 > budget * .3 or len(reached) >= 10: break
+        a, b = pair.run(ch, tests[k:k + 12], 4)
+        if isinstance(a, dict) or isinstance(b, dict): break
+        for c, x, y in zip(tests[k:k + 12], a, b):
+            if x["lines"] or y["lines"]: reached.add(c["test"])
+            if (kind := differs(x, y)) and not broke and strange < 3:
+                if pair.steady(ch, c, kind): broke = {"kind": kind, "case": c, "old": "the test passes" if "ok" in x else outcome(x), "new": "the test passes" if "ok" in y else outcome(y), "odd": False}; reached = {c["test"]}
+                else: strange += 1
+        if broke: break
+    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
+    return hit if hit and not hit.get("odd") else broke or hit
 
 
 NUMBER = re.compile(r"-?\d+\.\d*(?:e[+-]?\d+)?|-?\d+e[+-]?\d+")
@@ -360,14 +440,161 @@ def ask_server(url, prompt, n=3):
     return out
 
 
+# ---------- proving what a reviewer said ----------
+
+def read_claims(text):
+    """CodeRabbit's --agent output, a JSON list, or plain lines like `pkg/calc.py:12 mean([]) now crashes`."""
+    try: rows = json.loads(text); rows = rows if isinstance(rows, list) else [rows]
+    except ValueError:
+        rows = []
+        for l in text.splitlines():
+            if l.startswith("{"):
+                try: rows.append(json.loads(l))
+                except ValueError: pass
+            elif m := re.match(r"(\S+\.py):(\d+):?\s+(.+)", l): rows.append({"file": m[1], "line": int(m[2]), "comment": m[3]})
+    pick = lambda r, *ks: next((r[k] for k in ks if r.get(k)), None)
+    return [{"file": f, "line": int(pick(r, "line", "startLine") or 0), "end": int(pick(r, "endLine", "line", "startLine") or 0), "text": t} for r in rows if isinstance(r, dict) and (f := pick(r, "file", "fileName", "path")) and (t := pick(r, "comment", "body", "text"))]
+
+
+def snippets(text):
+    """The code a comment quotes, or the whole comment's calls when it quotes nothing."""
+    out = []
+    for m in re.finditer(r"```[a-z]*\n(.*?)```|(?<!`)`([^`\n]+)`(?!`)", text, re.S):
+        src = m[1] or m[2]
+        if ">>>" in src: src = "".join(e.source for e in doctest.DocTestParser().get_examples(src))
+        try: out += ast.parse(src.strip()).body
+        except (SyntaxError, ValueError): pass
+    if not out:
+        for m in re.finditer(r"[A-Za-z_][\w.]*\(", text):
+            for end in range(len(text), m.end(), -1):
+                if text[end - 1] != ")": continue
+                try: out += ast.parse(text[m.start():end]).body; break
+                except (SyntaxError, ValueError): pass
+    return out
+
+
+def module(ch): return ch["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")
+
+
+def lookup(root, ch):
+    """Where each name comes from: the changed module, what the tests import or set, or the package itself."""
+    where, sets = {}, {}; trees = [t for _, x in test_files(root, ch["file"], ch["name"]) if (t := _tree(x))]; pkg = module(ch).split(".")[0]
+    for n in ast.walk(parse(root / f"{pkg}/__init__.py") or ast.Module([], [])):
+        if isinstance(n, ast.ImportFrom):
+            for a in n.names: where[a.asname or a.name] = f"from {pkg} import {a.asname or a.name}"
+    for t in trees:
+        for n in ast.walk(t):
+            if isinstance(n, (ast.Import, ast.ImportFrom)) and not getattr(n, "level", 0):
+                for a in n.names: where[a.asname or a.name] = ast.unparse(ast.ImportFrom(n.module, [a], 0) if isinstance(n, ast.ImportFrom) else ast.Import([a]))
+            elif isinstance(n, ast.Assign):
+                for x in ast.walk(n.targets[0]):
+                    if isinstance(x, ast.Name): sets.setdefault(x.id, Counter())[ast.unparse(n)] += 1
+    for n in (parse(root / ch["file"]) or ast.Module([], [])).body:
+        for x in [a.asname or a.name for a in n.names] if isinstance(n, (ast.Import, ast.ImportFrom)) else [n.name] if hasattr(n, "name") else [t.id for t in getattr(n, "targets", []) if isinstance(t, ast.Name)]: where[x] = f"from {module(ch)} import {x}"
+    return where, {k: v.most_common(1)[0][0] for k, v in sets.items()}
+
+
+def _tree(text):
+    try: return ast.parse(text)
+    except SyntaxError: return None
+
+
+def needs(code, known, depth=0):
+    """Imports and values for every name the code uses but never sets."""
+    where, sets = known; t = ast.parse(code); made = {n.id for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in ast.walk(t) if isinstance(n, ast.arg)}; out = []
+    for x in dict.fromkeys(n.id for n in ast.walk(t) if isinstance(n, ast.Name) and n.id not in made and not hasattr(builtins, n.id)):
+        if x in where: out.append(where[x])
+        elif x in sets and depth < 4: out += [*filter(None, needs(sets[x], known, depth + 1).splitlines()), sets[x]]
+    return "\n".join(dict.fromkeys(out))
+
+
+def claim_cases(root, ch, text):
+    """The reviewer's own examples, ready to run, and the changed function called with the values they give."""
+    known = lookup(root, ch); values, codes = {}, []; need, prop = signature(ch); parts = ch["name"].split(".")
+    def add(expr): use = {n.id for n in ast.walk(ast.parse(expr)) if isinstance(n, ast.Name)}; codes.append("\n".join([*(f"{k} = {v}" for k, v in values.items() if k in use or any(k in re.findall(r"\w+", w) for u, w in values.items() if u in use)), f"result = {expr}"]))
+    for n in snippets(text):
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and isinstance(n.value, (ast.Call, ast.BinOp, ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.UnaryOp)): values[n.targets[0].id] = ast.unparse(n.value); add(n.targets[0].id)
+        elif isinstance(n, ast.Expr) and any(isinstance(x, (ast.Call, ast.BinOp, ast.Compare, ast.Subscript)) for x in ast.walk(n.value)):
+            add(ast.unparse(n.value))
+            if isinstance(n.value, ast.Compare): add(ast.unparse(n.value.left))
+    if values and not prop:
+        pick = [k if k in values else None for k in need]; spare = [k for k in values if k not in need]
+        if len(parts) == 1 and need:
+            args = [p or (spare.pop(0) if spare else None) for p in pick]
+            if all(args): add(f"{parts[0]}({', '.join(args)})")
+        elif len(parts) > 1:
+            for me in list(spare):
+                rest = [k for k in spare if k != me]; args = [p or (rest.pop(0) if rest else None) for p in pick]
+                if all(args): add(f"{me}.{parts[-1]}({', '.join(args)})")
+    return [{"setup": needs(c, known), "code": c, "pkg": "", "said": True} for c in dict.fromkeys(codes)]
+
+
+def claim_prompt(ch, text, root):
+    d = "\n".join(difflib.unified_diff(ch["old"].splitlines(), ch["new"].splitlines(), "before", "after", lineterm="", n=12))[:6000]
+    return (f"`{ch['name']}` in the Python module `{module(ch)}` was changed:\n\n```diff\n{d}\n```\n\nA reviewer says:\n\n{text[:2500]}\n\nWrite 3 short scripts that would show this problem, each in its own ```python block. Each one has all its imports, "
+            "builds its input, and has the value to compare as its last line. I run them against both versions. No asserts, no prints, no comments.")
+
+
+def prove(pair, root, todo, claim, budget=60, replies=()):
+    """Tries the reviewer's own example first, then inputs close to it. Says which of the two worked, since they don't mean the same."""
+    here = [c for c in todo if c["file"] == claim["file"]]; inside = [c for c in here if c["span"][0] <= claim["end"] and claim["line"] <= c["span"][1]]; here = (inside or here)[:4]; same, near, t0 = [], None, time.time()
+    if not here: return {"verdict": "outside", "same": []}
+    for ch in here:
+        mine = claim_cases(root, ch, claim["text"]); theirs = [c for r in replies for c in cases_from(r)]; cases = mine + theirs
+        for m in mine: theirs += probes(ch, m, [ch["name"].split(".")[-2]] if "." in ch["name"] else [], [], random.Random(0))[:4]      # also ask the method directly
+        cases = list({(c["setup"], c["code"]): c for c in mine + theirs}.values())
+        if not cases: continue
+        a, b = pair.run(ch, cases, 5)
+        if isinstance(a, dict) or isinstance(b, dict): continue
+        hits = sorted(((odd(x, y), not c.get("said"), len(c["code"]), i) for i, (c, x, y) in enumerate(zip(cases, a, b)) if differs(x, y)))
+        for strange, _, _, i in hits[:4]:
+            if pair.steady(ch, cases[i], kind := differs(a[i], b[i])): return {"verdict": "proven", "hit": {"kind": kind, "case": cases[i], "old": outcome(a[i]), "new": outcome(b[i]), "odd": strange}, "ch": ch, "same": same}
+        same += [(c["code"], outcome(y)) for c, x, y in zip(cases, a, b) if c.get("said") and "bad" not in x and "bad" not in y and not differs(x, y)]
+    for ch in here:
+        if left := budget - (time.time() - t0) > 2:
+            hit = check(pair, ch, root, max(5, (budget - (time.time() - t0)) / len(here)), claim_cases(root, ch, claim["text"]))
+            if hit and (not near or near["hit"].get("odd")): near = {"verdict": "near", "hit": hit, "ch": ch, "same": same}
+            if near and not near["hit"].get("odd"): break
+    return near or {"verdict": "none", "same": same}
+
+
+# ---------- faster rewrites, kept only if they survive the same search ----------
+
+def rewrite_prompt(ch):
+    return f"Here is a Python function from the module `{module(ch)}`:\n\n```python\n{ch['new']}\n```\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
+
+
+def rewritten(ch, reply):
+    """The model's version, indented to fit, or None if it isn't a real change to this function."""
+    for block in re.findall(r"```(?:python|py)?\n(.*?)```", reply, re.S):
+        block = re.sub(r"^" + re.match(r"\s*", block)[0], "", block, flags=re.M) if block.strip() else ""; t = _tree(block); name = ch["name"].split(".")[-1]
+        f = next((n for n in ast.walk(t) if isinstance(n, ast.FunctionDef) and n.name == name), None) if t else None; was = function_of(ch["new"])
+        if not f or not was or shape(f) == shape(was) or ast.dump(f.args) != ast.dump(was.args): continue
+        f.decorator_list = was.decorator_list; pad = re.match(r"[ \t]*", ch["new"])[0]
+        return "\n".join(pad + l if l else l for l in ast.unparse(f).splitlines())
+
+
+def improve(new, ch, src, tmp, python=sys.executable, sandbox=True, budget=60):
+    """Swaps the rewrite in and searches for any difference. Only one that was really exercised and is measurably faster is worth showing."""
+    alt = Path(tempfile.mkdtemp(dir=tmp), "alt"); shutil.copytree(new, alt, copy_function=os.link, symlinks=True); f = alt / ch["file"]; text = f.read_text(); f.unlink()
+    if text.count(ch["new"]) != 1: return {"verdict": "unclear"}
+    f.write_text(text.replace(ch["new"], src)); todo = [c for c in changes(new, alt, [ch["file"]])[0] if c["name"] == ch["name"]]
+    if not todo: return {"verdict": "unclear"}
+    pair, stats = Pair(new, alt, python, sandbox), {}
+    try:
+        if hit := check(pair, todo[0], new, budget, stats=stats): return {"verdict": "breaks", "hit": hit, "runs": stats["runs"]}
+        if "broken" in stats or not stats["touched"] or len(stats.get("good", [])) < 5: return {"verdict": "unchecked", "runs": stats["runs"]}
+        a, b = pair.speed(todo[0], stats["good"]); return {"verdict": "faster" if b * 1.2 < a and a - b > .0005 else "same speed", "old": a, "new": b, "runs": stats["runs"], "inputs": len(stats["good"])}
+    finally: pair.close(); shutil.rmtree(alt, ignore_errors=True)
+
+
 # ---------- cleanups: measured, not opinions ----------
 
 BRANCH = (ast.If, ast.For, ast.While, ast.ExceptHandler, ast.IfExp, ast.comprehension, ast.BoolOp)
 
 
 def measure(src):
-    try: f = ast.parse(re.sub(r"^" + re.match(r"\s*", src)[0], "", src, flags=re.M)).body[0]
-    except (SyntaxError, IndexError): return None
+    if not (f := function_of(src)): return None
     def depth(n): return max([depth(c) for c in ast.iter_child_nodes(n)], default=0) + isinstance(n, (ast.If, ast.For, ast.While, ast.With, ast.Try))
     used = {n.id for n in ast.walk(f) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}; keep = {x for n in ast.walk(f) if isinstance(n, (ast.Global, ast.Nonlocal)) for x in n.names}
     unused = {t.id for n in ast.walk(f) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)} - used - keep
@@ -411,9 +638,26 @@ def short_setup(c):
     return {**c, "setup": "\n".join(reversed(keep))}
 
 
+def show(hit, ch, pair, i):
+    if not hit["case"]: print("  " + hit["new"]); return
+    if t := hit["case"].get("test"): print(f"  {t}\n  before: {hit['old'][:300]}\n  now: {hit['new'][:300]}"); return
+    small = short_setup(hit["case"]); hit["case"] = small if pair.steady(ch, small, hit["kind"]) else hit["case"]; print(as_test(hit, ch, i))
+
+
+def report(claim, r, pair, done, i):
+    """One reviewer comment and what running the code says about it. Returns 1 for a proof."""
+    line = re.sub(r"[*`]", "", next((l for l in claim["text"].splitlines() if l.strip()), ""))[:160]; at = f"{claim['file']}:{claim['line']}  {line}"
+    if r["verdict"] == "proven": print(f"PROVEN  {at}\n  {r['ch']['name']} {r['hit']['kind']}"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
+    elif r["verdict"] == "near": print(f"NOT SHOWN, but the same code did change  {at}\n  {r['ch']['name']} {r['hit']['kind']}, which may be a different problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
+    elif r["verdict"] == "outside": print(f"NOT CHECKED  {at}\n  it isn't about a changed function")
+    else: print(f"NO PROOF  {at}\n  " + ("its example does the same before and after: " + "; ".join(f"{c.splitlines()[-1][9:]} gives {o[:80]}" for c, o in r["same"][:2]) if r["same"] else "nothing it says could be shown by running the code"))
+    print(); return r["verdict"] in ("proven", "near")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__); p.add_argument("repo", nargs="?", default="."); p.add_argument("--old", default="HEAD", help="commit to compare with"); p.add_argument("--new", help="commit to check, or your uncommitted work if left out")
-    p.add_argument("--seconds", type=int, default=60, help="time per changed function"); p.add_argument("--model", metavar="URL", help="a local llama-server, asked only when the search finds nothing"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args()
+    p.add_argument("--seconds", type=int, default=60, help="time per changed function"); p.add_argument("--model", metavar="URL", help="a local llama-server, asked for more ideas when there's no proof yet"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []
+    if a.faster and not a.model: sys.exit("--faster needs --model")
     if not shutil.which("bwrap"): sys.exit("needs bwrap (bubblewrap), so the code it runs can't touch your files")
     repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip()); venv = repo / ".venv/bin/python"; python = a.python or (str(venv) if venv.exists() else sys.executable)
     files = [f for f in git(repo, "diff", "--name-only", "--diff-filter=M", a.old, *([a.new] if a.new else []), "--", "*.py").splitlines() if not re.search(r"(^|/)(tests?/|test_|conftest)|_test\.py$", f)]
@@ -422,21 +666,25 @@ def main():
         for f in files:
             try: parse(new / f)
             except SyntaxError as e: sys.exit(f"{f}:{e.lineno} doesn't parse: {e.msg}")
-        todo, rest = changes(old, new, files); pair = Pair(old, new, python); bugs, quiet, tidy = 0, [], []
+        todo, rest = changes(old, new, files); pair = Pair(old, new, python); bugs, quiet, tidy, quick, done = 0, [], [], [], set()
         print(f"{len(todo)} changed functions in {len(files)} files\n")
+        for i, c in enumerate(claims): bugs += report(c, prove(pair, new, todo, c, a.seconds, [r for ch in [x for x in todo if x["file"] == c["file"]][:1] for r in ask_server(a.model, claim_prompt(ch, c["text"], new), 1)] if a.model else ()), pair, done, i)
         for i, ch in enumerate(todo):
-            stats = {}; hit = hunt(pair, ch, seeds(new, ch), a.seconds, stats=stats)
+            if ch["name"] in done: continue
+            stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
             if not hit and a.model and "broken" not in stats: hit = hunt(pair, ch, [c for r in ask_server(a.model, ideas_prompt(ch, new)) for c in cases_from(r)], a.seconds, stats=stats)
+            if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
+            if a.faster and not hit and (src := next((r for t in ask_server(a.model, rewrite_prompt(ch), 1) if (r := rewritten(ch, t))), None)):
+                x = improve(new, ch, src, tmp, python, budget=a.seconds)
+                if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
             if hit:
                 bugs += 1; print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else ""))
-                if hit["case"]:
-                    small = short_setup(hit["case"]); hit["case"] = small if pair.steady(ch, small, hit["kind"]) else hit["case"]; print(as_test(hit, ch, i))
-                else: print("  " + hit["new"])
+                show(hit, ch, pair, i)
                 print()
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
         pair.close()
-    for title, lines in (("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, not checked", rest)):
+    for title, lines in (("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, not checked", rest)):
         if lines: print(title); print("\n".join("  " + l for l in lines) + "\n")
     print(f"{bugs} proven behaviour changes. Each one is real, but only you know if it was intended."); sys.exit(bool(bugs))
 

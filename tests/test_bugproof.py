@@ -33,7 +33,7 @@ def go(tmp_path):
     def run(new, old=OLD, tests=TESTS, seconds=20):
         for side, src in (("old", old), ("new", new)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "tests").mkdir(); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(src); (d / "tests/test_calc.py").write_text(tests)
         o, n = tmp_path / "old", tmp_path / "new"; todo, _ = b.changes(o, n, ["pkg/calc.py"]); pair = b.Pair(o, n)
-        try: return {c["name"]: b.hunt(pair, c, b.seeds(n, c), seconds) for c in todo}
+        try: return {c["name"]: b.check(pair, c, n, seconds) for c in todo}
         finally: pair.close()
     return run
 
@@ -102,3 +102,45 @@ def test_printed_addresses_are_ignored(go):
 def test_rounding_noise_and_type_names_are_minor():
     assert b.tiny("float: -3.4e-17", "float: -2.7e-17") and b.tiny("bool: True", "BooleanTrue: True") and b.tiny("tuple: (1.0, 2.0000000000001)", "tuple: (1.0, 2.0)")
     assert not b.tiny("float: 1.5", "float: 1.6") and not b.tiny("int: 3", "int: 4") and not b.tiny("list: [1.0]", "list: [1.0, 1.0]")
+
+
+NEW = OLD.replace("    if not xs: return 0\n", "")
+
+
+def one(tmp_path, new, text, old=OLD, tests=TESTS, seconds=8):
+    for side, src in (("old", old), ("new", new)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "tests").mkdir(); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(src); (d / "tests/test_calc.py").write_text(tests)
+    o, n = tmp_path / "old", tmp_path / "new"; todo, _ = b.changes(o, n, ["pkg/calc.py"]); pair = b.Pair(o, n)
+    try: return b.prove(pair, n, todo, b.read_claims(text)[0], seconds)
+    finally: pair.close()
+
+
+def test_a_right_claim_is_proven_with_its_own_example(tmp_path):
+    r = one(tmp_path, NEW, '{"fileName": "pkg/calc.py", "startLine": 4, "comment": "`mean([])` now divides by zero."}')
+    assert r["verdict"] == "proven" and r["hit"]["case"]["code"] == "result = mean([])" and r["hit"]["case"]["setup"] == "from pkg.calc import mean"
+
+
+def test_values_in_a_claim_are_put_together(tmp_path):
+    r = one(tmp_path, OLD.replace("k > 7", "k > 8"), '{"file": "pkg/calc.py", "line": 12, "comment": "For `b = Box(1)` and `k = 8` the result is wrong."}'); assert r["verdict"] == "proven" and "b._grow(k)" in r["hit"]["case"]["code"]
+
+
+def test_a_wrong_claim_gets_no_proof(tmp_path):
+    r = one(tmp_path, OLD.replace("for x in xs[skip:]: total += x", "total = sum(xs[skip:])"), "pkg/calc.py:5 mean([1, 2]) returns the wrong total"); assert r["verdict"] == "none" and r["same"] == [("result = mean([1, 2])", "float: 1.5")]
+
+
+def test_a_changed_signature_counts(go):
+    src = "class Zero:\n    def __new__(cls): return object.__new__(cls)\n    def __repr__(self): return 'zero'\n"
+    assert go(src.replace("(cls)", "(cls, *a)", 1), src, "from pkg.calc import Zero\ndef test_z(): assert repr(Zero()) == 'zero'\n")["Zero.__new__"]["kind"] == "used to raise an error, now returns"
+
+
+def test_rewrites_are_checked(tmp_path):
+    slow = "def total(n):\n    out = 0\n    for i in range(n):\n        for _ in range(3000): out += 0\n        out += i\n    return out\n"; (d := tmp_path / "new" / "pkg").mkdir(parents=True); (tmp_path / "new/tests").mkdir(); (d / "__init__.py").write_text(""); (d / "calc.py").write_text(slow)
+    (tmp_path / "new/tests/test_calc.py").write_text("from pkg.calc import total\ndef test_t():\n    assert total(4) == 6\n    assert total(9) == 36\n"); ch = {"file": "pkg/calc.py", "name": "total", "new": slow.rstrip(), "old": ""}
+    good = b.rewritten(ch, "```python\ndef total(n):\n    return sum(range(n))\n```"); bad = b.rewritten(ch, "```python\ndef total(n):\n    return n * (n - 1) // 2\n```")
+    assert b.improve(tmp_path / "new", ch, good, tmp_path, budget=6)["verdict"] == "faster" and b.improve(tmp_path / "new", ch, bad, tmp_path, budget=15)["verdict"] == "breaks"
+
+
+def test_a_slowdown_is_measured(tmp_path):
+    for side, k in (("old", 1), ("new", 3000000)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(n):\n    for _ in range({k}): pass\n    return n\n")
+    pair = b.Pair(tmp_path / "old", tmp_path / "new"); ch = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0][0]; stats = {}
+    try: assert b.hunt(pair, ch, [b.as_case("from pkg.calc import f\nf(1)")], 3, stats=stats) is None and stats["slower"]["new"] > 3 * stats["slower"]["old"]
+    finally: pair.close()

@@ -1,16 +1,18 @@
-"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|search|ideas dev|test OUTDIR` writes a kernel folder.
+"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|search|ideas|prove|faster dev|final OUTDIR` writes a kernel folder.
 
 A bug case takes a real fix and goes backwards: old is the fixed code, new is the code before it, so the change brings a real bug back.
-A refactor case goes forwards. `dev` comes from the end of the shuffled list and is for debugging, `test` from the start.
-Fixed before the test list was run: a bug is caught if any changed function shows a proven difference, and a refactor with one is looked at by
+A refactor case goes forwards. `dev` is the first 60 fixes and 30 refactors of the shuffled list: they were the real test for the first version and are
+practice for this one. `final` is the 60 and 30 after those.
+Fixed before any list was run: a bug is caught if any changed function shows a proven difference, and a refactor with one is looked at by
 hand as a possible false alarm. Differences marked odd (rounding noise, type names, crashes on senseless input) are counted separately.
 gen asks the models (GPU). search runs the input search and Ruff, ideas runs what the models came up with (both CPU).
+prove takes CodeRabbit's comments on the same cases and tries to show each one. faster asks a model for rewrites (GPU) and checks them.
 """
 import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SIZE = {"dev": (8, 4), "test": (60, 30)}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
+SIZE = {"dev": (60, 30, 0), "final": (60, 30, 1)}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
 
 
 def load(part, work):
@@ -19,7 +21,7 @@ def load(part, work):
     if not repo.exists(): subprocess.run(["git", "clone", "-q", "https://github.com/sympy/sympy.git", str(repo)], check=True)
     out = []
     for kind, want in zip(("fix", "refactor"), SIZE[part]):
-        rows, n = CANDIDATES[kind][::-1] if part == "dev" else CANDIDATES[kind], 0
+        rows, n, skip = CANDIDATES[kind], 0, want * SIZE[part][2]
         for sha, parent, title, date, files in rows:
             if n == want: break
             old, new = (sha, parent) if kind == "fix" else (parent, sha); d = work / "trees" / sha[:10]
@@ -28,6 +30,7 @@ def load(part, work):
                 if not (v := d / s / "sympy/_version.py").exists(): v.write_text('__version__ = "1.15.0.dev0"\n__commit_id__ = None\n')
             todo, _ = b.changes(d / "old", d / "new", files)
             if not todo or len(todo) > MOST: continue
+            if skip: skip -= 1; subprocess.run(["rm", "-rf", str(d)]); continue
             n += 1; out.append({"kind": kind, "sha": sha, "title": title, "date": date, "files": files, "dir": str(d), "todo": todo, "diff": b.git(repo, "diff", old, new, "--", *files)})
     return out
 
@@ -72,25 +75,59 @@ def search(part):
         try:
             for j, ch in enumerate(c["todo"]):
                 f = {"name": ch["name"], "file": ch["file"], "ways": {}}; r["functions"].append(f)
-                ways = {"search": (b.seeds(new, ch), BUDGET[0])} if not said else {s["model"]: ([x for k in range(3) for x in b.cases_from(s["replies"].get(f"{c['sha']} idea{j}_{k}", ""))], BUDGET[1]) for s in said}
+                ways = {"search": ([], BUDGET[0])} if not said else {s["model"]: ([x for k in range(3) for x in b.cases_from(s["replies"].get(f"{c['sha']} idea{j}_{k}", ""))], BUDGET[1]) for s in said}
                 for way, (first, budget) in ways.items():
                     st, t = {}, time.time()
-                    try: hit = b.hunt(pair, ch, first, budget, stats=st)
+                    try: hit = b.check(pair, ch, new, budget, stats=st) if way == "search" else b.hunt(pair, ch, first, budget, stats=st)
                     except Exception as e: hit = None; st["problem"] = repr(e)[:200]; pair.close(); pair = b.Pair(Path(c["dir"], "old"), new, sandbox=False, jobs=1)
                     if hit and hit["case"]: hit["case"] = b.short_setup(hit["case"])
-                    f["ways"][way] = {"hit": hit, "stats": st, "first": len(first), "seconds": round(time.time() - t, 1)}
+                    f["ways"][way] = {"hit": hit, "stats": {k: v for k, v in st.items() if k != "good"}, "first": len(first), "seconds": round(time.time() - t, 1)}
         finally: pair.close()
         res.append(r); Path(f"/kaggle/working/result_{part}.json").write_text(json.dumps(res, indent=1)); print(len(res), c["kind"], c["sha"][:8], [{w[:12]: bool(x["hit"]) for w, x in f["ways"].items()} for f in r["functions"]], round(time.time() - t0), flush=True)
     with ThreadPoolExecutor(2) as ex: list(ex.map(one, cases))
 
 
+def prove(part):
+    import bugproof as b
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mpmath"], check=True); work = Path("/tmp/w"); work.mkdir(); cases = [c for c in load(part, work) if COMMENTS.get(c["sha"])]; res = []
+    def one(c):
+        pair = b.Pair(Path(c["dir"], "old"), Path(c["dir"], "new"), sandbox=False, jobs=1)
+        try:
+            for raw in COMMENTS[c["sha"]]:
+                t = time.time(); claim = b.read_claims(json.dumps(raw))[0]
+                try: r = b.prove(pair, Path(c["dir"], "new"), c["todo"], claim, BUDGET[0])
+                except Exception as e: r = {"verdict": "problem", "why": repr(e)[:300]}; pair.close(); pair = b.Pair(Path(c["dir"], "old"), Path(c["dir"], "new"), sandbox=False, jobs=1)
+                res.append({"sha": c["sha"], "kind": c["kind"], "title": c["title"], "severity": raw.get("severity"), "claim": raw["comment"], "function": r.pop("ch", {}).get("name"), **r, "seconds": round(time.time() - t, 1)})
+                Path(f"/kaggle/working/proofs_{part}.json").write_text(json.dumps(res, indent=1)); print(len(res), c["kind"], c["sha"][:8], r["verdict"], round(time.time() - t), flush=True)
+        finally: pair.close()
+    with ThreadPoolExecutor(2) as ex: list(ex.map(one, cases))
+
+
+def faster(part):
+    import torch, bugproof as b
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:60]
+    tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
+    for s in range(0, len(jobs), 4):
+        x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch)}], tokenize=False, add_generation_prompt=True) for _, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+        with torch.no_grad(): said += tok.batch_decode(m.generate(**x, max_new_tokens=1100, do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=tok.pad_token_id)[:, x.input_ids.shape[1]:], skip_special_tokens=True)
+    del m; torch.cuda.empty_cache(); print(len(said), "replies", flush=True); res = []
+    def one(j):
+        (c, ch), t = j, said[jobs.index(j)]; src = b.rewritten(ch, t); r = {"verdict": "no rewrite"}
+        if src:
+            try: r = b.improve(Path(c["dir"], "new"), ch, src, "/tmp", sandbox=False, budget=BUDGET[1])
+            except Exception as e: r = {"verdict": "problem", "why": repr(e)[:300]}
+        res.append({"sha": c["sha"], "function": ch["name"], "before": ch["new"], "after": src, **r}); Path(f"/kaggle/working/faster_{part}.json").write_text(json.dumps(res, indent=1)); print(len(res), ch["name"], r["verdict"], flush=True)
+    with ThreadPoolExecutor(2) as ex: list(ex.map(one, jobs))
+
+
 def build(mode, part, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/bugproof-{mode}-{part}"
-    files = {f: (here / f).read_text() for f in ("bugproof.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text())
-    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\n" + Path(__file__).read_text().split("\ndef build(")[0].replace('"""Bench', 'r"""Bench', 1)
-    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]))\n' + (f'else: search({part!r})\n' if mode != "gen" else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
+    files = {f: (here / f).read_text() for f in ("bugproof.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text()); said = json.loads((here / f"results/comments_{part}.json").read_text()) if mode == "prove" else {}
+    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nCOMMENTS = {said!r}\n" + Path(__file__).read_text().split("\ndef build(")[0].replace('"""Bench', 'r"""Bench', 1)
+    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]))\n' + (f'else: {dict(prove="prove", faster="faster").get(mode, "search")}({part!r})\n' if mode != "gen" else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode == "gen").lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/bugproof-gen-{part}"] if mode == "ideas" else []}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("gen", "faster")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/bugproof-gen-{part}"] if mode == "ideas" else []}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])

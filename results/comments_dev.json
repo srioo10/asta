@@ -1,0 +1,254 @@
+{
+ "5a5360a0e55913935aaa93d9a3cbf4272b40b51f": [
+  {
+   "fileName": "sympy/simplify/fu.py",
+   "startLine": 1408,
+   "endLine": 1408,
+   "severity": "minor",
+   "comment": "**Use `TR16` for odd cosine powers.**\n\n`TR16(cos(x)**-3)` now passes `cos(x)**-2` to `TR15`. `TR15` does not transform that cosine power, so the result remains `cos(x)**-3`. Previously, `TR16` converted it to `(1 + tan(x)**2)/cos(x)`. Call `TR16` and forward `max` and `pow`."
+  },
+  {
+   "fileName": "sympy/simplify/fu.py",
+   "startLine": 1375,
+   "endLine": 1375,
+   "severity": "minor",
+   "comment": "**Forward the options to the recursive call.**\n\n`TR15(sin(x)**-7, max=6)` previously converted the sixth reciprocal power. The recursive call now uses `max=4`, so it leaves the expression unchanged. A smaller caller-supplied limit can also be exceeded. Pass both `max` and `pow` to the recursive call."
+  }
+ ],
+ "181b216260760a59fb5e54d653ff5806ee4383fc": [
+  {
+   "fileName": "sympy/algebras/quaternion.py",
+   "startLine": 693,
+   "endLine": 695,
+   "severity": "major",
+   "comment": "**Preserve nonzero components for 180-degree rotations.**\n\nFor `M = Matrix([[-1,2,2],[2,-1,2],[2,2,-1]])/3`, the magnitude formulas give `a=0` and `b=c=d=sqrt(3)/3`. However, all three matrix-entry differences are zero. Since `sign(0)` is zero, these assignments return `Quaternion(0,0,0,0)`. ([docs.sympy.org](https://docs.sympy.org/latest/modules/functions/elementary.html?utm_source=openai))\n\nThis special orthogonal input requires a unit quaternion. The zero result also causes `to_euler()` to raise `ValueError` at sympy/algebras/quaternion.py:530-531.\n\nRestore dedicated half-turn handling. Use symmetric entries to recover relative component signs when `a == 0`, and retain difference-based signs for other rotations."
+  }
+ ],
+ "7711be1bfca74a06ba0361b8ba9de9ab9909f5e3": [],
+ "1fdc9112629e0da6945e2dca6c62c7c299901561": [],
+ "7282d9a5e38fdd40452638a8c4c79cc5289eaa2f": [
+  {
+   "fileName": "sympy/utilities/iterables.py",
+   "startLine": 198,
+   "endLine": 198,
+   "severity": "minor",
+   "comment": "**Preserve nested zero-total templates without recursion.**\n\nFor `reshape([1], [1, [0]])`, this call recursively reshapes an empty slice with `[0]`. The recursive call divides by zero instead of returning the previously supported result `[[1, []]]`. Empty nested templates such as `[1, []]` also fail.\n\nConstruct zero-total nested groups directly, preserving their structure and container types. A top-level zero-total check alone will not restore this supported case."
+  },
+  {
+   "fileName": "sympy/utilities/iterables.py",
+   "startLine": 183,
+   "endLine": 183,
+   "severity": "minor",
+   "comment": "**Reject each negative count, not only a negative total.**\n\nIf negative counts have a positive total, this check accepts them. For example, `reshape([1, 2], [-1, 2])` returns `[[1], [1, 2]]`. The previous validation rejected this template.\n\nValidate every flattened count before grouping. Keep zero counts valid when the template total is positive."
+  },
+  {
+   "fileName": "sympy/utilities/iterables.py",
+   "startLine": 182,
+   "endLine": 182,
+   "severity": "minor",
+   "comment": "**Reject a zero total before calling `divmod`.**\n\nFor `reshape([1], [0])`, this operation raises `ZeroDivisionError`. The previous implementation raised `ValueError` for a nonpositive template total. Empty templates have the same regression.\n\nCheck `m <= 0` before division. This preserves grouping for positive totals and restores the validation exception."
+  }
+ ],
+ "cf37403735d1453fe731210abd219d6479f7341b": [
+  {
+   "fileName": "sympy/sets/ordinals.py",
+   "startLine": 46,
+   "endLine": 46,
+   "severity": "minor",
+   "comment": "**Preserve the conversion failure handling in both equality methods.**\n\n`OmegaPower(0, 1) == 0` now raises `TypeError` because the conversion rejects a zero multiplicity (sympy/sets/ordinals.py:18-21). `Ordinal() == -1` raises through the same validation after `Ordinal.convert` (sympy/sets/ordinals.py:130-133). Both comparisons previously returned `False` through the removed exception handlers.\n\nRestore the `TypeError` fallback in both methods, or reject invalid integer values before conversion. Keep positive-integer equality and `Ordinal() == 0` working.\n\n\n\n\n\n\nAlso applies to: 139-139"
+  },
+  {
+   "fileName": "sympy/sets/ordinals.py",
+   "startLine": 4,
+   "endLine": 4,
+   "severity": "critical",
+   "comment": "**`sympy/sets/ordinals.py` fails to import on Python 3.10 because of `Self`.**\n\n`typing.Self` exists only in Python 3.11 and later. SymPy still declares Python 3.10 support, so this module-level import raises `ImportError` on 3.10 before any class in the file is defined. The PR adds the `Self` return annotations, so this change introduces the failure. Remove the dependency on `typing.Self` in this module, and use a form that works on 3.10. For example, quote the class name in the return annotation, such as `-> \"OmegaPower\"`, or declare `typing_extensions` as a runtime dependency. The choice is open. Either way, the module must import on 3.10.\n\n<details>\n<summary>Step by step</summary>\n\n1. The project declares `requires-python = \">=3.10\"`. (pyproject.toml, upstream master)\n2. Python 3.10 is listed in the project classifiers. (pyproject.toml, upstream master)\n3. `sympy/sets/ordinals.py` line 4 runs `from typing import Callable, Self`. (sympy/sets/ordinals.py:4)\n4. **On Python 3.10, `typing` has no `Self`, so the import raises `ImportError` before the module body runs.** (sympy/sets/ordinals.py:4)\n\n**Expected** \u2014 The module imports on every Python version that SymPy supports.\n\n**From code** \u2014 The module imports `Self` on line 4, and the project still supports Python 3.10.\n\n</details>"
+  }
+ ],
+ "18ea603fd60690c0409e90a78fe2f65388121329": [
+  {
+   "fileName": "sympy/ntheory/modular.py",
+   "startLine": 91,
+   "endLine": 91,
+   "severity": "major",
+   "comment": "**Non-coprime moduli can return their product as the modulus.**\n\nWhen `check=True` and the residue check passes, `crt` returns `prod(m)` as the modulus. For non-coprime moduli, the solution period is the LCM of the moduli, as the docstring states. A larger modulus hides part of the solution set from callers that use it as the period. For example, `crt([3, 6], [0, 0])` returns `(0, 18)`, but 6 and 12 also satisfy every congruence. On this path, return the LCM of `m` as the modulus, and reduce `result` modulo that LCM.\n\n<details>\n<summary>Step by step</summary>\n\n1. The call uses `m=[3, 6]` and `v=[0, 0]` with the default `check=True`. (sympy/ntheory/modular.py:83-88)\n2. `gf_crt` sums terms that are all zero, so `result` is `0`. (sympy/polys/galoistools.py, `gf_crt`)\n3. **The residue check passes and skips the fallback.** Each `v % m` equals `result % m`. (sympy/ntheory/modular.py:90-91)\n4. The function returns `mm = prod(m) = 18`, not the LCM `6`. (sympy/ntheory/modular.py:98-100)\n\n**Expected** \u2014 The modulus is the LCM, `6`, as the docstring defines it. (sympy/ntheory/modular.py:28-32)\n\n**From code** \u2014 The returned pair `(0, 18)` describes only the residue class `0 mod 18`. It omits the valid solutions `6` and `12`.\n\n</details>"
+  }
+ ],
+ "62106cfc0e544ab7cd2d055eb65a6662656aa058": [
+  {
+   "fileName": "sympy/physics/control/lti.py",
+   "startLine": 2510,
+   "endLine": 2510,
+   "severity": "major",
+   "comment": "**Return after processing all state-space components.**\n\nFor `Series(ss1, ss2, ss2).doit()`, this returns after combining only the first two components. The result silently omits the third component. For `Series(ss1).doit()`, the loop does not run, so execution falls through to the transfer-function path and attempts to access `StateSpace.num`.\n\nMove `return res` outside the loop. This also preserves the two-component case."
+  }
+ ],
+ "91a541a58acf379b4c2caeaca74421816b569c5b": [],
+ "476d2e720a6c3948ee01b79e0b3085bd61d81b52": [
+  {
+   "fileName": "sympy/core/mul.py",
+   "startLine": 1482,
+   "endLine": 1482,
+   "severity": "major",
+   "comment": "**Restore the power-of-two restriction before returning `True`.**\n\nFor `x = Symbol('x', even=True)`, the expression `x/6` reaches this branch with `numerators=[x]` and `denominators=[6]`. The comparison becomes `1 - trailing(6) == 0`, so the handler returns `True`. However, evenness does not establish divisibility by 3: the permitted value `x=2` gives `1/3`. `trailing` measures only factors of 2. ([docs.sympy.org](https://docs.sympy.org/latest/modules/core?utm_source=openai))\n\nRestore the previous power-of-two guard, or prove cancellation of the odd denominator factors separately. Keep the valid denominator-2 shortcut unchanged."
+  }
+ ],
+ "65afd23be76f2037a4de216602dd0934888c538f": [
+  {
+   "fileName": "sympy/physics/continuum_mechanics/beam.py",
+   "startLine": 768,
+   "endLine": 768,
+   "severity": "minor",
+   "comment": "**Process an explicit zero endpoint.**\n\n`apply_load(5, 0, 0, end=0)` now leaves `5*SingularityFunction(x, 0, 0)` instead of canceling the load. The truthiness check treats `0` as an omitted endpoint. The previous `end is not None` check processed it. ([github.com](https://github.com/sympy/sympy/blob/master/sympy/physics/continuum_mechanics/beam.py))\n\nUse `if end is not None:` here and at Line 832. This preserves omitted endpoints and handles zero endpoints consistently."
+  }
+ ],
+ "9ea69a61b9ef499211129f1f550ec2bc20961d7d": [],
+ "77fc56bc697d643f561572ecf47887e48ab372f2": [
+  {
+   "fileName": "sympy/integrals/laplace.py",
+   "startLine": 359,
+   "endLine": 359,
+   "severity": "minor",
+   "comment": "**Preserve unrestricted convergence for closed windows.**\n\nThese branches return zero because the Heaviside window lies outside the integration domain. Zero converges for every `s`, not only for `re(s) > 0`. The convergence plane is part of the returned transform contract. ([docs.sympy.org](https://docs.sympy.org/latest/modules/integrals/integrals.html))\n\nFor `exp(-t) + Heaviside(-t-1)*f(t)`, Line 595 now contributes plane `0`. The `Max(*planes)` operation at sympy/integrals/laplace.py:1262 changes the returned plane from `-1` to `0`, although the added term vanishes.\n\nRestore `S.NegativeInfinity` at both zero-window sites.\n\n\n\n\n\n\nAlso applies to: 595-595"
+  },
+  {
+   "fileName": "sympy/integrals/laplace.py",
+   "startLine": 661,
+   "endLine": 661,
+   "severity": "major",
+   "comment": "**Keep the absolute value of the slope.**\n\nFor `DiracDelta(t**2 - 3*t + 2)`, both roots pass the real, nonnegative, simple-root guards. Their slopes are `-1` and `1`. The signed denominator therefore returns `-exp(-s) + exp(-2*s)` instead of `exp(-s) + exp(-2*s)`.\n\nThe delta change-of-variable identity requires the absolute derivative. Restore `Abs(slope.subs(t, x))`; positive-slope contributions remain unchanged. ([docs.sympy.org](https://docs.sympy.org/latest/modules/functions/special.html?utm_source=openai))"
+  }
+ ],
+ "08c86a752cb65ba56e8a3c249c11f8773a8b715a": [
+  {
+   "fileName": "sympy/sets/ordinals.py",
+   "startLine": 262,
+   "endLine": 262,
+   "severity": "minor",
+   "comment": "**Keep nonzero terms out of `OrdinalZero`.**\n\n`OrdinalZero(OmegaPower(0, 1))` previously raised `TypeError`. It now inherits the variadic constructor and creates an `OrdinalZero` that compares equal to 1, not `ord0`. Restore the zero-argument constructor to preserve the class invariant."
+  }
+ ],
+ "3f826950b77bd930592889a2df7299f9415cf664": [],
+ "89ca05a32822d0c320aa3e01fcb3e65446453250": [
+  {
+   "fileName": "sympy/solvers/solveset.py",
+   "startLine": 1541,
+   "endLine": 1541,
+   "severity": "minor",
+   "comment": "**Restore the non-`Mod` guard.**\n\nFor integer `x`, inverting `Mod(2*x + 1, 2, evaluate=False)` recurses with `Mod(2*x, 2)`, which evaluates to `0`. The recursive call now tries to unpack `0.args` and raises `ValueError`. Restore the guard so that an evaluated expression returns without unpacking."
+  },
+  {
+   "fileName": "sympy/solvers/solveset.py",
+   "startLine": 1578,
+   "endLine": 1578,
+   "severity": "major",
+   "comment": "**Unsupported bases reach `.p` in the modulus-inversion path.**\n\nWhen the base is a positive integer `Symbol`, the early return does not run, so `a.base.p` raises `AttributeError`. For `Mod(b**x, 7) - 1`, the modulus `7` is an `Integer`. That makes `not m.is_Integer` false, so the `and` chain is false and execution continues to `m.p` and `a.base.p`. The same path runs for a `Rational` base. For `Mod((3/2)**x, 7) - 1`, the code uses the numerator `3` as the base and can return solutions that do not satisfy the original equation.\n\nThe early return should run whenever any operand is not a concrete `Integer`. That keeps `.p` reachable only for `Integer` operands. The documented `Mod(12**x, 21) - 18` case has integer operands, so it still takes the existing path.\n\n"
+  }
+ ],
+ "ae570415fd0f9f12132009cd3f611edf89a190f6": [
+  {
+   "fileName": "sympy/matrices/expressions/slice.py",
+   "startLine": 74,
+   "endLine": 74,
+   "severity": "major",
+   "comment": "**Use ceiling for stepped slice dimensions.**\n\nA row slice `(0, 5, 2)` selects rows 0, 2, and 4, but `floor(5/2)` reports only two rows. Consumers can omit the last row or reject a valid nested slice. The same issue affects columns. Restore `ceiling` for both dimensions.\n\n\n\n\n\n\nAlso applies to: 76-76"
+  }
+ ],
+ "5cbd89e135d316d9607b4a4f9f7520c720146b80": [
+  {
+   "fileName": "sympy/logic/algorithms/dpll2.py",
+   "startLine": 231,
+   "endLine": 232,
+   "severity": "major",
+   "comment": "**Preserve early rejection of an inconsistent arithmetic root.**\n\nThe new check runs only after a complete Boolean assignment. An inconsistent arithmetic root can therefore trigger exponential Boolean search instead of returning immediately.\n\n<details>\n<summary>Step by step</summary>\n\n1. Use root units encoding `x > 0` and `x < 0`, with default `clause_learning='none'`.\n2. Add `n` independent variables. Give each variable five duplicate tautological clauses `{v, -v}`. Add the Boolean-unsatisfiable core `{a, b}`, `{a, -b}`, `{-a, b}`, `{-a, -b}`.\n3. **The solver starts Boolean decisions without checking the inconsistent arithmetic root.** The occurrence scores select the independent variables before `a` and `b`. (sympy/logic/algorithms/dpll2.py:206-232, sympy/logic/algorithms/dpll2.py:540-549)\n4. Each assignment of the independent variables reaches a Boolean conflict in the core. Boolean recovery performs no clause learning under the default configuration. No complete assignment reaches the new LRA check. (sympy/logic/algorithms/dpll2.py:126-128, sympy/logic/algorithms/dpll2.py:288-308)\n\n**Expected** \u2014 The initial LRA check rejects the arithmetic root before Boolean search.\n\n**From code** \u2014 The solver explores all `2**n` independent assignments first.\n\n</details>\n\nRestore the initial LRA check. Keep the complete-assignment check to validate models before yielding them."
+  }
+ ],
+ "ee053c66194e56e8cbc6b8ca41edd420e8531adc": [
+  {
+   "fileName": "sympy/geometry/plane.py",
+   "startLine": 295,
+   "endLine": 295,
+   "severity": "major",
+   "comment": "**Restore the fallback for parallel segments and rays.**\n\nFor the plane `z=0`, a segment or ray from `(0,0,1)` toward `(1,0,1)` does not intersect the plane. Its supporting line also has no intersection, so unpacking raises `ValueError` instead of returning `1`. Restore the empty-intersection fallback to the distance from `a`."
+  }
+ ],
+ "417aae431e957e169ce2191f05d01ebf0be79542": [
+  {
+   "fileName": "sympy/matrices/expressions/special.py",
+   "startLine": 353,
+   "endLine": 353,
+   "severity": "major",
+   "comment": "**Preserve the indices during conjugation.**\n\nA matrix unit is real, so conjugation must leave it unchanged. For `MatrixUnit(0, 1, (2, 2))`, this returns a unit at `(1, 0)` instead. Return `self`."
+  },
+  {
+   "fileName": "sympy/matrices/expressions/special.py",
+   "startLine": 336,
+   "endLine": 336,
+   "severity": "major",
+   "comment": "**Swap the dimensions when transposing.**\n\nFor `MatrixUnit(0, 2, (2, 3))`, this returns shape `(2, 3)` instead of `(3, 2)`. Swap the shape dimensions as well as the indices."
+  },
+  {
+   "fileName": "sympy/matrices/expressions/special.py",
+   "startLine": 356,
+   "endLine": 356,
+   "severity": "major",
+   "comment": "**Transpose the conjugate for the adjoint.**\n\nFor `MatrixUnit(0, 2, (2, 3))`, the delegated result retains shape `(2, 3)` instead of `(3, 2)`. After correcting conjugation, transpose its result so that both dimensions and indices are swapped."
+  }
+ ],
+ "718302a0c156ffa3400003905019bfb7a0be04ff": [],
+ "1fc784dc864a9b7c838f62a8773be6cdebac5071": [],
+ "da154bb111b75b04010162aa4eaa83333cf7e8ad": [],
+ "3ea99495088bfe443e58c877331beadfa0b15bdc": [],
+ "06fd39bc20924ea07b2a3308978a0a40b549b577": [
+  {
+   "fileName": "sympy/core/numbers.py",
+   "startLine": 3442,
+   "endLine": 3442,
+   "severity": "minor",
+   "comment": "**Keep the sort keys for `nan` and `-oo` distinct.**\n\n`nan` now has the same sort key as `-oo`: both use `Number.class_key()` and `S.NegativeInfinity`. Sorting these values therefore preserves their input order instead of producing a canonical order. Restore a distinct key for `nan`. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/core/sorting.py))"
+  }
+ ],
+ "73f05cf8f0078e66cc79f51c66590d944d6f8226": [],
+ "2c06e38b7be6274a0407b2c40b3652de62b0cd06": [
+  {
+   "fileName": "sympy/logic/algorithms/lra_theory.py",
+   "startLine": 763,
+   "endLine": 763,
+   "severity": "minor",
+   "comment": "**Allow rational delta coefficients.**\n\nFor constraints containing `x/2 + y` and `x > 0`, `_update` multiplies the strict delta by the matrix coefficient `1/2`. `__mul__` then constructs an `LRARational` with delta `Rational(1, 2)`. The constructor and `d` annotations incorrectly require `int`. Allow rational deltas in both annotations.\n\n\n\n\n\n\nAlso applies to: 771-771"
+  },
+  {
+   "fileName": "sympy/logic/algorithms/lra_theory.py",
+   "startLine": 160,
+   "endLine": 160,
+   "severity": "minor",
+   "comment": "**Type `s_subs` according to the factory's values.**\n\n`from_encoded_cnf` stores `Dummy` values in `s_subs` at sympy/logic/algorithms/lra_theory.py:318-321. It passes that dictionary to this constructor at sympy/logic/algorithms/lra_theory.py:352. The new `Dict[Any, LRAVariable]` annotation rejects the factory's own argument. Use the actual substitution-value type."
+  },
+  {
+   "fileName": "sympy/logic/algorithms/lra_theory.py",
+   "startLine": 708,
+   "endLine": 708,
+   "severity": "minor",
+   "comment": "**Keep Python integer bounds in the accepted types.**\n\nThe documented calls at sympy/logic/algorithms/lra_theory.py:700 and sympy/logic/algorithms/lra_theory.py:704 pass Python integers. Neither alternative in this annotation accepts those values. Include `int` for scalar bounds and for the first tuple component."
+  }
+ ],
+ "c63b1509d8af32b3a46a1d508effe78e495c1320": [
+  {
+   "fileName": "sympy/integrals/manualintegrate.py",
+   "startLine": 1653,
+   "endLine": 1653,
+   "severity": "major",
+   "comment": "**Restore the fractional power in the reduction denominator.**\n\n`sqrt(R**(2*k-1))` differs from `R**(S(2*k-1)/2)` when `R` is negative and `2*k-1` is odd. `sqrt` takes the principal root of the whole power. `R**(S(2*k-1)/2)` takes the principal value of the fractional power. For example, with `R = -1` and `k = 2`, `sqrt((-1)**3)` is `I`, while the principal value of `(-1)**(S(3)/2)` is `-I`. The denominator's sign therefore flips on the negative-radicand branch, so the reduced antiderivative can disagree with the integrand there. Positive radicands give the same value in both forms.\n\nThe restriction to a constant numerator does not exclude this case. `(x**2 - 1)**(-S(5)/2)` has a constant numerator and `R = -1` at `x = 0`.\n\nRestore the original power form:\n\n"
+  }
+ ],
+ "76869de47a2dc5cb527e4e5cc360be72cba6f322": [
+  {
+   "fileName": "sympy/matrices/sparse.py",
+   "startLine": 417,
+   "endLine": 417,
+   "severity": "major",
+   "comment": "**Restore the conjugate transpose.**\n\nFor `self = SparseMatrix([1, I])` and `rhs = Matrix([1, 0])`, the least-squares solution is `1/2`. The new code forms `self.T*self = Matrix([[0]])` and attempts to invert it, so the solve fails. `self.H*self` is `Matrix([[2]])` and gives the correct solution. Use `self.H` to preserve complex-valued least squares."
+  }
+ ],
+ "eb7e27572f71410bd1bccbc494f1eeb00ed05a74": []
+}
