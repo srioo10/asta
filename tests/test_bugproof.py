@@ -149,8 +149,14 @@ def test_a_slowdown_is_measured(tmp_path):
 def test_values_from_a_comment_go_into_calls_from_the_tests(tmp_path):
     src = "def _inner(xs): return abs(xs[0])\ndef outer(xs, k): return _inner(xs) + k\n"; tests = "from pkg.calc import outer\ndef test_o():\n    assert outer([4], 1) == 5\n"
     r = one(tmp_path, src.replace("abs(xs[0])", "xs[0]"), '{"file": "pkg/calc.py", "line": 1, "comment": "With `[-7, 2]` the sign is lost."}', src, tests)
-    assert r["verdict"] == "proven" and r["hit"]["case"]["code"] == "result = outer([-7, 2], 1)"
+    assert r["verdict"] == "likely" and r["hit"]["case"]["code"] == "result = outer([-7, 2], 1)"
 
 
 def test_a_call_without_its_object_is_completed(tmp_path):
-    r = one(tmp_path, OLD.replace("k > 7", "k > 8"), "pkg/calc.py:13 `grow(8)` forgets the extra one"); assert r["verdict"] == "proven" and r["hit"]["case"]["code"] == "result = Box(4).grow(8)"
+    r = one(tmp_path, OLD.replace("k > 7", "k > 8"), "pkg/calc.py:13 `grow(8)` forgets the extra one"); assert r["verdict"] == "likely" and r["hit"]["case"]["code"] == "result = Box(4).grow(8)"
+
+
+def test_a_method_that_only_changes_its_object(go):
+    src = "class Bag:\n    def __init__(self): self.n = 0\n    def put(self, k, end=None):\n        self.n += k if end is not None else 2 * k\n    @property\n    def total(self): return self.n\n"
+    hit = go(src.replace("end is not None", "end"), src, "from pkg.calc import Bag\ndef test_b():\n    b = Bag()\n    b.put(5, end=3)\n    assert b.total == 5\n")["Bag.put"]
+    assert hit["kind"] == "now gives a different result" and "b.put(" in hit["case"]["code"]
