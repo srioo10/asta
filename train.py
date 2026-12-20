@@ -1,7 +1,8 @@
 """Teaches the model to write scripts that show bugs. The reward is whether running the script really shows one. Runs on Kaggle.
 
-`python train.py build tasks|sample|score ROUND OUTDIR` writes a kernel folder.
+`python train.py build tasks|compare|sample|score ROUND OUTDIR` writes a kernel folder.
 tasks   puts one small bug at a time into other people's libraries and writes the prompt for it (CPU). SymPy is never trained on.
+compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
 Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
@@ -13,7 +14,7 @@ import ast, copy, json, os, random, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-MODEL, TRIES = "Qwen/Qwen3-4B-Instruct-2507", 8
+MODEL, TRIES = "Qwen/Qwen3-4B-Instruct-2507", 8; RIVALS = [MODEL, "Qwen/Qwen3.5-4B"]
 LIBS = json.loads((Path(__file__).resolve().parent / "results/libraries.json").read_text()) if "LIBS" not in globals() else LIBS      # repo -> commit, how many bugs, train or held
 FLIP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In,
         ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.Add, ast.FloorDiv: ast.Div, ast.Div: ast.FloorDiv, ast.And: ast.Or, ast.Or: ast.And}
@@ -109,13 +110,14 @@ def tasks():
 def given(name): return [json.loads(p.read_text()) for p in sorted(Path("/kaggle/input").rglob(name))]
 
 
-def sample(g):
+def sample(g, compare=False):
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
-    mine = given("tasks.json")[0][g::2]; lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time()
-    llm = LLM(MODEL, dtype="half", max_model_len=6144, gpu_memory_utilization=.9, enable_lora=bool(lora), max_lora_rank=16, seed=g)
-    got = llm.chat([[{"role": "user", "content": t["prompt"][:14000]}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=900), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False)
-    Path(f"/kaggle/working/replies{g}.json").write_text(json.dumps({t["id"]: [o.text for o in r.outputs] for t, r in zip(mine, got)})); print(g, len(got), "prompts", round(time.time() - t0), "s", flush=True)
+    todo = given("tasks.json")[0]; mine = [t for t in todo if t["set"] != "train"] if compare else todo[g::2]; model = RIVALS[g] if compare else MODEL; lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time()
+    more = dict(limit_mm_per_prompt={"image": 0, "video": 0}) if "3.5" in model else {}
+    llm = LLM(model, dtype="half", max_model_len=6144, gpu_memory_utilization=.9, seed=g, **(dict(enable_lora=True, max_lora_rank=16) if lora else {}), **more)
+    got = llm.chat([[{"role": "user", "content": t["prompt"][:14000]}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=900), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
+    Path(f"/kaggle/working/replies{g}.json").write_text(json.dumps({"model": model, "replies": {t["id"]: [o.text for o in r.outputs] for t, r in zip(mine, got)}})); print(model, len(got), "prompts", round(time.time() - t0), "s", flush=True)
 
 
 def blocks(reply):
@@ -139,27 +141,32 @@ def judge(pair, ch, reply):
 
 def score():
     import asta as b
-    work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); said = {k: v for r in given("replies*.json") for k, v in r.items()}; todo = given("tasks.json")[0]; res = []
+    work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); said = {}; res = []
+    for r in given("replies*.json"): said.setdefault(r["model"], {}).update(r["replies"])
+    todo = [t for t in given("tasks.json")[0] if any(t["id"] in r for r in said.values())]
     known = {f"{c['sha']} {ch['name']}": (Path(c["dir"], "old"), Path(c["dir"], "new"), ch) for c, ch in real()}; t0 = time.time()
     def one(t):
         twin_ = None
         if t["id"] in known: old, new, ch = known[t["id"]]
         else: old = work / t["repo"].split("/")[1]; new = twin_ = twin(old, t, Path("/tmp/twins", t["id"])); ch = b.changes(old, new, [t["file"]])[0][0]
-        pair = b.Pair(old, new, sandbox=False, jobs=1); r = []
-        for reply in said.get(t["id"], []):
-            try: got, shown = judge(pair, ch, reply)
-            except Exception as e: got, shown = ["problem"], {"e": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
-            r.append({"scripts": got, "shown": shown})
-        pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)]); res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "tries": r})
-        if len(res) % 50 == 0: print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
+        pair = b.Pair(old, new, sandbox=False, jobs=1)
+        for model, replies in said.items():
+            r = []
+            for reply in replies.get(t["id"], []):
+                try: got, shown = judge(pair, ch, reply)
+                except Exception as e: got, shown = ["problem"], {"e": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
+                r.append({"scripts": got, "shown": shown})
+            if r: res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "model": model, "tries": r})
+        pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)])
+        if len(res) % 50 < len(said): print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
     Path("/kaggle/working/scores.json").write_text(json.dumps(res)); summary(res)
 
 
 def summary(res):
-    for s in sorted({r["set"] for r in res}):
-        m = [r for r in res if r["set"] == s]; won = [[("win" in t["scripts"]) for t in r["tries"]] for r in m]; n = sum(map(len, won)) or 1
-        print(f"{s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}")
+    for s, model in sorted({(r["set"], r["model"]) for r in res}):
+        m = [r for r in res if (r["set"], r["model"]) == (s, model)]; won = [[("win" in t["scripts"]) for t in r["tries"]] for r in m]; n = sum(map(len, won)) or 1
+        print(f"{model} {s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}")
 
 
 def build(mode, rnd, out):
@@ -167,11 +174,11 @@ def build(mode, rnd, out):
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0]
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n"
-    if mode == "sample": code += "\n\nif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]))\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
+    if mode in ("sample", "compare"): code += "\n\nif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     else: code += "\n\nif True:\n" + pip("mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy") + f"    {mode}()\n"
-    src = {"tasks": [], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if int(rnd) else []), "score": ["asta-tasks-0", f"asta-sample-{rnd}"]}[mode]
+    src = {"tasks": [], "compare": ["asta-tasks-0"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0", "asta-compare-0" if rnd == "compare" else f"asta-sample-{rnd}"]}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode == "sample").lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])
