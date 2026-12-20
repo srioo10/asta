@@ -159,4 +159,10 @@ def test_a_call_without_its_object_is_completed(tmp_path):
 def test_a_method_that_only_changes_its_object(go):
     src = "class Bag:\n    def __init__(self): self.n = 0\n    def put(self, k, end=None):\n        self.n += k if end is not None else 2 * k\n    @property\n    def total(self): return self.n\n"
     hit = go(src.replace("end is not None", "end"), src, "from pkg.calc import Bag\ndef test_b():\n    b = Bag()\n    b.put(5, end=3)\n    assert b.total == 5\n")["Bag.put"]
-    assert hit["kind"] == "now gives a different result" and "b.put(" in hit["case"]["code"]
+    assert hit["kind"] == "now gives a different result" and "put(" in hit["case"]["code"]
+
+
+def test_what_a_method_leaves_behind(go, tmp_path):
+    src = "class Bag:\n    def __init__(self): self.n = 0\n    def put(self, k, end=None):\n        self.n += k if end is not None else 2 * k\n"; use = "from pkg.calc import Bag\ndef test_b():\n    b = Bag()\n    b.put(5, end=3)\n"
+    r = one(tmp_path / "a", src.replace("end is not None", "end"), "pkg/calc.py:4 `put(5, end=0)` ignores the end", src, use); assert r["verdict"] == "likely" and "put(5, end=0)\nresult = vars(it)" in r["hit"]["case"]["code"]
+    assert go(src.replace("self.n", "self.count"), src, use, 4)["Bag.put"] is None

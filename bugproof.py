@@ -224,6 +224,17 @@ def probes(ch, c, kinds, others, rng):
     return [{**c, "code": pre + "result = " + x} for x in dict.fromkeys(out)]
 
 
+def after(ch, c, x, y):
+    """A method that returns nothing is judged by what it leaves in its object. Not when the change adds or renames fields, since those differ anyway."""
+    if x.get("ok") != "NoneType: None" or y.get("ok") != x["ok"]: return None
+    body = ast.parse(c["code"]).body; v = body[-1].value if isinstance(body[-1], ast.Assign) else None; own = ch["name"].split(".")[-1]
+    if not isinstance(v, ast.Call) or not isinstance(v.func, ast.Attribute) or v.func.attr not in (own, own.lstrip("_")): return None
+    fields = [{n.attr for n in ast.walk(f) if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)} if (f := function_of(ch[side])) else None for side in ("old", "new")]
+    if fields[0] != fields[1]: return None
+    call = ast.unparse(ast.Call(ast.Attribute(ast.Name("it", ast.Load()), v.func.attr, ast.Load()), v.args, v.keywords))
+    return {**c, "code": "".join(ast.unparse(b) + "\n" for b in body[:-1]) + f"it = {ast.unparse(v.func.value)}\n{call}\nresult = vars(it)"}
+
+
 # ---------- changing inputs ----------
 
 OPS = [ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod, ast.FloorDiv]
@@ -329,6 +340,7 @@ def plain(r): return {k: v for k, v in r.items() if k not in ("lines", "kinds", 
 def differs(a, b):
     """What kind of difference this is, or None."""
     if "bad" in a or "bad" in b: return None
+    if a.get("fields") and b.get("fields") and a["fields"].keys() != b["fields"].keys() and all(a["fields"][k] == b["fields"][k] for k in a["fields"].keys() & b["fields"].keys()): return None      # a renamed field isn't a bug
     if "ok" in a: return None if a.get("ok") == b.get("ok") else "now gives a different result" if "ok" in b else "now crashes" if "error" in b else "now hangs"
     if "error" in a and "ok" in b: return "used to raise an error, now returns"
     if "error" in a and "error" in b and a["error"] != b["error"]: return "now raises a different error"
@@ -364,6 +376,7 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
             if at - seen or at & edited and len(corpus) < 40: corpus.append((c, (8 if at & edited else 1) * (3 if at - seen else 1) / (1 + len(c["code"]) / 200) / (.05 + y.get("t", QUICK))))      # short, quick inputs get more turns
             seen |= at
             if probed < 120 and (more := [m for m in probes(ch, c, y.get("kinds", ()), [o for o in batch if o["setup"] == c["setup"]], rng) if (m["setup"], m["code"]) not in tried]): probed += len(more); todo = more + todo
+            if probed < 120 and at and (m := after(ch, c, x, y)) and (m["setup"], m["code"]) not in tried: probed += 1; todo.insert(0, m)
             if at and "ok" in y and x.get("ok") == y["ok"]:
                 if len(stats.setdefault("good", [])) < 12 and at & edited: stats["good"].append(c)
                 if y["t"] > .05 and y["t"] > 4 * x["t"] and "slower" not in stats and stats.get("timed", 0) < 3:
@@ -577,6 +590,14 @@ def claim_prompt(ch, text, root):
             "builds its input, and has the value to compare as its last line. I run them against both versions. No asserts, no prints, no comments.")
 
 
+def both(pair, ch, cases, limit=QUICK):
+    """Runs the cases, then looks inside the objects of those that returned nothing."""
+    a, b = pair.run(ch, cases, limit)
+    if isinstance(a, dict) or isinstance(b, dict): return cases, None, None
+    if more := [m for c, x, y in zip(cases, a, b) if (m := after(ch, c, x, y))]: p, q = pair.run(ch, more, limit); cases, a, b = cases + more, a + p, b + q
+    return cases, a, b
+
+
 def prove(pair, root, todo, claim, budget=60, replies=()):
     """Tries the reviewer's own example, then its values inside calls from the tests, then a plain search. Says which one worked, since they don't mean the same."""
     here = [c for c in todo if c["file"] == claim["file"]]; inside = [c for c in here if c["span"][0] <= claim["end"] and claim["line"] <= c["span"][1]]; here = (inside or here)[:4]; same, near, t0 = [], None, time.time()
@@ -586,8 +607,8 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
         for m in mine: theirs += probes(ch, m, [ch["name"].split(".")[-2]] if "." in ch["name"] else [], [], random.Random(0))[:4]      # also ask the method directly
         cases = list({(c["setup"], c["code"]): c for c in mine + theirs}.values())
         if not cases: continue
-        a, b = pair.run(ch, cases, 5)
-        if isinstance(a, dict) or isinstance(b, dict): continue
+        cases, a, b = both(pair, ch, cases, 5)
+        if a is None: continue
         hits = sorted(((odd(x, y), not c.get("said"), len(c["code"]), i) for i, (c, x, y) in enumerate(zip(cases, a, b)) if differs(x, y)))
         for strange, _, _, i in hits[:4]:
             if pair.steady(ch, cases[i], kind := differs(a[i], b[i])): return {"verdict": "proven" if cases[i].get("said") else "likely", "hit": {"kind": kind, "case": cases[i], "old": outcome(a[i]), "new": outcome(b[i]), "odd": strange}, "ch": ch, "same": same}
@@ -596,9 +617,9 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
         cases = woven(root, ch, claim["text"], scout(pair, ch, root, budget * .25)[0])
         for k in range(0, len(cases), 12):
             if time.time() - t0 > budget * .6: break
-            a, b = pair.run(ch, cases[k:k + 12])
-            if isinstance(a, dict) or isinstance(b, dict): break
-            for c, x, y in sorted(zip(cases[k:], a, b), key=lambda r: len(r[0]["code"])):
+            now, a, b = both(pair, ch, cases[k:k + 12])
+            if a is None: break
+            for c, x, y in sorted(zip(now, a, b), key=lambda r: len(r[0]["code"])):
                 if (kind := differs(x, y)) and not odd(x, y) and pair.steady(ch, c, kind): return {"verdict": "likely", "hit": {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": False}, "ch": ch, "same": same}
     for ch in here:
         if budget - (time.time() - t0) > 2:

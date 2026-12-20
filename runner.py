@@ -43,6 +43,7 @@ def case(c, ns, file, names):
     try:
         exec(compile(c["code"], "<case>", "exec"), ns); t = time.perf_counter() - t0; r = ns.get("result"); said = clean(out.getvalue()); kinds = [k.__name__ for k in type(r).__mro__[:-1]][:12]
         got = {"ok": f"{type(r).__name__}: {show(r)}"[:3000] + (f" | printed {said[:500]!r}" if said else "")}
+        if type(r).__repr__ is object.__repr__ and hasattr(r, "__dict__"): got["fields"] = {k: show(v, False)[:500] for k, v in vars(r).items()} | {"(printed)": said[:500]}
     except BaseException as e:
         t = time.perf_counter() - t0; tb = traceback.extract_tb(e.__traceback__); last = tb[-1].filename if tb else "<case>"
         # a missing name or import in the case itself says nothing about the code under test
