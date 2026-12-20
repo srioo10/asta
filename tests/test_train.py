@@ -1,4 +1,5 @@
 import ast, sys
+import pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -54,3 +55,9 @@ def test_the_reward_prefers_answers_that_show_the_bug():
 def test_an_agents_verdict_is_read_from_its_last_message():
     import versus as v
     assert v.verdict("I'll look.\nOK so far\n**BUG**\nIt drops `x`.\n```python\nf(1)\n```") == ("BUG", "**\nIt drops `x`.", ["f(1)\n"]) and v.verdict("OK\nSame thing.") == ("OK", "Same thing.", []) and v.verdict("hm")[0] is None
+
+
+@pytest.mark.parametrize("mode", ["sample", "compare", "learn", "rl"])
+def test_gpu_jobs_do_nothing_when_a_helper_process_loads_them(tmp_path, mode):
+    import runpy
+    t.build(mode, "1", tmp_path); runpy.run_path(str(tmp_path / "run.py"), run_name="__mp_main__")
