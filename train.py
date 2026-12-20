@@ -122,8 +122,9 @@ def given(name): return [json.loads(p.read_text()) for p in sorted(Path("/kaggle
 def sample(g, compare=False):
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
-    todo = given("tasks.json")[0]; mine = ([t for t in todo if t["set"] != "train"] if compare else todo)[g::2]; model = RIVALS[1] if compare else MODEL; lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time()
-    more = dict(limit_mm_per_prompt={"image": 0, "video": 0}) if "3.5" in model else {}
+    lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time(); model = RIVALS[1] if compare else MODEL
+    mine = [t for t in given("tasks.json")[0] if (t["set"] == "train") == (not compare and not lora)][g::2]      # untrained: answers to learn from. Trained: the tasks it never saw, to compare with the untrained one
+    more = dict(limit_mm_per_prompt={"image": 0, "video": 0}, max_num_seqs=128) if "3.5" in model else {}
     llm = LLM(model, dtype="half", max_model_len=6144, gpu_memory_utilization=.94, seed=g, **(dict(enable_lora=True, max_lora_rank=16) if lora else {}), **more)
     got = llm.chat([[{"role": "user", "content": asked(t)}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=700), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
     Path(f"/kaggle/working/replies{g}.json").write_text(json.dumps({"model": model, "replies": {t["id"]: [o.text for o in r.outputs] for t, r in zip(mine, got)}})); print(model, len(got), "prompts", round(time.time() - t0), "s", flush=True)
