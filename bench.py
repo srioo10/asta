@@ -113,7 +113,7 @@ def faster(part):
     work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:40]
     tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
     for s in range(0, len(jobs), 4):
-        x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch)}], tokenize=False, add_generation_prompt=True) for _, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+        x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch, Path(c["dir"], "new"))}], tokenize=False, add_generation_prompt=True) for c, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
         with torch.no_grad(): said += tok.batch_decode(m.generate(**x, max_new_tokens=1100, do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=tok.pad_token_id)[:, x.input_ids.shape[1]:], skip_special_tokens=True)
     del m; torch.cuda.empty_cache(); print(len(said), "replies", flush=True); res = []
     def one(j):

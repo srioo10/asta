@@ -610,8 +610,9 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
 
 # ---------- faster rewrites, kept only if they survive the same search ----------
 
-def rewrite_prompt(ch):
-    return f"Here is a Python function from the module `{module(ch)}`:\n\n```python\n{ch['new']}\n```\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
+def rewrite_prompt(ch, root):
+    has = sorted(k for k, v in lookup(root, ch)[0].items() if v.startswith(f"from {module(ch)} import "))
+    return f"Here is a Python function from the module `{module(ch)}`:\n\n```python\n{ch['new']}\n```\n\nThe only names it can use besides builtins are: {', '.join(has)[:2500]}\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
 
 
 def rewritten(ch, reply):
@@ -725,7 +726,7 @@ def main():
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
             if not hit and a.model and "broken" not in stats: hit = hunt(pair, ch, [c for r in ask_server(a.model, ideas_prompt(ch, new)) for c in cases_from(r)], a.seconds, stats=stats)
             if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
-            if a.faster and not hit and (src := next((r for t in ask_server(a.model, rewrite_prompt(ch), 1) if (r := rewritten(ch, t))), None)):
+            if a.faster and not hit and (src := next((r for t in ask_server(a.model, rewrite_prompt(ch, new), 1) if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
