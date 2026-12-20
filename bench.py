@@ -1,10 +1,10 @@
-"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|search dev|test OUTDIR` writes a kernel folder.
+"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|search|ideas dev|test OUTDIR` writes a kernel folder.
 
 A bug case takes a real fix and goes backwards: old is the fixed code, new is the code before it, so the change brings a real bug back.
 A refactor case goes forwards. `dev` comes from the end of the shuffled list and is for debugging, `test` from the start.
 Fixed before the test list was run: a bug is caught if any changed function shows a proven difference, and a refactor with one is looked at by
 hand as a possible false alarm. Differences marked odd (rounding noise, type names, crashes on senseless input) are counted separately.
-gen asks the models (GPU). search does the rest (CPU): the input search, the models' ideas, and Ruff.
+gen asks the models (GPU). search runs the input search and Ruff, ideas runs what the models came up with (both CPU).
 """
 import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -72,7 +72,7 @@ def search(part):
         try:
             for j, ch in enumerate(c["todo"]):
                 f = {"name": ch["name"], "file": ch["file"], "ways": {}}; r["functions"].append(f)
-                ways = {"search": (b.seeds(new, ch), BUDGET[0])} | {s["model"]: ([x for k in range(3) for x in b.cases_from(s["replies"].get(f"{c['sha']} idea{j}_{k}", ""))], BUDGET[1]) for s in said}
+                ways = {"search": (b.seeds(new, ch), BUDGET[0])} if not said else {s["model"]: ([x for k in range(3) for x in b.cases_from(s["replies"].get(f"{c['sha']} idea{j}_{k}", ""))], BUDGET[1]) for s in said}
                 for way, (first, budget) in ways.items():
                     st, t = {}, time.time()
                     try: hit = b.hunt(pair, ch, first, budget, stats=st)
@@ -88,9 +88,9 @@ def build(mode, part, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/bugproof-{mode}-{part}"
     files = {f: (here / f).read_text() for f in ("bugproof.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text())
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\n" + Path(__file__).read_text().split("\ndef build(")[0].replace('"""Bench', 'r"""Bench', 1)
-    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]))\n' + (f'else: search({part!r})\n' if mode == "search" else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
+    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]))\n' + (f'else: search({part!r})\n' if mode != "gen" else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode == "gen").lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/bugproof-gen-{part}"] if mode == "search" else []}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode == "gen").lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/bugproof-gen-{part}"] if mode == "ideas" else []}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])
