@@ -598,9 +598,18 @@ def both(pair, ch, cases, limit=QUICK):
     return cases, a, b
 
 
+def meant(todo, claim):
+    """The changed functions a comment is about: the one at its line, or else the ones it names, or else any in that file. Says whether it's more than a guess."""
+    here = [c for c in todo if c["file"] == claim["file"]]; words = set(re.findall(r"\w+", claim["text"]))
+    inside = [c for c in here if c["span"][0] <= claim["end"] and claim["line"] <= c["span"][1]]
+    if inside: return inside[:4], True
+    last = lambda c: c["name"].split(".")[-1]; named = [c for c in here if {last(c), last(c).lstrip("_")} & words] or [c for c in here if "." in c["name"] and c["name"].split(".")[-2] in words]
+    return (named or here)[:4], bool(named)
+
+
 def prove(pair, root, todo, claim, budget=60, replies=()):
     """Tries the reviewer's own example, then its values inside calls from the tests, then a plain search. Says which one worked, since they don't mean the same."""
-    here = [c for c in todo if c["file"] == claim["file"]]; inside = [c for c in here if c["span"][0] <= claim["end"] and claim["line"] <= c["span"][1]]; here = (inside or here)[:4]; same, near, t0 = [], None, time.time()
+    here, sure = meant(todo, claim); same, near, t0 = [], None, time.time()
     if not here: return {"verdict": "outside", "same": []}
     for ch in here:
         mine = claim_cases(root, ch, claim["text"]); theirs = [c for r in replies for c in cases_from(r)]; cases = mine + theirs
@@ -622,10 +631,9 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
             for c, x, y in sorted(zip(now, a, b), key=lambda r: len(r[0]["code"])):
                 if (kind := differs(x, y)) and not odd(x, y) and pair.steady(ch, c, kind): return {"verdict": "likely", "hit": {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": False}, "ch": ch, "same": same}
     for ch in here:
-        if budget - (time.time() - t0) > 2:
+        if sure and budget - (time.time() - t0) > 2:
             hit = check(pair, ch, root, max(5, (budget - (time.time() - t0)) / len(here)), claim_cases(root, ch, claim["text"]))
-            if hit and (not near or near["hit"].get("odd")): near = {"verdict": "near", "hit": hit, "ch": ch, "same": same}
-            if near and not near["hit"].get("odd"): break
+            if hit and not hit.get("odd"): near = {"verdict": "near", "hit": hit, "ch": ch, "same": same}; break          # a difference that needs a senseless input says nothing about the comment
     return near or {"verdict": "none", "same": same}
 
 
@@ -717,14 +725,14 @@ def show(hit, ch, pair, i):
 
 
 def report(claim, r, pair, done, i):
-    """One reviewer comment and what running the code says about it. Returns 1 for a proof."""
+    """One reviewer comment and what running the code says about it."""
     line = re.sub(r"[*`]", "", next((l for l in claim["text"].splitlines() if l.strip()), ""))[:160]; at = f"{claim['file']}:{claim['line']}  {line}"
     if r["verdict"] == "proven": print(f"PROVEN  {at}\n  {r['ch']['name']} {r['hit']['kind']}" ); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "likely": print(f"LIKELY  {at}\n  with {'its values in a call from the tests' if r['hit']['case'].get('woven') else 'a script the model wrote from it'}, {r['ch']['name']} {r['hit']['kind']}. Check that it's the same problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "near": print(f"NOT SHOWN, but the same code did change  {at}\n  {r['ch']['name']} {r['hit']['kind']}, which may be a different problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "outside": print(f"NOT CHECKED  {at}\n  it isn't about a changed function")
     else: print(f"NO PROOF  {at}\n  " + ("its example does the same before and after: " + "; ".join(f"{c.splitlines()[-1][9:]} gives {o[:80]}" for c, o in r["same"][:2]) if r["same"] else "nothing it says could be shown by running the code"))
-    print(); return r["verdict"] in ("proven", "likely", "near")
+    print()
 
 
 def main():
@@ -739,9 +747,9 @@ def main():
         for f in files:
             try: parse(new / f)
             except SyntaxError as e: sys.exit(f"{f}:{e.lineno} doesn't parse: {e.msg}")
-        todo, rest = changes(old, new, files); pair = Pair(old, new, python); bugs, quiet, tidy, quick, done = 0, [], [], [], set()
+        todo, rest = changes(old, new, files); pair = Pair(old, new, python); quiet, tidy, quick, done = [], [], [], set()
         print(f"{len(todo)} changed functions in {len(files)} files\n")
-        for i, c in enumerate(claims): bugs += report(c, prove(pair, new, todo, c, a.seconds, [r for ch in [x for x in todo if x["file"] == c["file"]][:1] for r in ask_server(a.model, claim_prompt(ch, c["text"], new), 1)] if a.model else ()), pair, done, i)
+        for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [r for ch in meant(todo, c)[0][:1] for r in ask_server(a.model, claim_prompt(ch, c["text"], new), 1)] if a.model else ()), pair, done, i)
         for i, ch in enumerate(todo):
             if ch["name"] in done: continue
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
@@ -752,14 +760,14 @@ def main():
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
             if hit:
-                bugs += 1; print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else ""))
+                done.add(ch["name"]); print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else ""))
                 show(hit, ch, pair, i)
                 print()
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
         pair.close()
     for title, lines in (("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, not checked", rest)):
         if lines: print(title); print("\n".join("  " + l for l in lines) + "\n")
-    print(f"{bugs} proven behaviour changes. Each one is real, but only you know if it was intended."); sys.exit(bool(bugs))
+    print(f"{len(done)} changed function{'s' * (len(done) != 1)} shown to behave differently. Each one is real, but only you know if it was intended."); sys.exit(bool(done))
 
 
 if __name__ == "__main__": main()

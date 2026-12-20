@@ -44,7 +44,7 @@ def gen(part, g, only_claims=False):
     work = Path(f"/tmp/w{g}"); work.mkdir(); cases = load(part, work); name = MODELS[g]; jobs = []
     for i, c in enumerate(cases):
         for n, raw in enumerate(COMMENTS.get(c["sha"], [])):
-            cl = b.read_claims(json.dumps(raw))[0]; here = [x for x in c["todo"] if x["file"] == cl["file"]]; here = [x for x in here if x["span"][0] <= cl["end"] and cl["line"] <= x["span"][1]] or here
+            cl = b.read_claims(json.dumps(raw))[0]; here = b.meant(c["todo"], cl)[0]
             if here: jobs += [(i, f"claim{n}_{k}", b.claim_prompt(here[0], cl["text"], Path(c["dir"], "new"))) for k in range(2)]
         if only_claims: continue
         jobs.append((i, "review", review_prompt(c))); jobs += [(i, f"idea{j}_{k}", b.ideas_prompt(ch, Path(c["dir"], "new"))) for j, ch in enumerate(c["todo"]) for k in range(3)]

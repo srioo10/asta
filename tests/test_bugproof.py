@@ -166,3 +166,12 @@ def test_what_a_method_leaves_behind(go, tmp_path):
     src = "class Bag:\n    def __init__(self): self.n = 0\n    def put(self, k, end=None):\n        self.n += k if end is not None else 2 * k\n"; use = "from pkg.calc import Bag\ndef test_b():\n    b = Bag()\n    b.put(5, end=3)\n"
     r = one(tmp_path / "a", src.replace("end is not None", "end"), "pkg/calc.py:4 `put(5, end=0)` ignores the end", src, use); assert r["verdict"] == "likely" and "put(5, end=0)\nresult = vars(it)" in r["hit"]["case"]["code"]
     assert go(src.replace("self.n", "self.count"), src, use, 4)["Bag.put"] is None
+
+
+def test_command_with_a_reviewers_comments(tmp_path):
+    r = tmp_path / "r"; (r / "tests").mkdir(parents=True); (r / "calc.py").write_text(OLD); (r / "other.py").write_text("x = 1\n"); (r / "tests/test_calc.py").write_text(TESTS.replace("pkg.calc", "calc"))
+    for c in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]): subprocess.run(["git", "-C", str(r), *c], check=True)
+    (r / "calc.py").write_text(NEW.replace("return self._grow(k)", "return self._grow(k) + 0"))
+    said = "calc.py:4 `mean([])` now divides by zero\ncalc.py:13 `Box(4).grow(3)` returns the wrong size\nother.py:1 x should be 2\n"
+    x = subprocess.run([sys.executable, str(Path(b.__file__)), str(r), "--seconds", "6", "--claims", "-"], input=said, capture_output=True, text=True); print(x.stdout, x.stderr)
+    assert x.returncode == 1 and "PROVEN  calc.py:4" in x.stdout and "def test_mean_claim0" in x.stdout and "NO PROOF  calc.py:13" in x.stdout and "NOT CHECKED  other.py:1" in x.stdout
