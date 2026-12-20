@@ -1,0 +1,102 @@
+{
+ "more-itertools/more-itertools": {
+  "commit": "38a26e64cb4527d8130cc1c64bb182cd3841946e",
+  "bugs": 120,
+  "set": "train"
+ },
+ "mahmoud/boltons": {
+  "commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+  "bugs": 120,
+  "set": "held"
+ },
+ "pytoolz/toolz": {
+  "commit": "451af60dec590a6010e2babdbf391ea8f815122f",
+  "bugs": 60,
+  "set": "train"
+ },
+ "grantjenks/python-sortedcontainers": {
+  "commit": "3ac358631f58c1347f1d6d2d92784117db0f38ed",
+  "bugs": 60,
+  "set": "train"
+ },
+ "andialbrecht/sqlparse": {
+  "commit": "7d5bbe37a381913c2e86c135833ce4329c642cd0",
+  "bugs": 60,
+  "set": "held"
+ },
+ "pypa/packaging": {
+  "commit": "6d717f61c220a9369ecfeb03a18e9d05d88ef8d0",
+  "bugs": 60,
+  "set": "train"
+ },
+ "python-humanize/humanize": {
+  "commit": "064703fce8ba943a3d026d69e9720f1e963b5195",
+  "bugs": 60,
+  "set": "train"
+ },
+ "pyparsing/pyparsing": {
+  "commit": "7f38fbedb72408a3be7cd5407000765bc8c22b51",
+  "bugs": 90,
+  "set": "train"
+ },
+ "networkx/networkx": {
+  "commit": "d95fe96a2a3b2122622e8938631e79afc705577b",
+  "bugs": 220,
+  "set": "train"
+ },
+ "dateutil/dateutil": {
+  "commit": "b06a4e661a5439e7214497413363c81686d8e1e0",
+  "bugs": 60,
+  "set": "train"
+ },
+ "sdispater/tomlkit": {
+  "commit": "cb9cb4c4a434463891592479e1c01cabe5d68e06",
+  "bugs": 60,
+  "set": "train"
+ },
+ "astanin/python-tabulate": {
+  "commit": "268615a5c27dc40e5c22454c07b44d5c50410da0",
+  "bugs": 60,
+  "set": "train"
+ },
+ "davidhalter/parso": {
+  "commit": "eb39be03008100a707df6c361ced685c955fe154",
+  "bugs": 60,
+  "set": "train"
+ },
+ "jaraco/inflect": {
+  "commit": "2084a52769175d8159474779f7cfa71f08f2f911",
+  "bugs": 60,
+  "set": "held"
+ },
+ "lark-parser/lark": {
+  "commit": "68c8727e1ed13d07c267cd08b780c256b3fee63f",
+  "bugs": 60,
+  "set": "train"
+ },
+ "keon/algorithms": {
+  "commit": "bd1d152f9ec7331c69be662831610b003b10fc7a",
+  "bugs": 150,
+  "set": "train"
+ },
+ "python-jsonschema/jsonschema": {
+  "commit": "d193205d6f28d99c0a2ed7a348466224b46877b6",
+  "bugs": 60,
+  "set": "train"
+ },
+ "un33k/python-slugify": {
+  "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+  "bugs": 60,
+  "set": "train"
+ },
+ "mozilla/bleach": {
+  "commit": "f0355a7af00500482c5292c6c83290c6a178068d",
+  "bugs": 60,
+  "set": "train"
+ },
+ "r1chardj0n3s/parse": {
+  "commit": "f2cddeb909f09fae7b9c5680339fee648a87b2ef",
+  "bugs": 60,
+  "set": "train"
+ }
+}

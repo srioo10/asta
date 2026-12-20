@@ -1,0 +1,174 @@
+"""Teaches the model to write scripts that show bugs. The reward is whether running the script really shows one. Runs on Kaggle.
+
+`python train.py build tasks|sample|score ROUND OUTDIR` writes a kernel folder.
+tasks   puts one small bug at a time into other people's libraries and writes the prompt for it (CPU). SymPy is never trained on.
+sample  the model answers every prompt a few times (GPU).
+score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
+Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
+"""
+import ast, copy, json, os, random, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+MODEL, TRIES = "Qwen/Qwen3-4B-Instruct-2507", 8
+LIBS = json.loads((Path(__file__).resolve().parent / "results/libraries.json").read_text()) if "LIBS" not in globals() else LIBS      # repo -> commit, how many bugs, train or held
+FLIP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In,
+        ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.Add, ast.FloorDiv: ast.Div, ast.Div: ast.FloorDiv, ast.And: ast.Or, ast.Or: ast.And}
+
+
+def bugs(fn):
+    """Every small bug this function could get: (kind, first line, its column, last line, its column, new text). Columns count bytes."""
+    out = []
+    def swap(kind, n, new): out.append((kind, n.lineno, n.col_offset, n.end_lineno, n.end_col_offset, new if isinstance(new, str) else ast.unparse(new)))
+    for p in ast.walk(fn):
+        for field in ("body", "orelse", "finalbody"):
+            block = getattr(p, field, None)
+            if not isinstance(block, list): continue
+            for i, s in enumerate(block):
+                doc = isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)
+                if doc or s is fn or not isinstance(s, (ast.If, ast.Assign, ast.AugAssign, ast.Expr, ast.Continue, ast.Break)) or isinstance(s, ast.If) and (s.orelse or field == "orelse" and len(block) == 1): continue
+                if isinstance(s, ast.Assign) and not isinstance(s.targets[0], (ast.Attribute, ast.Subscript)) and sum(isinstance(x, ast.Name) and x.id == getattr(s.targets[0], "id", "") and isinstance(x.ctx, ast.Store) for x in ast.walk(fn)) < 2: continue      # or it's only a NameError
+                swap("missing check" if isinstance(s, ast.If) else "missing step", s, "pass")
+    for n in ast.walk(fn):
+        m = copy.deepcopy(n)
+        if isinstance(n, ast.Compare) and len(n.ops) == 1 and type(n.ops[0]) in FLIP: m.ops = [FLIP[type(n.ops[0])]()]; swap("wrong comparison", n, f"({ast.unparse(m)})" if n.lineno != n.end_lineno else m)
+        elif isinstance(n, ast.BoolOp):
+            m.op = FLIP[type(n.op)](); swap("and for or", n, f"({ast.unparse(m)})")
+            for i in range(len(n.values)): m = copy.deepcopy(n); del m.values[i]; swap("half a condition", n, f"({ast.unparse(m if len(m.values) > 1 else m.values[0])})")
+        elif isinstance(n, ast.BinOp) and type(n.op) in FLIP and not any(isinstance(x, (ast.JoinedStr, ast.List)) or isinstance(x, ast.Constant) and isinstance(x.value, str) for x in ast.walk(n)): m.op = FLIP[type(n.op)](); swap("wrong operator", n, f"({ast.unparse(m)})")
+        elif isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not): swap("lost not", n, f"({ast.unparse(n.operand)})")
+        elif isinstance(n, ast.Constant) and type(n.value) is int and n.value < 1000: swap("off by one", n, str(n.value + 1)); n.value and swap("off by one", n, str(n.value - 1))
+        elif isinstance(n, ast.Call) and n.keywords and n.keywords[-1].arg: m.keywords.pop(); swap("lost argument", n, m)
+        elif isinstance(n, ast.Call) and len(n.args) == 2 and not n.keywords and not any(isinstance(a, ast.Starred) for a in n.args): m.args.reverse(); swap("swapped arguments", n, m)
+    return out
+
+
+def put(src, bug):
+    _, l1, c1, l2, c2, new = bug; lines = src.encode().splitlines(keepends=True)
+    return b"".join([*lines[:l1 - 1], lines[l1 - 1][:c1], new.encode(), lines[l2 - 1][c2:], *lines[l2:]]).decode()
+
+
+def fetch(work):
+    for repo, l in LIBS.items():
+        d = work / repo.split("/")[1]
+        if d.exists(): continue
+        d.mkdir(parents=True)
+        for a in (["init", "-q"], ["fetch", "-q", "--depth", "1", f"https://github.com/{repo}.git", l["commit"]], ["checkout", "-q", "FETCH_HEAD"]): subprocess.run(["git", "-C", str(d), *a], check=True)
+
+
+def pick(root, most, rng):
+    """Up to two bugs per function, spread over the kinds so no one kind takes over."""
+    import asta as b
+    found = []
+    for p in sorted(root.rglob("*.py")):
+        f = p.relative_to(root).as_posix()
+        if any(w in f.lower() for w in ("test", "doc", "example", "bench", "setup.py", "conftest", "_vendor", "script", "noxfile", "tasks", "__main__")) or not (tree := b.parse(p)): continue
+        for name, fn in b.functions(tree):
+            if 4 <= fn.end_lineno - fn.lineno <= 80 and isinstance(fn, ast.FunctionDef) and (all_ := bugs(fn)):
+                kinds = sorted({x[0] for x in all_}); rng.shuffle(kinds); found += [(f, name, rng.choice([x for x in all_ if x[0] == k])) for k in kinds[:2]]
+    rng.shuffle(found); out = []
+    for f, name, bug in found:
+        if len(out) == most: break
+        src = (root / f).read_text()
+        try: new = put(src, bug); ast.parse(new)
+        except (SyntaxError, UnicodeDecodeError): continue
+        out.append({"file": f, "name": name, "bug": bug[0], "new": new})
+    return out
+
+
+def twin(root, t, to):
+    """A copy of the library with the bug in it. Hard links, so it's quick."""
+    subprocess.run(["cp", "-al", str(root), str(to)], check=True); p = to / t["file"]; p.unlink(); p.write_text(t["new"]); return to
+
+
+def real():
+    import asta as b, bench
+    bench.CANDIDATES = CANDIDATES; work = Path("/tmp/real"); work.mkdir(exist_ok=True)
+    return [(c, ch) for c in bench.load("dev", work) for ch in c["todo"]]
+
+
+def tasks():
+    import asta as b
+    work = Path("/tmp/libs"); fetch(work); out = []
+    def one(j):
+        repo, l, i, t = j; root = work / repo.split("/")[1]; new = twin(root, t, Path(f"/tmp/twins/{root.name}{i}")); todo, _ = b.changes(root, new, [t["file"]])
+        if len(todo) == 1:
+            pair = b.Pair(root, new, sandbox=False, jobs=1); got = pair.run(todo[0], [{"setup": "", "code": "result = 1"}]); pair.close()
+            if all(isinstance(g, list) for g in got): out.append({"id": f"{root.name}-{i}", "set": l["set"], "repo": repo, **t, "prompt": b.ideas_prompt(todo[0], new)})      # both versions at least import
+        subprocess.run(["rm", "-rf", str(new)])
+    Path("/tmp/twins").mkdir(exist_ok=True); jobs = [(r, l, i, t) for r, l in LIBS.items() for i, t in enumerate(pick(work / r.split("/")[1], l["bugs"], random.Random(r)))]
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, jobs))
+    out += [{"id": f"{c['sha']} {ch['name']}", "set": "real " + c["kind"], "prompt": b.ideas_prompt(ch, Path(c["dir"], "new"))} for c, ch in real()]
+    from collections import Counter
+    Path("/kaggle/working/tasks.json").write_text(json.dumps(out)); print(len(jobs), "made", len(out), "kept", Counter((t["set"], t.get("repo")) for t in out), Counter(t.get("bug") for t in out))
+
+
+def given(name): return [json.loads(p.read_text()) for p in sorted(Path("/kaggle/input").rglob(name))]
+
+
+def sample(g):
+    from vllm import LLM, SamplingParams
+    from vllm.lora.request import LoRARequest
+    mine = given("tasks.json")[0][g::2]; lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time()
+    llm = LLM(MODEL, dtype="half", max_model_len=6144, gpu_memory_utilization=.9, enable_lora=bool(lora), max_lora_rank=16, seed=g)
+    got = llm.chat([[{"role": "user", "content": t["prompt"][:14000]}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=900), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False)
+    Path(f"/kaggle/working/replies{g}.json").write_text(json.dumps({t["id"]: [o.text for o in r.outputs] for t, r in zip(mine, got)})); print(g, len(got), "prompts", round(time.time() - t0), "s", flush=True)
+
+
+def blocks(reply):
+    import re
+    return re.findall(r"```(?:python|py)?\n(.*?)```", reply, re.S)[:6]
+
+
+def judge(pair, ch, reply):
+    """For each script in a reply: win, touched (ran the changed lines) or miss, and what it showed."""
+    import asta as b
+    cases = [(i, c) for i, s in enumerate(blocks(reply)) for c in b.cases_from(f"```python\n{s}```")[-3:]]; out = ["miss"] * len(blocks(reply)); shown = {}
+    if not cases: return out, shown
+    x, y = pair.run(ch, [c for _, c in cases]); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}
+    if isinstance(x, dict) or isinstance(y, dict): return out, shown
+    for (i, c), p, q in zip(cases, x, y):
+        if out[i] == "win": continue
+        if edited & ({(0, l) for l in p["lines"]} | {(1, l) for l in q["lines"]}): out[i] = "touched"
+        if (kind := b.differs(p, q)) and not b.odd(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [c["code"][-300:], b.outcome(p)[:200], b.outcome(q)[:200]]
+    return out, shown
+
+
+def score():
+    import asta as b
+    work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); said = {k: v for r in given("replies*.json") for k, v in r.items()}; todo = given("tasks.json")[0]; res = []
+    known = {f"{c['sha']} {ch['name']}": (Path(c["dir"], "old"), Path(c["dir"], "new"), ch) for c, ch in real()}; t0 = time.time()
+    def one(t):
+        twin_ = None
+        if t["id"] in known: old, new, ch = known[t["id"]]
+        else: old = work / t["repo"].split("/")[1]; new = twin_ = twin(old, t, Path("/tmp/twins", t["id"])); ch = b.changes(old, new, [t["file"]])[0][0]
+        pair = b.Pair(old, new, sandbox=False, jobs=1); r = []
+        for reply in said.get(t["id"], []):
+            try: got, shown = judge(pair, ch, reply)
+            except Exception as e: got, shown = ["problem"], {"e": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
+            r.append({"scripts": got, "shown": shown})
+        pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)]); res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "tries": r})
+        if len(res) % 50 == 0: print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
+    Path("/kaggle/working/scores.json").write_text(json.dumps(res)); summary(res)
+
+
+def summary(res):
+    for s in sorted({r["set"] for r in res}):
+        m = [r for r in res if r["set"] == s]; won = [[("win" in t["scripts"]) for t in r["tries"]] for r in m]; n = sum(map(len, won)) or 1
+        print(f"{s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}")
+
+
+def build(mode, rnd, out):
+    here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
+    files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
+    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0]
+    pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n"
+    if mode == "sample": code += "\n\nif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]))\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
+    else: code += "\n\nif True:\n" + pip("mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy") + f"    {mode}()\n"
+    src = {"tasks": [], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if int(rnd) else []), "score": ["asta-tasks-0", f"asta-sample-{rnd}"]}[mode]
+    compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode == "sample").lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+
+
+if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])

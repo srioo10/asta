@@ -1,0 +1,27 @@
+import ast, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import asta as b, train as t
+
+SRC = '''def price(n, vip=False):
+    """Total."""
+    if n <= 0:
+        return 0
+    é = "é"; total = n * 5 if n < 10 else n * 4
+    return total
+'''
+
+
+def test_every_planted_bug_still_parses():
+    kinds = {x[0] for x in t.bugs(ast.parse(SRC).body[0])}
+    assert {"missing check", "wrong comparison", "off by one", "wrong operator"} <= kinds
+    for x in t.bugs(ast.parse(SRC).body[0]): assert ast.parse(t.put(SRC, x)) and t.put(SRC, x) != SRC
+
+
+def test_only_a_script_that_shows_the_bug_wins(tmp_path):
+    for side, src in (("old", SRC), ("new", SRC.replace("n < 10", "n <= 10"))): (tmp_path / side).mkdir(); (tmp_path / side / "shop.py").write_text(src)
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["shop.py"])[0][0]; pair = b.Pair(old, new)
+    say = lambda *s: "\n".join(f"```python\nfrom shop import price\n{x}\n```" for x in s)
+    try: assert t.judge(pair, ch, say("price(10)", "price(3)", "price(-1)", "nope(1)", "import random\nrandom.random()"))[0] == ["win", "touched", "miss", "miss", "miss"]
+    finally: pair.close()
