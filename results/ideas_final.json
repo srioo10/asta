@@ -1,0 +1,5441 @@
+[
+ {
+  "kind": "fix",
+  "sha": "537435ba82f85acc1e70b62adf964a91d5d1d7cf",
+  "title": "Fix Quaternion.log for purely real quaternions",
+  "date": "2025-11-24",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the check for zero vector norm and incorrectly computes the logarithm of a quaternion by using `acos(q.a / q_norm)` divided by `vector_norm` for all components. This is mathematically invalid because `acos(q.a / q_norm)` gives an angle, and dividing it by the vector norm (which is a length) leads to incorrect scaling. The original code correctly handled the zero vector case and properly scaled the vector components by the angle divided by the norm, which is only valid when the vector norm is non-zero. This change breaks the mathematical correctness of the logarithm function for quaternions with zero vector parts.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a potential bug because it assumes that the quaternion is not zero, which is not checked before using `q.a / q_norm` in the calculation of `angle_over_norm`. This could lead to a division by zero error if `q.a` is zero and `q_norm` is non-zero. The original code checks if `q_norm` is zero and raises an error in such cases, but the new code does not."
+  },
+  "functions": [
+   {
+    "name": "Quaternion.log",
+    "file": "sympy/algebras/quaternion.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Quaternion, sqrt, cos, sin, pi, sign, ln, acos, S\nq = Quaternion(0, 0, 0, 0)\nresult = q.log()",
+        "pkg": ""
+       },
+       "old": "ValueError: Cannot compute logarithm for a zero quaternion",
+       "new": "Quaternion: zoo + nan*i + nan*j + nan*k",
+       "odd": false
+      },
+      "stats": {
+       "runs": 16,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 23.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Quaternion\nq = Quaternion(0, 0, 0, 0)\nresult = q.log()",
+        "pkg": ""
+       },
+       "old": "ValueError: Cannot compute logarithm for a zero quaternion",
+       "new": "Quaternion: zoo + nan*i + nan*j + nan*k",
+       "odd": false
+      },
+      "stats": {
+       "runs": 6,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 0.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ac12dc2c8c44b5d4ff9a9753d09b96716d457476",
+  "title": "fix: vendor mpmath's old repr_dps",
+  "date": "2026-07-02",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the `repr_dps` function definition while adding it to `__all__`, which is inconsistent and potentially problematic. However, since the function is now only included in `__all__` without a definition, it would raise a `NameError` when imported. This suggests a bug in the change \u2014 it introduces a missing definition in the `__all__` list. The correct fix would be to either remove the entry from `__all__` or provide a proper definition. Therefore, this change introduces a bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `repr_dps` function is added to maintain compatibility with older versions of mpmath, where the behavior of `repr_dps` was different. This ensures that the behavior of SymPy remains consistent across different versions of mpmath."
+  },
+  "functions": [
+   {
+    "name": "repr_dps",
+    "file": "sympy/external/mpmath.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1650,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2559,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "4407e4fdebc3de7f1d1e72ee2feb3ebf5773ef47",
+  "title": "Fix order of besseli in the generic airyaiprime rewrite",
+  "date": "2026-08-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change replaces `besseli(-tt, tt*a)` with `besseli(-ot, tt*a)`, which is incorrect. The variable `ot` was not defined in the context of this expression, and `ot` is likely a typo or misassignment meant to be `tt`. This introduces a logical error in the rewrite rule, potentially leading to incorrect results.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because the variable `ot` is not defined in the function `_eval_rewrite_as_besseli`. This will cause an error when the function is called."
+  },
+  "functions": [
+   {
+    "name": "airyaiprime._eval_rewrite_as_besseli",
+    "file": "sympy/functions/special/bessel.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1891,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 953,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "4f24dff4e7a2f3fa77289a23d9944625874aa325",
+  "title": "fix: preserve excluded points in rational solveset (#30744)",
+  "date": "2026-12-14",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes checks for `f.is_zero` in both `_solve_as_rational` and `_solve_as_poly`, which could lead to incorrect results. In `_solve_as_rational`, a zero numerator should return the entire domain minus excluded points from denominators, and in `_solve_as_poly`, a zero polynomial should return the entire domain. Removing these checks means such cases are not handled properly, potentially leading to incorrect or missing solutions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case where `f` is zero. The function `_solve_as_rational` should return the domain minus any excluded solutions when `g` is zero, but the current implementation returns the domain itself, which is incorrect."
+  },
+  "functions": [
+   {
+    "name": "_solve_as_rational",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 801,
+       "reached": false,
+       "touched": false
+      },
+      "first": 11,
+      "seconds": 41.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 753,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "_solve_as_poly",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 642,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 41.8
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 498,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 41.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1f818f624d2bfd88aadc68298039b616649ed1a4",
+  "title": "Fixed (bug) func:is_eq returned True when x = neg_infinite and y = extended_nonpositive (#30642)",
+  "date": "2026-10-03",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes a critical safety check that ensures compatibility of signs when one or both sides are infinite. By removing the conditions that return `False` when signs are incompatible (e.g., one side strictly positive and the other non-positive), the function may incorrectly return `True` for expressions with incompatible signs, leading to erroneous equality decisions. This undermines the correctness of the sign comparison logic in the infinite case.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the comparison of infinite values when both sides are extended real numbers. The original code correctly checks if both sides are infinite and returns `False` if they have incompatible signs. However, the new code does not handle this case properly, leading to incorrect results in some scenarios."
+  },
+  "functions": [
+   {
+    "name": "is_eq",
+    "file": "sympy/core/relational.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1932,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1641,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "fb45f88d43be3488951981b0bd9fedafb0bc3e8f",
+  "title": "Fix nonlinsolve TypeError from polynomial domain confusion",
+  "date": "2025-11-30",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces `p.as_expr().evalf()` with just `p`, which is correct because `nsimplify(p, rational=True)` will handle the conversion of floating-point coefficients to rationals directly, without needing to first evaluate to a float. This avoids unnecessary and potentially inaccurate evaluation via `.evalf()` while achieving the same goal. The original code was redundant and potentially error-prone due to floating-point evaluation, so the fix is safer and more direct.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. It ensures that all coefficients in the polynomials are converted to rational numbers before computing the Groebner basis, which can help avoid issues related to floating-point arithmetic and ensure consistent results."
+  },
+  "functions": [
+   {
+    "name": "_handle_poly",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1920,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1668,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "2cc09add4442d2e1d6b87f7c5968079f84abfffc",
+  "title": "Fix invalid all-slot merging of KroneckerProduct sums in combine_kronecker",
+  "date": "2026-08-14",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the coefficient handling in `_kronecker_merge_add` and `_coeff_kron`, and replaces the merging logic with a simple `_kronecker_add` call using `reduce`. This breaks cases where a Kronecker product has a scalar coefficient (e.g., `2*(A x B) + 3*(C x B)`), which should combine to `(2A + 3C) x B`, but now becomes `(2A + 3C) x B` only if the structure matches \u2014 however, the scalar coefficients are not preserved or processed correctly in the new logic. The current implementation assumes all terms are coefficient-free, leading to incorrect simplifications when scalar multiples are present.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `_kronecker_add` method. The current implementation attempts to merge Kronecker products by adding their coefficients, which is incorrect. The correct approach should be to check if the Kronecker products have the same structure and then add their corresponding factors. The current implementation does not handle this correctly, leading to incorrect results."
+  },
+  "functions": [
+   {
+    "name": "KroneckerProduct._kronecker_add",
+    "file": "sympy/matrices/expressions/kronecker.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.matrices.expressions.kronecker import KroneckerProduct\nfrom sympy import Matrix, Symbol\nA, B = (Symbol('A'), Symbol('B'))\na, b = (Matrix([[1, 0], [0, 1]]), Matrix([[2, 0], [0, 3]]))\nK6 = KroneckerProduct(a, b)\nresult = K6._kronecker_add(KroneckerProduct(a, b))",
+        "pkg": ""
+       },
+       "old": "ImmutableDenseMatrix: Matrix([\n[4, 0, 0, 0],\n[0, 6, 0, 0],\n[0, 0, 4, 0],\n[0, 0, 0, 6]])",
+       "new": "KroneckerProduct: KroneckerProduct(Matrix([\n[2, 0],\n[0, 2]]), Matrix([\n[4, 0],\n[0, 6]]))",
+       "odd": true
+      },
+      "stats": {
+       "runs": 366,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 22.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import MatrixSymbol, kronecker_product\nA = MatrixSymbol('A', 2, 2)\nB = MatrixSymbol('B', 2, 2)\nkron_A_B = kronecker_product(A, B)\nkron_C_B = kronecker_product(MatrixSymbol('C', 2, 2), B)\nresult_after = kron_C_B._kronecker_add(kron_C_B)._kronecker_add(kron_A_B)\nresult_after_2 = kron_A_B._kronecker_add()\nresult_after_kronecker_add = kron_A_B.kronecker_add()\nresult_after_kronecker_add_2 = kron_A_B.kronecker_add()\nresult_after_C_B = kron_C_B._kronecker_add(kron_C_B)\nresult_after_C_B_2 = kron_C_B._kronecker_add()\nresult_after_C_B_kronecker_add = kron_C_B.kronecker_add()\nresult_after_C_B_kronecker_add_2 = kron_C_B.kronecker_add()\nprint(result_after)\nprint(result_after_2)\nprint(result_after_kronecker_add)\nprint(result_after_kronecker_add_2)\nresult = result_after_C_B",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'MatMul' object has no attribute '_kronecker_add'",
+       "new": "TypeError: KroneckerProduct._kronecker_add() missing 1 required positional argument: 'other'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 520,
+       "reached": true,
+       "touched": true
+      },
+      "first": 16,
+      "seconds": 13.3
+     }
+    }
+   },
+   {
+    "name": "_kronecker_dims_key",
+    "file": "sympy/matrices/expressions/kronecker.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1866,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1495,
+       "reached": false,
+       "touched": false
+      },
+      "first": 7,
+      "seconds": 40.3
+     }
+    }
+   },
+   {
+    "name": "kronecker_mat_add",
+    "file": "sympy/matrices/expressions/kronecker.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1959,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1310,
+       "reached": false,
+       "touched": false
+      },
+      "first": 14,
+      "seconds": 40.3
+     }
+    }
+   },
+   {
+    "name": "_coeff_kron",
+    "file": "sympy/matrices/expressions/kronecker.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2037,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1824,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.1
+     }
+    }
+   },
+   {
+    "name": "_kronecker_merge_add",
+    "file": "sympy/matrices/expressions/kronecker.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1984,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 963,
+       "reached": false,
+       "touched": false
+      },
+      "first": 3,
+      "seconds": 40.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "78db9edea749c0c498666696fed1863b5e176df8",
+  "title": "matrices.expressions: fix bc_inverse() double-inverting BlockDiagMatrix",
+  "date": "2026-11-18",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThis change replaces `expr.arg.inverse()` with `expr.inverse()`, which is incorrect for a `BlockDiagMatrix`. The original code correctly called the inverse of the underlying block diagonal matrix (`expr.arg.inverse()`), while the new code calls `expr.inverse()` directly, which may not properly handle the block structure and could lead to incorrect results.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `bc_inverse` function is designed to handle both `BlockDiagMatrix` and other types of matrices. By checking if the argument is a `BlockDiagMatrix`, it ensures that the inverse is computed correctly for this specific type of matrix. If the argument is not a `BlockDiagMatrix`, it falls back to the general `blockinverse_1x1` function, which handles other types of matrices. This approach maintains the intended functionality without introducing any errors."
+  },
+  "functions": [
+   {
+    "name": "bc_inverse",
+    "file": "sympy/matrices/expressions/blockmatrix.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 880,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1447,
+       "reached": false,
+       "touched": false
+      },
+      "first": 9,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f8a84525bee62c98909543dbd30a34ff3ebeeba1",
+  "title": "fix(core): Make int(expr) more robust",
+  "date": "2025-08-09",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThis change removes a call to `self.round(15)` when `int_valued(r)` is true, which could lead to incorrect integer conversion. The original code ensured that floating-point values were rounded to a reasonable precision before converting to an integer, and removing this step may result in loss of precision or incorrect integer values, especially for values close to integers.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it modifies the behavior of the `__int__` method for symbolic expressions. The original implementation rounds the expression to 15 decimal places before converting it to an integer, which can lead to incorrect results if the expression is not already an integer or if it has a fractional part that is not exactly zero. This change breaks the expected behavior of the `__int__` method and may cause unexpected errors when converting symbolic expressions to integers."
+  },
+  "functions": [
+   {
+    "name": "Expr.__int__",
+    "file": "sympy/core/expr.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 953,
+       "reached": true,
+       "touched": false,
+       "dry": 21
+      },
+      "first": 6,
+      "seconds": 35.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "8b363e0842be7ad76626e6b50e72a2911d346072",
+  "title": "BUG Respect niter in sequence guess; accept n-dim Point in norm (#31600)",
+  "date": "2026-12-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change in `norm()` function introduces a bug by incorrectly handling 3D `Point` objects. For a `Point` (not `Point2D`), it now computes the norm as `(point.x**2 + point.y**2 + point.z)**half`, which is incorrect because a 3D point's norm should be `sqrt(x^2 + y^2 + z^2)`. However, the original code already used `point.x**2 + point.y**2 + point.z` for a 3D point, which is wrong\u2014`point.z` should be `point.z**2`. The current code incorrectly uses `point.z` instead of `point.z**2`, leading to a mathematical error.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `guess` function of SymPy's `concrete.guess.py`. The original code was intended to generate a list of symbols based on the input `variables` list, but it now uses the first `niter` elements of `variables`, which may not be sufficient or appropriate for all use cases. This could lead to incorrect results when generating expressions or polynomials."
+  },
+  "functions": [
+   {
+    "name": "guess",
+    "file": "sympy/concrete/guess.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1170,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1518,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "norm",
+    "file": "sympy/integrals/intpoly.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Point, S, cos, sin, Symbol\nfrom sympy.integrals.intpoly import norm\nv = -Point(2, 7, 7)\nresult = norm(v)",
+        "pkg": ""
+       },
+       "old": "Pow: sqrt(102)",
+       "new": "Pow: sqrt(46)",
+       "odd": false
+      },
+      "stats": {
+       "runs": 154,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 12.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1661,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "668d5d5e147e4a299a8d5f0329dc7e3a484a01cf",
+  "title": "fix(printing): handle python printing of piecewise with \"assign_to\"",
+  "date": "2025-09-03",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. This change removes a custom `_print_Assignment` method that previously handled `Piecewise` rhs by emitting a single outer assignment. The removal is safe because the original behavior was only a workaround to avoid invalid Python syntax, and the default `_print_Assignment` behavior (which likely handles piecewise expressions correctly via nested assignments or other means) is now used, so no bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change removes the `_print_Assignment` method for `Assignment` objects, which is necessary for handling piecewise expressions correctly. This could lead to incorrect Python code generation for assignments involving piecewise functions."
+  },
+  "functions": [
+   {
+    "name": "PythonCodePrinter._print_Assignment",
+    "file": "sympy/printing/pycode.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1644,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1885,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "20e9f8390af80c3c411220a0f326aa4888744d59",
+  "title": "printing: fix Heaviside, DiracDelta, and elliptic_f in Mathematica printer",
+  "date": "2026-10-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change incorrectly maps `\"elliptic_f\"` to `\"EllipticE\"` instead of `\"EllipticF\"`, which is a fundamental error in the function name. Additionally, it removes the `_print_Heaviside` and `_print_DiracDelta` methods, which are necessary for proper Mathematica output, replacing them with no implementation\u2014this breaks functionality for these expressions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly maps the `EllipticF` function to `EllipticE`, which is not the correct mapping for Mathematica's `EllipticF` function. This will cause incorrect output when printing expressions involving `EllipticF`."
+  },
+  "functions": [
+   {
+    "name": "MCodePrinter._print_Heaviside",
+    "file": "sympy/printing/mathematica.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Heaviside, Integer\nfrom sympy.printing.mathematica import MCodePrinter\np = MCodePrinter()\nexpr = Heaviside(Integer(5))\nresult = p._print_Heaviside(expr)\nresult = result",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'One' object has no attribute 'pargs'",
+       "new": "TypeError: 'NoneType' object is not callable",
+       "odd": true
+      },
+      "stats": {
+       "runs": 367,
+       "reached": true,
+       "touched": true
+      },
+      "first": 8,
+      "seconds": 20.6
+     }
+    }
+   },
+   {
+    "name": "MCodePrinter._print_DiracDelta",
+    "file": "sympy/printing/mathematica.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1890,
+       "reached": false,
+       "touched": false
+      },
+      "first": 42,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2148,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5c5ec9b873a29b2fdc8dc6759bb9a56f6b3d69c4",
+  "title": "Fix solve returning points outside the domain of a denominator (e.g. x/log(x)) (#30567)",
+  "date": "2026-09-24",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the `_reject_by_denominator` function and replaces its logic with `checksol(d, r, **flags)`, which only checks for zero denominators (as intended). The original code also checked for non-finite values (like `zoo`), but the comment and the new code now only reject solutions that make denominators zero, which is a more conservative and consistent behavior. Since the original code's non-finite check was not properly documented or implemented, and the change aligns with the comment that \"reject any result that makes any denom. affirmatively 0\", this is a reasonable simplification without introducing a bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `_reject_by_denominator` function has been removed, and the `checksol` function is used instead to determine if a solution makes a denominator invalid. This ensures that the solution is valid and does not make any denominator zero or non-finite."
+  },
+  "functions": [
+   {
+    "name": "_solve",
+    "file": "sympy/solvers/solvers.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 468,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 41.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 618,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.5
+     }
+    }
+   },
+   {
+    "name": "_reject_by_denominator",
+    "file": "sympy/solvers/solvers.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 899,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 614,
+       "reached": false,
+       "touched": false
+      },
+      "first": 15,
+      "seconds": 41.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "7eec848ac9ad1ce90e3a4151e1ed2cc8224d1b0e",
+  "title": "Remove unuseful comment and fix conversion between domains",
+  "date": "2025-08-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change replaces `p[0] * p[1] <= K.zero` with `p[0] * p[1] <= 0`, which is a type error. `K.zero` is a rational number (e.g., `MPQ(0, 1)`), while `0` is an integer. Comparing `p[0] * p[1]` (which is of type `MPQ`) to `0` (an integer) will cause a type mismatch and likely result in a runtime error or incorrect behavior. The original code correctly compares with `K.zero` to maintain type consistency in the RationalField.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The function `_dup_routh_hurwitz_qq` is designed to handle cases where the product of the first two coefficients of the polynomial is less than or equal to zero, returning `-K.one`. This behavior is consistent and correct for the Routh-Hurwitz stability criterion. The rest of the function remains unchanged, so the overall functionality is preserved."
+  },
+  "functions": [
+   {
+    "name": "dup_routh_hurwitz",
+    "file": "sympy/polys/rootconditions.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1387,
+       "reached": true,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1504,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "_dup_routh_hurwitz_qq",
+    "file": "sympy/polys/rootconditions.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy.polys.rootconditions import _dup_routh_hurwitz_qq\nfrom sympy import Rational, ZZ\np = [Rational(1), [Rational(-Rational(1, 1)), Rational(1)]]\nK = Rational(1)\nresult = _dup_routh_hurwitz_qq(p, K)\nresult = result",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'One' object has no attribute 'zero'",
+       "new": "TypeError: '<=' not supported between instances of 'list' and 'int'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 474,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 16.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1759,
+       "reached": true,
+       "touched": true
+      },
+      "first": 7,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "240e395f69511cef4d4fc7b2f7d5a13b54790076",
+  "title": "fix(matrices): permanant of an empty matrix is 1",
+  "date": "2025-12-27",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes the early return `return S.One` for the case when `m == 0 or n == 0`, which is a valid and necessary condition. A zero-dimensional matrix (empty matrix) should have a determinant of 1 by convention, and removing this check could lead to undefined or incorrect behavior in such cases.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it removes the check for an empty matrix (m == 0 or n == 0) and returns `S.One` without considering the determinant of an empty matrix, which is conventionally defined as 1. This can lead to incorrect results when calculating determinants of empty matrices."
+  },
+  "functions": [
+   {
+    "name": "_per",
+    "file": "sympy/matrices/determinant.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Matrix, eye, S\nM = Matrix([])\nresult = M.per()",
+        "pkg": ""
+       },
+       "old": "One: 1",
+       "new": "Zero: 0",
+       "odd": false
+      },
+      "stats": {
+       "runs": 36,
+       "reached": true,
+       "touched": true
+      },
+      "first": 17,
+      "seconds": 12.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Matrix\nM = Matrix()\nresult = M.per()\nresult = result",
+        "pkg": ""
+       },
+       "old": "One: 1",
+       "new": "Zero: 0",
+       "odd": false
+      },
+      "stats": {
+       "runs": 30,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 0.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5d5c2469c6cdfb96e0b47aabb26e2c3fcf1ab45f",
+  "title": "fix(lambdify): use scipy sparse arrays",
+  "date": "2026-08-03",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change replaces `scipy.sparse.coo_array` with `scipy.sparse.coo_matrix`, which is incorrect because the `SparseRepMatrix` is being printed as a `coo_matrix`, not a `coo_array`. The original class and context imply it should use `coo_array`, as `coo_array` is the appropriate sparse matrix representation in SciPy for this use case. Using `coo_matrix` would produce incorrect or misleading output.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThis change does not introduce a bug. The change simply updates the module format from `scipy.sparse.coo_array` to `scipy.sparse.coo_matrix`, which is a correct and consistent update."
+  },
+  "functions": [
+   {
+    "name": "SciPyPrinter._print_SparseRepMatrix",
+    "file": "sympy/printing/numpy.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1871,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "27c2a5613e5dcb6bb5c0c43f412f4afe4c807f1e",
+  "title": "Fix infinite recursion in lambdify with JointRandomSymbol (#28846)",
+  "date": "2025-12-28",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces `isinstance(expr, (list, tuple))` with `is_sequence(expr)`, which is correct because `is_sequence` checks if an object is a sequence (including lists, tuples, and other sequence types like strings or arrays). This change is safe and consistent with the intended behavior, as it ensures that only sequence types are processed recursively. No bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `is_sequence` function is used instead of `isinstance(expr, (list, tuple))` to check if the expression is a sequence. This ensures that other types of sequences, such as sets and frozensets, are also handled correctly."
+  },
+  "functions": [
+   {
+    "name": "_imp_namespace",
+    "file": "sympy/utilities/lambdify.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1434,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1602,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f8ea58b03ec08777ed7832bf85606c1fae9f935a",
+  "title": "fix singularities variable exp (#30841)",
+  "date": "2026-10-27",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change incorrectly modifies the interval for zero exponents by converting `solveset(i.exp <= 0, symbol, domain)` into an open interval, assuming `0**0 = 1`. However, this is not a valid mathematical assumption in all contexts, and the original logic (which only considered negative exponents) was correct. By introducing an open interval for `i.exp <= 0`, the code may exclude valid points where the expression is defined, leading to incorrect or incomplete singularity detection.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case where the exponent is zero. In SymPy, `0**0` is considered undefined, so the code should not include any singularity at `i.exp == 0`. Instead, it should return an open interval around `0` to indicate that there is no singularity at that point."
+  },
+  "functions": [
+   {
+    "name": "singularities",
+    "file": "sympy/calculus/singularities.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, singularities, S, I, log, sec, csc, cot, tan, sech, csch, coth, tanh, asech, acsch, atanh, acoth\nx = symbols('x')\nresult = singularities((--x) ** (x ** -1 + 1), x)",
+        "pkg": ""
+       },
+       "old": "Union: Union({0}, Intersection(ConditionSet(x, 1 + 1/x < 0, Complexes), {0}))",
+       "new": "FiniteSet: {0}",
+       "odd": false
+      },
+      "stats": {
+       "runs": 402,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 35.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy import singularities, Symbol\nx = Symbol('x')\ninput_expr = 0 ** x\nresult = singularities(input_expr, x)",
+        "pkg": ""
+       },
+       "old": "ConditionSet: ConditionSet(x, x < 0, Complexes)",
+       "new": "NotImplementedError: \nMethods for determining the singularities of this function have not\nbeen developed.",
+       "odd": false
+      },
+      "stats": {
+       "runs": 6,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 0.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "66ee6e06934fede513c7504413baacbf80917186",
+  "title": "linprog: fix ValueError when A is omitted (fixes #29368)",
+  "date": "2026-03-10",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change updates the dimensions of `b` from `zeros(0, 1)` to `zeros(C.cols, 1)`, which is logically consistent when `A` is a matrix with `C.cols` columns. This ensures that `b` has the correct shape to match the number of variables in the problem, maintaining dimensional consistency in the simplex method. The original code had a dimension mismatch when `A` and `b` were both empty, but the fix properly aligns their dimensions with the variable count.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change modifies the dimensions of `A` and `b` in the `linprog` function. The original code sets `A` to have zero rows and `C.cols` columns, and `b` to have zero rows and 1 column. However, the new code sets `A` to have zero rows and `C.cols` columns, and `b` to have `C.cols` rows and 1 column. This change is incorrect because it does not maintain the correct dimensions for the linear programming problem."
+  },
+  "functions": [
+   {
+    "name": "linprog",
+    "file": "sympy/solvers/simplex.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy.solvers.simplex import linprog\nc = [1]\na = []\nb = []\na_eq = None\nb_eq = None\nresult = linprog(c, *a, *b)",
+        "pkg": ""
+       },
+       "old": "tuple: (0, [0])",
+       "new": "ValueError: must give A and B",
+       "odd": false
+      },
+      "stats": {
+       "runs": 17,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 15.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d01b971a178aa7696ba0e52c0b5d9293664e755a",
+  "title": "core: fix evalf Abs recursion with evaluate(False) (#30950)",
+  "date": "2026-11-09",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThis change replaces a carefully computed absolute value of a complex number with an evaluation of `N(expr, prec + 2)` and then calls `evalf` on the result, which may not preserve the necessary accuracy or precision. The original code correctly used `mpf_abs` to compute the absolute value of the real and imaginary parts with proper rounding, while this new approach risks introducing inaccuracies due to the increased precision and lack of direct handling of the absolute value operation.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a potential bug because it uses `N(expr, prec + 2)` to evaluate the expression before passing it to `evalf`. This can lead to incorrect results if `expr` is not a number and does not have a `subs` method, as it will attempt to substitute variables into a non-substitutable expression. The original code used `mpc_abs` directly on the real and imaginary parts of the expression, which is more appropriate for complex numbers."
+  },
+  "functions": [
+   {
+    "name": "get_abs",
+    "file": "sympy/core/evalf.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1724,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1836,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "e54e0df2883a1c1fe819e23999b0d46b46e36603",
+  "title": "Fix PygletPlot.__iter__ (Python 2 dict.itervalues)",
+  "date": "2026-06-15",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe method `itervalues()` was removed in Python 3 and is not available in newer versions. Using `itervalues()` in Python 3 will raise an AttributeError, while `iter(self._functions.values())` is the correct and compatible approach. This change breaks compatibility with Python 3.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThis change does not introduce a bug. The `itervalues()` method is used to iterate over the values of the `_functions` dictionary, which is the correct way to do so in Python 2. In Python 3, `itervalues()` has been replaced by `values()`, but since the code is written for Python 2, using `itervalues()` is appropriate."
+  },
+  "functions": [
+   {
+    "name": "PygletPlot.__iter__",
+    "file": "sympy/plotting/pygletplot/plot.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 15,
+       "reached": false,
+       "touched": false,
+       "broken": "ImportError: pyglet is required for plotting.\n visit https://pyglet.org/"
+      },
+      "first": 18,
+      "seconds": 5.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 3,
+       "reached": false,
+       "touched": false,
+       "broken": "ImportError: pyglet is required for plotting.\n visit https://pyglet.org/"
+      },
+      "first": 6,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3d83c5082fa7c5789009af0a01b0cdd691856b31",
+  "title": "solvers: fix solve_linear to accept plain Python ints",
+  "date": "2026-07-01",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes the `_sympify` calls for `lhs` and `rhs`, which could lead to invalid or unexpected behavior if the inputs are not properly sympified. This may cause type errors or incorrect handling of expressions, especially if `lhs` or `rhs` contain non-sympy objects or are not properly interpreted as expressions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change removes the conversion of `lhs` and `rhs` to sympified objects using `_sympify`, which could lead to unexpected behavior if `lhs` or `rhs` are not already sympified. This might cause issues when solving equations that involve non-sympified expressions."
+  },
+  "functions": [
+   {
+    "name": "solve_linear",
+    "file": "sympy/solvers/solvers.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 486,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.9
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 558,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c6bdc7b415088ce17ce3c88379ddb8905cb4443a",
+  "title": "Fix Xor handling of overlapping relational pairs (#31435)",
+  "date": "2026-12-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a logical error in how relational pairs are matched and processed. The original code used a `pending` dictionary to track matching relational expressions and their negations, effectively pairing complementary relations (e.g., `r` and `~r`) to cancel them out. The new code replaces this with a nested loop that checks for matches between pairs of relations, but it incorrectly modifies `odd` and `remove` lists without properly handling the pairing logic. Moreover, it fails to maintain the correct state of `pending` and may miss or mispair relations, leading to incorrect simplification of XOR expressions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly removes pairs of complementary relations from the argument set. This can lead to incorrect simplification of expressions involving XOR operations. The logic should be revised to correctly handle the removal of complementary pairs without affecting the overall expression."
+  },
+  "functions": [
+   {
+    "name": "Xor.__new__",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1646,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1149,
+       "reached": false,
+       "touched": false
+      },
+      "first": 1,
+      "seconds": 40.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3b8ed81aaea6a8ed9c406358557acf0b9e0bdfcf",
+  "title": "Fix nonlinsolve to raise NotImplementedError for Abs equations",
+  "date": "2025-12-19",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. This change does not introduce a bug; instead, it gracefully skips equations containing absolute values in the complex domain by continuing execution rather than raising an error. This maintains compatibility and avoids abrupt failures, which is a reasonable behavior for a solver that may not be able to handle such cases.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. It simply skips over equations that contain absolute values when solving using the complex domain, which is a valid approach since absolute values cannot be inverted in the complex domain. This prevents errors from being raised in such cases."
+  },
+  "functions": [
+   {
+    "name": "substitution",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 666,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 918,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "937378cd1e88b2115cc50025899296ad5c5172fe",
+  "title": "Fix induced_pcgs dropping generators at final depth",
+  "date": "2025-11-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change modifies the condition `if d <= len(self.pcgs) and z[d-1] == 1` to `if d < len(self.pcgs)`, which removes the check that `z[d-1] == 1`. This could lead to incorrect behavior because the original condition ensured that only when the depth is within bounds and the corresponding `z` value is 1 would the conjugation step occur. Without the `z[d-1] == 1` check, conjugations might be performed unnecessarily, potentially breaking the correctness of the induced PCGs.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly checks if `h` is the identity matrix using `h.is_identity`, which is not appropriate for group elements. Instead, it should check if `h` is equal to 1, which is the correct way to represent the identity element in a group."
+  },
+  "functions": [
+   {
+    "name": "Collector.induced_pcgs",
+    "file": "sympy/combinatorics/pc_groups.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1687,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1807,
+       "reached": false,
+       "touched": false
+      },
+      "first": 7,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "Collector.constructive_membership_test",
+    "file": "sympy/combinatorics/pc_groups.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 998,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 41.8
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1693,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "e2eefc9cac5466bb0302a7824604184b6d38d270",
+  "title": "fix(polys): Do not duplicate roots in ratint",
+  "date": "2025-11-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes conjugate pairs from `rs` using `rs.pop(r_c)` but does not ensure that `r_c` is actually in `rs` before popping it. This could lead to a `KeyError` if `r_c` is not present in `rs`, which breaks the assertion and causes undefined behavior. Additionally, the original code safely checks `if r != r_c and r_c in rs`, but the modified version removes the check and directly pops, which is unsafe.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it modifies the dictionary `rs` directly while iterating over it, which can lead to unexpected behavior and errors. The `pop` method is used to remove elements from the dictionary, but this can cause issues if the loop continues to iterate over the same elements after they have been removed. A safer approach would be to create a copy of the dictionary before iterating over it."
+  },
+  "functions": [
+   {
+    "name": "_roots_real_complex",
+    "file": "sympy/integrals/rationaltools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1931,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1756,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1bae46d1f93f7e93c93e3e20a7bca50e37e275b0",
+  "title": "core: fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power (#31502)",
+  "date": "2026-12-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change incorrectly removes the handling of `expt.is_extended_positive` and `expt.is_extended_negative`, which are critical for correctly evaluating expressions like `0^\u221e` or `0^(-\u221e)`. The new code only checks `is_positive`, which fails to handle the extended real number cases (e.g., `+\u221e`, `-\u221e`) properly, leading to incorrect results in those scenarios. For example, `0^(-\u221e)` should return `\u221e`, not `0`, and the original logic correctly captured this.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case when the exponent is negative. The original code correctly returns `S.Zero` for negative exponents, but the new code incorrectly returns `S.Zero` for both positive and negative exponents. This will lead to incorrect results for certain expressions involving negative exponents."
+  },
+  "functions": [
+   {
+    "name": "ComplexInfinity._eval_power",
+    "file": "sympy/core/numbers.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1736,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import zoo\nresult = (zoo * zoo)._eval_power(-(zoo + zoo))",
+        "pkg": ""
+       },
+       "old": "NaN: nan",
+       "new": "Zero: 0",
+       "odd": true
+      },
+      "stats": {
+       "runs": 1273,
+       "reached": true,
+       "touched": true
+      },
+      "first": 10,
+      "seconds": 37.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "28454a29737480d73284e17fde53b9fbcce7dd59",
+  "title": "solvers: raise ValueError for wrong matrix shape in solve_linear_system",
+  "date": "2026-12-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change replaces a `ValueError` with an `assert`, which will not raise an exception in debug mode or if assertions are disabled (e.g., in production or non-debug environments). This can lead to silent failures and incorrect behavior when the system shape condition is violated, making the code less robust and potentially introducing subtle bugs.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The assertion `assert system.shape[1] == len(symbols) + 1` ensures that the system matrix has the correct number of columns, which is necessary for solving the linear system."
+  },
+  "functions": [
+   {
+    "name": "solve_linear_system",
+    "file": "sympy/solvers/solvers.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, Matrix, solve_linear_system, solve\nx, y = symbols('x y')\neqs = [x + y - 2, x - y - 4]\nresult = solve_linear_system(Matrix(eqs), x, y)",
+        "pkg": ""
+       },
+       "old": "ValueError: system must have one more column than the number of symbols",
+       "new": "AssertionError: ",
+       "odd": false
+      },
+      "stats": {
+       "runs": 14,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 17.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d41110f35552d6eae4dae7206cb692d992f17ffa",
+  "title": "Fix Subs symbol handling for derivatives with composite arguments (#31087)",
+  "date": "2026-11-15",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes code that ensures substitution symbols do not collide with existing free symbols in the expression, and replaces the condition for generating new symbols with a different one that may not properly prevent symbol collisions. This could lead to invalid substitutions where a new symbol is created that conflicts with an existing free symbol in the expression, resulting in incorrect behavior.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug by modifying the `__hash__` method of the `Subs` class. The new implementation includes the substitution metadata, which can lead to hash collisions if the same expression is substituted with different points. This can cause issues when using sets or dictionaries that rely on hash values for uniqueness."
+  },
+  "functions": [
+   {
+    "name": "Subs.__new__",
+    "file": "sympy/core/function.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1452,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 24,
+      "seconds": 40.6
+     }
+    }
+   },
+   {
+    "name": "Subs._hashable_content",
+    "file": "sympy/core/function.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Symbol, Subs\nx, y, z = (Symbol('x'), Symbol('y'), Symbol('z'))\nresult = Subs(x, y, z)._hashable_content()",
+        "pkg": ""
+       },
+       "old": "tuple: (x, 1, (z,), (y, z))",
+       "new": "tuple: (x, (y, z))",
+       "odd": true
+      },
+      "stats": {
+       "runs": 374,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 16.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Subs, Symbol\ninput1 = Subs(1, (Symbol('x'), Symbol('y')), (2, 2))\ninput2 = Subs(1, (Symbol('x'), Symbol('y')), (2, 2))\nexpected_output = (1, 2, (2, 2)) + ((Symbol('x'), 2), (Symbol('y'), 2))\noutput1 = input1._hashable_content()\noutput2 = input2._hashable_content()\nresult = (output1 == expected_output, output2 == expected_output)",
+        "pkg": ""
+       },
+       "old": "tuple: (True, True)",
+       "new": "tuple: (False, False)",
+       "odd": false
+      },
+      "stats": {
+       "runs": 6,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 0.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "8ad83882d2eb6f01594c8fbf91d1f480ff69808a",
+  "title": "Fix hang in complex root isolation (#31498) (#31501)",
+  "date": "2026-12-03",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThis change removes the condition `len(indices) == 2` that was previously used to append `OO` (the open interval from infinity) to the quadrants list. This means intervals with two roots (which might represent a branch point or a degenerate case) are no longer handled correctly, potentially leading to incorrect quadrant assignments and flawed root isolation. The behavior is now inconsistent with the original logic.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly appends `OO` (infinity) to the list `Q` when there are exactly two indices in the interval, which is not a valid operation for quadrants. The correct behavior should be to append the quadrant number corresponding to the sign of the function values at the endpoints of the interval."
+  },
+  "functions": [
+   {
+    "name": "_intervals_to_quadrants",
+    "file": "sympy/polys/rootisolation.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1698,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1596,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "4d1788cd846f4a5660df4c4db0b735bb0d49a393",
+  "title": "Fix nonlinsolve returning wrong results for non-zero constants",
+  "date": "2025-12-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the line `system = [_sympify(eq) for eq in system]` which previously ensured all equations in the system were properly sympified. This could lead to issues if the input equations contain unevaluated or unprocessed expressions, potentially causing incorrect or unexpected behavior in the solver. Without this step, the solver might process expressions in an inconsistent or undefined state.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it removes the check for `S.EmptySet` after solving the first equation. This means that if the first equation has no solutions, the function will return an empty set instead of raising an error or handling it appropriately."
+  },
+  "functions": [
+   {
+    "name": "_solveset_work",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 198,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 43.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 373,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "_separate_poly_nonpoly",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1437,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1453,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.6
+     }
+    }
+   },
+   {
+    "name": "nonlinsolve",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, nonlinsolve\nx, y = symbols('x y')\nsys = [(-x) ** 2 - y, -x + y - 1]\nresult = nonlinsolve(y, [x, y])",
+        "pkg": ""
+       },
+       "old": "TypeError: 'Symbol' object is not iterable",
+       "new": "ValueError: Both eqs and symbols must be iterable",
+       "odd": true
+      },
+      "stats": {
+       "runs": 91,
+       "reached": true,
+       "touched": true
+      },
+      "first": 19,
+      "seconds": 41.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, Eq, nonlinsolve\nx = symbols('x')\neq = Eq(x ** 2, symbols('x y'))\nsol = nonlinsolve([eq], [x])\nresult = sol",
+        "pkg": ""
+       },
+       "old": "EmptySet: EmptySet",
+       "new": "FiniteSet: {(EmptySet,)}",
+       "odd": false
+      },
+      "stats": {
+       "runs": 34,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 4.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5ab528a6d8dcc4ca349c804223c83a2ecc2b2ba9",
+  "title": "Fixes rs_cosh_sinh so that rs_cosh_sinh(R(0), x, 5) returns (1, 0)",
+  "date": "2026-07-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change modifies the return value for the zero polynomial in `rs_cosh_sinh` from `(R(1), R(0))` to `(R(0), R(0))`, which is inconsistent with the behavior in `rs_cosh`. In `rs_cosh`, a zero polynomial returns `R(1)`, implying the cosh of zero is 1. However, in `rs_cosh_sinh`, the zero polynomial now returns `(0, 0)`, which would imply both cosh and sinh of zero are zero \u2014 a mathematical inconsistency. This breaks the expected relationship where `cosh(0) = 1` and `sinh(0) = 0`.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly returns `R(1)` for an empty polynomial `p` instead of `R(0)`. This is because the function `rs_cosh` and `rs_cosh_sinh` should return `(R(0), R(0))` for an empty polynomial, as the cosine and sine of zero are both zero. The current implementation returns `R(1)`, which is incorrect for an empty polynomial."
+  },
+  "functions": [
+   {
+    "name": "rs_cosh",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1222,
+       "reached": true,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2029,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.5
+     }
+    }
+   },
+   {
+    "name": "rs_cosh_sinh",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1751,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1454,
+       "reached": false,
+       "touched": false
+      },
+      "first": 14,
+      "seconds": 40.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d11cbb8e465faeae522d3380f28526d75437e836",
+  "title": "Fix non-deterministic ordering by removing FiniteSet.compare",
+  "date": "2025-12-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe `compare` method returns `hash(self) - hash(other)`, which is not a valid comparison for sets. This can lead to incorrect results because the difference of hashes is not guaranteed to be consistent, ordered, or meaningful for determining set equality or ordering. A proper comparison should return a boolean (True/False) or use a well-defined ordering, not a raw hash difference.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because the `compare` method is not implemented correctly. The current implementation uses `hash(self) - hash(other)` which is not a valid comparison method for sets. A proper comparison method should return an integer indicating the order of the sets."
+  },
+  "functions": [
+   {
+    "name": "FiniteSet.compare",
+    "file": "sympy/sets/sets.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.sets.sets import FiniteSet\nresult = FiniteSet(2).compare(1)",
+        "pkg": ""
+       },
+       "old": "int: -1",
+       "new": "int: 2940398074619549611",
+       "odd": false
+      },
+      "stats": {
+       "runs": 38,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 13.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import FiniteSet\nresult = FiniteSet(1).compare(FiniteSet(2))",
+        "pkg": ""
+       },
+       "old": "int: -1",
+       "new": "int: -2109283373117630297",
+       "odd": false
+      },
+      "stats": {
+       "runs": 16,
+       "reached": true,
+       "touched": true
+      },
+      "first": 38,
+      "seconds": 0.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "261788f30bab8b7a54fa842302ded528cddbc5b1",
+  "title": "simplify: fix product_simplify dropping factors when merging three or more Products (#31333)",
+  "date": "2026-11-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change inverts the order of conditions in the `product_mul` method, which could lead to incorrect simplification. The original code first checked if both products have one limit and then simplified the difference of functions. The modified version first simplifies the difference and then checks the limit count, which may result in unnecessary or incorrect simplifications when the function difference is zero but the products don't have matching limits. This could cause the method to incorrectly merge terms that are not actually equivalent.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it modifies the behavior of the `product_mul` function in the `simplify` module. Specifically, it changes the logic for handling products of functions when the limits are the same but the functions themselves differ. The original code checks if the difference between the two functions is zero before performing the multiplication, which is incorrect. This can lead to incorrect simplifications in certain cases."
+  },
+  "functions": [
+   {
+    "name": "product_simplify",
+    "file": "sympy/simplify/simplify.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 732,
+       "reached": false,
+       "touched": false,
+       "dry": 1
+      },
+      "first": 25,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 331,
+       "reached": false,
+       "touched": false
+      },
+      "first": 19,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "product_mul",
+    "file": "sympy/simplify/simplify.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 737,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 41.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 223,
+       "reached": true,
+       "touched": true
+      },
+      "first": 8,
+      "seconds": 42.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "002a0e8e47e4c796841f3af97649e72a97ac7527",
+  "title": "fix(polys): undo change to cancel_denom_elementwise",
+  "date": "2026-11-24",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change correctly handles the case when the denominator is 1 by returning the original matrix and a matrix of ones, which is consistent with the original logic. The new implementation for non-unit denominators properly computes cofactors and updates numerators and denominators element-wise with correct units, preserving the mathematical correctness of the operation. There is no bug introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case where the denominator is one. The original code correctly returns the matrix with all elements set to one if the denominator is one, but the new code does not do this. This can lead to incorrect results when performing operations that rely on the content of the matrix."
+  },
+  "functions": [
+   {
+    "name": "DomainMatrix.cancel_denom_elementwise",
+    "file": "sympy/polys/matrices/domainmatrix.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.polys.matrices.domainmatrix import DomainMatrix\nfrom sympy.polys.domains import ZZ\nsdm = [[-2, 4], [6, -8]]\nresult = DomainMatrix(sdm, (2, 2), ZZ).cancel_denom_elementwise(-2)",
+        "pkg": ""
+       },
+       "old": "tuple: (DomainMatrix([[-1, 2], [3, -4]], (2, 2), ZZ), DomainMatrix([[-1, -1], [-1, -1]], (2, 2), ZZ))",
+       "new": "tuple: (DomainMatrix([[1, -2], [-3, 4]], (2, 2), ZZ), DomainMatrix([[1, 1], [1, 1]], (2, 2), ZZ))",
+       "odd": false
+      },
+      "stats": {
+       "runs": 11,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 12.8
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1356,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "31e03dc7ed8114117274ea679be1835044cec9c9",
+  "title": "fix: parenthesize negative folded Fortran powers (#30514)",
+  "date": "2026-09-21",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the `_eval_function` method and replaces its logic in `_print_Function` with a direct call to `expr.func(*args)`, which bypasses the intended evaluation and may not handle function arguments correctly. This can lead to incorrect or inconsistent output, especially when function arguments are symbolic or require special evaluation rules. The original `_eval_function` was designed to evaluate arguments to floats with a specified precision, and its removal without proper replacement introduces a bug in the Fortran printing logic.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it modifies the behavior of the `_print_Function` method in the `FortranPrinter` class. The original implementation evaluated all constant function arguments as floats using `N(a, prec)`, but the modified version uses `expr.func(*args)` to call the function with the evaluated arguments. This can lead to incorrect results if the function is not designed to handle floating-point inputs."
+  },
+  "functions": [
+   {
+    "name": "FCodePrinter._print_Function",
+    "file": "sympy/printing/fortran.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1635,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1230,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "FCodePrinter._eval_function",
+    "file": "sympy/printing/fortran.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy import sin, pi, exp, log, sqrt, Symbol\nfrom sympy.printing.fortran import FCodePrinter\nexpr = sin(pi / 2)\nresult = FCodePrinter()._eval_function(expr)",
+        "pkg": ""
+       },
+       "old": "One: 1",
+       "new": "AttributeError: 'FCodePrinter' object has no attribute '_eval_function'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 378,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 17.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, cos, sin, pi\nfrom sympy.printing.fortran import FCodePrinter\nx, y = symbols('x y')\nprinter = FCodePrinter({'precision': 20})\nexpr1 = cos(x)\nexpr2 = sin(y)\nexpr3 = x + y\nresult_after = printer._eval_function(expr1)\nresult = result_after",
+        "pkg": ""
+       },
+       "old": "cos: cos(x)",
+       "new": "AttributeError: 'FCodePrinter' object has no attribute '_eval_function'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 362,
+       "reached": true,
+       "touched": true
+      },
+      "first": 2,
+      "seconds": 11.2
+     }
+    }
+   },
+   {
+    "name": "FCodePrinter.parenthesize",
+    "file": "sympy/printing/fortran.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1674,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "e9a8a817086bbfca057894ca53c338a7493cac76",
+  "title": "fix nested bound-variable canonicalization in as_dummy",
+  "date": "2026-10-21",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug because it removes the `_bound_dummies` method and replaces its functionality with a simplified `as_dummy` method that relies on `canonical_variables` and `x.canonical_variables`, which may not be properly defined or implemented for all expressions. Additionally, the new `as_dummy` method does not correctly handle the replacement of bound symbols with unique dummy symbols, especially when `canonical_variables` is not available or not properly implemented, leading to incorrect or inconsistent results.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it does not handle the case where the `bound_symbols` property is not defined for an object. This can lead to errors when trying to replace bound symbols with unique Dummies."
+  },
+  "functions": [
+   {
+    "name": "Basic.as_dummy",
+    "file": "sympy/core/basic.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1667,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1068,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.1
+     }
+    }
+   },
+   {
+    "name": "Basic._bound_dummies",
+    "file": "sympy/core/basic.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Basic, Symbol\nresult = Basic()._bound_dummies()",
+        "pkg": ""
+       },
+       "old": "tuple: (Basic(), {})",
+       "new": "AttributeError: 'Basic' object has no attribute '_bound_dummies'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 365,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 14.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Tuple, Basic\ninput1 = Tuple()\nresult1 = Basic(input1)._bound_dummies()\nresult = result1",
+        "pkg": ""
+       },
+       "old": "tuple: (Basic(()), {})",
+       "new": "AttributeError: 'Basic' object has no attribute '_bound_dummies'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 376,
+       "reached": true,
+       "touched": true
+      },
+      "first": 16,
+      "seconds": 10.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "0d3eff4eedee01658a324b9d6773d44db9cb5236",
+  "title": "fixed incorrect magnitude's numerical data, caused by imaginary parts",
+  "date": "2026-03-27",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes the call to `re()` and `im()` and duplicates the `Abs(w_expr)` computation, but it does not address the issue of imaginary parts in numerical evaluation. Since `Abs()` is being used directly on a potentially complex expression, and the original code already had a comment noting that `sqrt(re(...)**2 + im(...)**2)` could be used instead, the removal of `re()` and `im()` without a clear justification or replacement could lead to incorrect or unstable magnitude calculations, especially if the expression has small imaginary components due to numerical inaccuracies. The duplicated `mag = 20*log(Abs(w_expr), 10)` line suggests a copy-paste error, and the removal of the `return=\"real\"` keyword argument may allow imaginary parts to propagate into the output.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is updating the `bode_magnitude_numerical_data` function to compute the magnitude of the frequency response using the absolute value of the complex expression, which is more efficient than using `re()` and `im()`. This change ensures that the function returns real data without introducing unnecessary overhead."
+  },
+  "functions": [
+   {
+    "name": "bode_magnitude_numerical_data",
+    "file": "sympy/physics/control/control_plots.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1301,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1249,
+       "reached": false,
+       "touched": false
+      },
+      "first": 2,
+      "seconds": 40.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "584f16faae19d9e58443197ded0c4d7fc192b416",
+  "title": "parsing.mathematica: Fix KeyError for '!'.",
+  "date": "2025-10-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThis change removes `Not` and `Factorial` (along with `Factorial2`) from the `converter` dictionary, which means expressions like `Not(x)` or `x!` will no longer be parsed correctly. These are valid Mathematica expressions and their removal breaks parsing functionality.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is updating the parsing logic for Mathematica expressions in SymPy. It removes the handling of the `Factorial` and `Factorial2` functions, which were previously used for postfix operations. This change aligns with the current parsing rules and ensures that the parser correctly handles the syntax of Mathematica expressions."
+  },
+  "functions": [
+   {
+    "name": "MathematicaParser._parse_after_braces",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy.parsing.mathematica import MathematicaParser\ninput4 = 'a / b'\nresult4 = -MathematicaParser()._parse_after_braces(['', '!', 'b'], 1)[1]\nresult = result4",
+        "pkg": ""
+       },
+       "old": "SyntaxError: unable to create a single AST for the expression",
+       "new": "KeyError: '!'",
+       "odd": false
+      },
+      "stats": {
+       "runs": 582,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1515,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3de2294ddce790c550e4439ec7a61b4a0c094bfd",
+  "title": "fix DNF conversion of negated Xor (#31765)",
+  "date": "2026-12-15",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change incorrectly replaces the DNF conversion logic for XOR with a loop over combinations of arguments, which does not generate the correct parity terms. The original code used `_get_odd_parity_terms` and `_get_even_parity_terms` to generate valid DNF clauses based on parity, while the new implementation with `combinations` and arbitrary clause sizes fails to produce equivalent logical expressions, leading to incorrect DNF results.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the conversion of XOR expressions to DNF. The new implementation does not correctly generate the correct DNF representation for XOR expressions, leading to incorrect results when converting expressions to DNF."
+  },
+  "functions": [
+   {
+    "name": "Not.to_nnf",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 871,
+       "reached": true,
+       "touched": false,
+       "timed": 3
+      },
+      "first": 12,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, Or, Not, Xor\nA, B = symbols('A B')\ninput_expr = Xor(A, B)\noriginal_result = Not(input_expr).to_nnf()\nnew_result = Not(input_expr).to_nnf(form='dnf')\nresult = new_result != original_result",
+        "pkg": ""
+       },
+       "old": "bool: True",
+       "new": "bool: False",
+       "odd": false
+      },
+      "stats": {
+       "runs": 6,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 7.5
+     }
+    }
+   },
+   {
+    "name": "Xor.to_nnf",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2179,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2116,
+       "reached": true,
+       "touched": true
+      },
+      "first": 8,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "to_dnf",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2030,
+       "reached": true,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1677,
+       "reached": false,
+       "touched": false
+      },
+      "first": 35,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "b1e66de20261664dbd5ae1ff409fa7ed8db509a7",
+  "title": "matrices: fix SparseMatrix.applyfunc on zero entries",
+  "date": "2026-11-21",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change introduces a bug because it only applies the function to nonzero elements, which makes `applyfunc` inconsistent with `DenseMatrix.applyfunc`, which applies the function to all elements (including zeros). This behavior leads to incorrect results when the function could produce zero outputs for previously nonzero entries, and it fails to preserve the full matrix structure as expected.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `applyfunc` method is added to the `SparseMatrix` class, which allows users to apply a given function to each element of the matrix. This method is consistent with the behavior of the `applyfunc` method in the `DenseMatrix` class, and it correctly handles the application of the function to only the nonzero elements of the matrix."
+  },
+  "functions": [
+   {
+    "name": "SparseRepMatrix.applyfunc",
+    "file": "sympy/matrices/sparse.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import SparseMatrix, Matrix, symbols, log, sin\nx = symbols('x')\nm = SparseMatrix(2, 2, lambda i, j: x if i == j else 0)\nresult = m.applyfunc(lambda x: log(x))",
+        "pkg": ""
+       },
+       "old": "MutableSparseMatrix: Matrix([\n[log(x),    zoo],\n[   zoo, log(x)]])",
+       "new": "MutableSparseMatrix: Matrix([\n[log(x),      0],\n[     0, log(x)]])",
+       "odd": false
+      },
+      "stats": {
+       "runs": 16,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 13.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import SparseMatrix\nm = SparseMatrix(2, 2, lambda i, j: i * 2 + j)\nresult = (-m).applyfunc(lambda x: 2 - x)",
+        "pkg": ""
+       },
+       "old": "MutableSparseMatrix: Matrix([\n[2, 3],\n[4, 5]])",
+       "new": "MutableSparseMatrix: Matrix([\n[0, 3],\n[4, 5]])",
+       "odd": false
+      },
+      "stats": {
+       "runs": 36,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 1.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3f58eb0ce808f8c4917ab0b8ae67d133fc794c3f",
+  "title": "series: fix Order scaling on multiply and expand for x0 != 0 (#30575)",
+  "date": "2026-09-26",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThis change removes a block of code that handles sums with `o` (offsets) in `_eval_expand_mul`, which is responsible for properly expanding products involving additive terms with offsets. Without this logic, expressions containing such terms may not be expanded correctly, leading to incorrect simplifications or missing terms in the result.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it removes the logic that handles non-commutative (nc) factors when expanding products of sums. This can lead to incorrect results when dealing with expressions involving non-commutative operations."
+  },
+  "functions": [
+   {
+    "name": "Mul._eval_expand_mul",
+    "file": "sympy/core/mul.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 16,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "bc96460512561ebd0e7535339441c8fd9f94b765",
+  "title": "Fix hash collision of `FreeGroupElements`",
+  "date": "2026-01-29",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThis change introduces a bug because it replaces `tuple(self)` with `frozenset(tuple(self))` in the hash computation. Free group elements are ordered sequences (words), and using `frozenset` loses the order of elements, which means two different words (e.g., \"ab\" vs \"ba\") would be considered equal in hash value, leading to incorrect hash behavior and potential hash collisions or identity mismatches.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThis change does not introduce a bug. The use of `frozenset` instead of `tuple` for the hash key ensures that the hash value is consistent and does not change when the order of elements in the group is changed. This is important for maintaining the integrity of the hash-based data structures used in SymPy."
+  },
+  "functions": [
+   {
+    "name": "FreeGroupElement.__hash__",
+    "file": "sympy/combinatorics/free_groups.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1815,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.combinatorics.free_groups import free_group\ng = free_group('')\nf = free_group('a\\n')\nf_tuple = (f,)\nresult = hash(f_tuple)",
+        "pkg": ""
+       },
+       "old": "int: 3173739640748463859",
+       "new": "int: -2031981581233050156",
+       "odd": false
+      },
+      "stats": {
+       "runs": 589,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 19.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "10be7e71a56d43d880e4a89e651cc3c0aefe164e",
+  "title": "Fix/quaternion log negative real axis (#31566)",
+  "date": "2026-12-06",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the handling of negative real quaternions (like `-1 + 0i + 0j + 0k`) by returning `Quaternion(a, 0, 0, 0)` instead of `Quaternion(a, pi, 0, 0)`. This is incorrect because the logarithm of a negative real quaternion should be `log(|a|) + pi*i`, not zero. The original code correctly handled this case by using `atan2(S.Zero, q.a)` to return `pi` for negative real values, which is mathematically valid. The current change breaks the mathematical correctness of the logarithm function for negative real quaternions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `log` method of the `Quaternion` class. The code incorrectly returns a quaternion with an imaginary part of `pi*i` when the input quaternion is purely real and negative. This is because the code assumes that the imaginary direction should be positive for negative real quaternions, which is not always the case. A more robust solution would be to handle the case where the imaginary direction is negative separately."
+  },
+  "functions": [
+   {
+    "name": "Quaternion.log",
+    "file": "sympy/algebras/quaternion.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Quaternion, sqrt, ln, acos, cos, sin, pi, S\nq = Quaternion(-1, 0, 0, 0)\nresult = q.log()",
+        "pkg": ""
+       },
+       "old": "Quaternion: 0 + pi*i + 0*j + 0*k",
+       "new": "Quaternion: 0 + 0*i + 0*j + 0*k",
+       "odd": false
+      },
+      "stats": {
+       "runs": 13,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 15.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1300,
+       "reached": true,
+       "touched": true
+      },
+      "first": 5,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "77a1e4c87bff67b447002bf05609bc68a449fc60",
+  "title": "Fix copying of symbols and other atoms (#30959)",
+  "date": "2026-11-06",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the `copy()` method from atomic expressions, which was already redundant since atomic expressions are immutable and always return themselves when copied. This is consistent with the existing behavior and does not introduce a bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThis change does not introduce a bug. The `copy` method for atomic expressions remains unchanged, ensuring that they remain immutable and do not produce unexpected behavior when copied."
+  },
+  "functions": [
+   {
+    "name": "Atom.copy",
+    "file": "sympy/core/basic.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.core.basic import Atom\nb1 = Atom(0).copy().copy\nresult = Atom(b1).copy()",
+        "pkg": ""
+       },
+       "old": "Atom: Atom(<bound method Atom.copy of Atom(0)>)",
+       "new": "Atom: Atom(<bound method Basic.copy of Atom(0)>)",
+       "odd": false
+      },
+      "stats": {
+       "runs": 558,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 21.8
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Atom\na = Atom()\nprint(a.copy())\nb1 = 'b1'\nb2 = Atom(b1)\nprint(b2.copy())\nc1 = Atom('c1')\nc2 = Atom(c1)\nprint(c2.copy(), b2.copy().copy)\nd = Atom(Atom(a))\nresult = d.copy()",
+        "pkg": ""
+       },
+       "old": "Atom: Atom(Atom(Atom())) | printed 'Atom()\\nAtom(b1)\\nAtom(Atom(c1)) <bound method Atom.copy of Atom(b1)>\\n'",
+       "new": "Atom: Atom(Atom(Atom())) | printed 'Atom()\\nAtom(b1)\\nAtom(Atom(c1)) <bound method Basic.copy of Atom(b1)>\\n'",
+       "odd": false
+      },
+      "stats": {
+       "runs": 1302,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 24.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "873bc681d93d87adf3e3dacd605d438ec53b07b6",
+  "title": "Quantum: Fix printing of tensor products of bras and kets.",
+  "date": "2025-08-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the condition checking for `KetBase` or `BraBase` in the string and pretty printing logic, which means that tensor products involving Ket or Bra objects will now always be joined with 'x' or '\\otimes' even when they are quantum state objects. This is likely intentional and consistent with the expectation that tensor products are always written with a tensor product symbol, regardless of the type of operand. The behavior is now more uniform and aligns with standard tensor product notation in quantum mechanics.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The changes are purely cosmetic and do not affect the functionality of the code."
+  },
+  "functions": [
+   {
+    "name": "TensorProduct._sympystr",
+    "file": "sympy/physics/quantum/tensorproduct.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1492,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   },
+   {
+    "name": "TensorProduct._pretty",
+    "file": "sympy/physics/quantum/tensorproduct.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1656,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1272,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "TensorProduct._latex",
+    "file": "sympy/physics/quantum/tensorproduct.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1659,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1524,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ba24ec6dab155108f72a3ba33bd6675418e1c0e9",
+  "title": "Fix ED pseudoinverse for repeated eigenvalues",
+  "date": "2026-11-22",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the conditional logic for computing `P_inv` (whether to use `P.H` or `P.inv()`) and replaces it with a hardcoded `P.H` in both branches. This is incorrect because when eigenspaces are repeated (non-distinct eigenvalues), the eigenvectors are not necessarily orthogonal, and using `P.H` instead of `P.inv()` can lead to incorrect results. The original code correctly handled this case by using `P.inv()` when needed, which is essential for proper matrix inversion in non-orthogonal eigenspaces.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly applies the inverse of `D` instead of its reciprocal when calculating the pseudoinverse using the diagonalization method. This can lead to incorrect results for matrices that have zero eigenvalues."
+  },
+  "functions": [
+   {
+    "name": "_pinv_diagonalization",
+    "file": "sympy/matrices/inverse.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 809,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1884,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "05dc83ff76587531cd7db3452f2eea88ea05cea5",
+  "title": "fix the bug cosh(0)=1",
+  "date": "2025-08-03",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThis change incorrectly returns 0 for the constant term of an empty polynomial instead of 1, which is the correct value for `cosh(0)`. The hyperbolic cosine function satisfies `cosh(0) = 1`, so the correct behavior should be to return `R(1)` for the zero polynomial, not `R(0)`.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly returns `R(1)` when the input polynomial `p` is zero, instead of returning `R(0)`. This will result in incorrect behavior when evaluating the cosine series at zero for polynomials that are identically zero."
+  },
+  "functions": [
+   {
+    "name": "rs_cosh",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1466,
+       "reached": true,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1461,
+       "reached": false,
+       "touched": false
+      },
+      "first": 1,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1c16c74b604108fd862c0729fb9cf5bb8724afd0",
+  "title": "polys: fix precision calculation in rs_pow for fractional powers with nonzero valuation (#30711)",
+  "date": "2026-10-10",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the rational number handling in `rs_pow` and replaces it with a simplified version that only handles integer exponents. This means that rational exponents (like 1/2 or 3/4) are no longer properly handled \u2014 specifically, the `rs_nth_root` and subsequent exponentiation steps are completely removed. As a result, expressions like `rs_pow(p1, Rational(1, 2), x, prec)` will now fail or produce incorrect results because the original logic for computing roots is gone.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case when `n` is a negative integer. The code attempts to compute the power of a series by repeatedly squaring the series, which is correct for positive integers. However, for negative integers, it should first compute the nth root of the series and then raise it to the power of the absolute value of `n`. This is not implemented in the current code, leading to incorrect results for negative powers."
+  },
+  "functions": [
+   {
+    "name": "rs_pow",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy.polys.domains import QQ\nfrom sympy.polys.rings import ring\nfrom sympy.polys.ring_series import rs_pow\nR, x = ring('x', QQ)\np = x + 0\nres = rs_pow(p, 'Q', x, 2)\nresult = res",
+        "pkg": ""
+       },
+       "old": "TypeError: unsupported operand type(s) for -: 'int' and 'str'",
+       "new": "ValueError: Q is not an integer",
+       "odd": true
+      },
+      "stats": {
+       "runs": 439,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 22.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1740,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "62e9cfc7f1d9598508720310f4f4717e9716721c",
+  "title": "Fix factor_list/sqf_list sorting. (#31197)",
+  "date": "2026-11-21",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes `default_sort_key(exp)` from the sorting key, which could alter the order of factors in a way that is not consistent with the original behavior. This may lead to incorrect or unpredictable sorting of polynomial factors, especially when the exponents are not already in a canonical order. The original sorting logic used `default_sort_key(exp)` to ensure consistent and mathematically meaningful ordering of exponents, which is now lost.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The sorting logic has been adjusted to prioritize the exponent of the polynomial over the default sort key, which is consistent with the intended behavior of sorting factors based on their exponents. This ensures that polynomials with higher exponents are placed before those with lower exponents in the sorted list."
+  },
+  "functions": [
+   {
+    "name": "_sorted_factors",
+    "file": "sympy/polys/polytools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1708,
+       "reached": false,
+       "touched": false
+      },
+      "first": 19,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1242,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f181c657158b9b730356d5caa4a794093cfbd7ac",
+  "title": "fix(dsolve): Handle general solutions correctly in ricatti",
+  "date": "2026-09-14",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change does not introduce a bug. It simplifies the code by removing redundant variables and boolean flags, replacing tuple-based returns with direct values where appropriate, and correctly updates the logic for handling general solutions. The core functionality\u2014finding particular and general solutions to Riccati equations\u2014remains intact, with proper handling of cases like constant coefficients, polynomial solutions, and redundant solutions.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `solve_riccati` function where the logic for handling the case when `a(x)` is a non-zero constant is incorrect. Specifically, the code attempts to add a constant to the solution when `a(x)` is a non-zero constant, which can lead to incorrect results. The correct approach should be to directly use the constant `a(x)` in the solution without adding an extra constant."
+  },
+  "functions": [
+   {
+    "name": "solve_aux_eq",
+    "file": "sympy/solvers/ode/riccati.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1139,
+       "reached": false,
+       "touched": false
+      },
+      "first": 11,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1159,
+       "reached": false,
+       "touched": false
+      },
+      "first": 7,
+      "seconds": 40.3
+     }
+    }
+   },
+   {
+    "name": "get_gen_sol_from_part_sol",
+    "file": "sympy/solvers/ode/riccati.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, exp, Integral, Dummy, S, Mul, simplify\nfrom sympy.solvers.ode.riccati import get_gen_sol_from_part_sol\nx = symbols('x')\ny1 = 2 * 1\ny2 = -5 * (1 - x)\npart_sols = [y1, y2]\nresult = get_gen_sol_from_part_sol(part_sols, x, 1)",
+        "pkg": ""
+       },
+       "old": "ValueError: Invalid limits given: (1,)",
+       "new": "AttributeError: 'int' object has no attribute 'atoms'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 665,
+       "reached": true,
+       "touched": true,
+       "timed": 2
+      },
+      "first": 18,
+      "seconds": 31.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1740,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.3
+     }
+    }
+   },
+   {
+    "name": "solve_riccati",
+    "file": "sympy/solvers/ode/riccati.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1789,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1477,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "65c7920cb5e5c8958872c11f3ce1b3ba6c3e3395",
+  "title": "fix(solvers.ode): handle exceptions in Lie group heuristics (#30646)",
+  "date": "2026-10-25",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change does not introduce a bug. It refactors and simplifies redundant code in several functions by removing duplicate `match.get(..., 0)` checks and streamlining the `try-except` blocks, while preserving the original logic and behavior. The use of `match.get(A, 0)` is still handled correctly, and the integration and substitution steps remain consistent with the original functionality.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe changes introduce a bug because they modify the behavior of the `lie_heuristic_abaco2_unique_general` function. The original code checks if `xival` has free variables in `y`, but the modified code does not include this check. This could lead to incorrect results if `xival` contains `y`."
+  },
+  "functions": [
+   {
+    "name": "lie_heuristic_bivariate",
+    "file": "sympy/solvers/ode/lie_group.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 996,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 810,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.8
+     }
+    }
+   },
+   {
+    "name": "lie_heuristic_abaco2_similar",
+    "file": "sympy/solvers/ode/lie_group.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1056,
+       "reached": true,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 997,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.9
+     }
+    }
+   },
+   {
+    "name": "lie_heuristic_abaco2_unique_general",
+    "file": "sympy/solvers/ode/lie_group.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 362,
+       "reached": false,
+       "touched": false
+      },
+      "first": 2,
+      "seconds": 42.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1312,
+       "reached": true,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "805bc13717796348ab09723673ce01c7b2c5c3e2",
+  "title": "fix alternatingGroup(2) , so that it is the identity permutation on 2 elements instead that on one element.",
+  "date": "2025-11-23",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the special case for `n == 2` in `set_alternating_group_properties`, setting `G._is_transitive = True` unconditionally, which is incorrect. For the alternating group of degree 2, the group is trivial and not transitive, so `G._is_transitive` should be `False`. This introduces a bug in the group properties for `n == 2`.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly sets the `_is_transitive` property of the Alternating Group for `n >= 3`. The correct behavior is that the Alternating Group is transitive for all `n >= 3`, but the current implementation incorrectly sets it to `False` for `n >= 3`. This will lead to incorrect results when checking if the group is transitive."
+  },
+  "functions": [
+   {
+    "name": "AlternatingGroup",
+    "file": "sympy/combinatorics/named_groups.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.combinatorics.named_groups import AlternatingGroup\nresult = AlternatingGroup(2)",
+        "pkg": ""
+       },
+       "old": "PermutationGroup: PermutationGroup([\n    (1)])",
+       "new": "PermutationGroup: PermutationGroup([\n    (0)])",
+       "odd": false
+      },
+      "stats": {
+       "runs": 7,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 12.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.combinatorics.named_groups import AlternatingGroup\ninput_value = 2\noutput_value = AlternatingGroup(input_value)\nresult = output_value",
+        "pkg": ""
+       },
+       "old": "PermutationGroup: PermutationGroup([\n    (1)])",
+       "new": "PermutationGroup: PermutationGroup([\n    (0)])",
+       "odd": false
+      },
+      "stats": {
+       "runs": 7,
+       "reached": true,
+       "touched": true
+      },
+      "first": 7,
+      "seconds": 0.3
+     }
+    }
+   },
+   {
+    "name": "set_alternating_group_properties",
+    "file": "sympy/combinatorics/named_groups.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy.combinatorics.named_groups import AlternatingGroup\nn = 2\nG = -1\nresult = AlternatingGroup(n)",
+        "pkg": ""
+       },
+       "old": "PermutationGroup: PermutationGroup([\n    (1)])",
+       "new": "PermutationGroup: PermutationGroup([\n    (0)])",
+       "odd": false
+      },
+      "stats": {
+       "runs": 178,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 3.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1626,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "aef60570d1a5867092c455863f4fce2bdba44c5c",
+  "title": "integrals: fix sign in inverse Laplace frequency-shift rule",
+  "date": "2026-10-29",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change flips the sign of the exponential term from `exp(ma[a]*t)` to `exp(-ma[a]*t)`, which is incorrect for the frequency shift rule in inverse Laplace transforms. The correct rule is that `L^{-1}{F(s - a)} = e^{a t} f(t)`, not `e^{-a t} f(t)`. This introduces a sign error in the result.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because the expression `exp(ma[a]*t)` is incorrect. The correct expression should be `exp(-ma[a]*t)` to correctly represent the inverse Laplace transform of a shifted function."
+  },
+  "functions": [
+   {
+    "name": "_inverse_laplace_freq_shift",
+    "file": "sympy/integrals/laplace.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1306,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1814,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "2f23e7d98f7389f1e6ab505e050ca0ae68d1ae41",
+  "title": "Incorrect arguments to CartanType now raise a ValueError or TypeError",
+  "date": "2026-11-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the `ValueError` raise for invalid Cartan types, which means invalid inputs (like \"X5\" or \"Z3\") will now silently pass without raising an error. This breaks the expected behavior of the Cartan type system, which should validate input types and raise meaningful errors when invalid.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. It simply updates the constructor of `CartanType_generator` to handle lists of arguments more gracefully, allowing for both single-letter and multi-letter input formats. This makes the function more flexible and user-friendly."
+  },
+  "functions": [
+   {
+    "name": "CartanType_generator.__call__",
+    "file": "sympy/liealgebras/cartan_type.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy.liealgebras.cartan_type import CartanType\nresult = CartanType('X3')",
+        "pkg": ""
+       },
+       "old": "ValueError: Invalid Cartan type: X3",
+       "new": "NoneType: None",
+       "odd": false
+      },
+      "stats": {
+       "runs": 13,
+       "reached": true,
+       "touched": true
+      },
+      "first": 16,
+      "seconds": 12.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy.liealgebras.cartan_type import CartanType\nc = CartanType([['A', 3]])\nresult = (c.rank(), c.series)",
+        "pkg": ""
+       },
+       "old": "TypeError: Argument must be a string (e.g. 'A3') or a list (e.g. ['A', 3])",
+       "new": "IndexError: list index out of range",
+       "odd": true
+      },
+      "stats": {
+       "runs": 378,
+       "reached": true,
+       "touched": true
+      },
+      "first": 34,
+      "seconds": 7.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "4cb36bb9f8031a3eb7efa8120c712e1f0aa002ad",
+  "title": "Fix recognize_log_derivative() ignoring complex resultant roots",
+  "date": "2026-07-30",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces `a = real_roots(s)` with `a = real_roots(s.as_poly(z))`, which is redundant since `s` is already a polynomial in `z` in the context of the function. More importantly, the condition `if not all(j.is_Integer for j in a)` now only checks for integer roots among real roots, but the original code already ensured that all roots were integers by requiring the number of real roots to match the degree. The new code removes the degree check and only verifies integer roots, which could allow non-integer real roots to pass, potentially leading to incorrect results. However, since the original comment about complex roots was incomplete and the current code does not actually check complex roots, the change is incomplete and may introduce a bug. \n\nActually, the original code checked both the number of roots and whether they were integers. The new code removes the degree check and only checks if roots are integers. This could allow cases where there are fewer real roots than the degree (i.e., complex roots), which would incorrectly pass the test. Therefore, the change is flawed.\n\nBUG. The change removes the check that the number of real roots equals the degree of the polynomial, which means it no longer correctly enforces that all roots are real and integer. This could allow complex roots (which are not integers) to pass, violating the original requirement that all roots of the resultant must be integers.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly assumes that all roots of the resultant must be integers, which is not always true. The code should also consider complex roots, as they can still result in a logarithmic derivative."
+  },
+  "functions": [
+   {
+    "name": "recognize_log_derivative",
+    "file": "sympy/integrals/risch.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1434,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 962,
+       "reached": false,
+       "touched": false
+      },
+      "first": 2,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1e5862e9e35ce4c8a86a6893731f3f9db1d7044a",
+  "title": "Fixed printing of Indexed in PythonCodePrinter",
+  "date": "2025-07-19",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThis change replaces `self._print(base)` with `str(base)`, which may produce incorrect or inconsistent Python code. The `_print` method is specifically designed to generate valid, properly formatted Python code for SymPy expressions, while `str(base)` may produce a string representation that is not suitable for Python code (e.g., it might not handle symbolic expressions correctly or could result in non-compileable output). This could lead to invalid or unexpected behavior when the generated code is executed.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The modification ensures that the base of an indexed expression is printed as a string, which is consistent with the behavior of other expressions in the codebase. This change does not affect the functionality of the `Indexed` class in SymPy."
+  },
+  "functions": [
+   {
+    "name": "PythonCodePrinter._print_Indexed",
+    "file": "sympy/printing/pycode.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1814,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2147,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "145d9b2b689f4595c139a4a88be440351b2626b1",
+  "title": "Fix singularities",
+  "date": "2025-09-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes the handling of `0**x` singularities, which previously returned an open interval `Interval.open(-oo, 0)` indicating uncountably many singularities. Now, no such interval is returned, and the function may incorrectly return an empty set or fail to detect singularities for `0**x`, leading to a loss of correct behavior.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly handles the case where the base of a power is zero. Specifically, it attempts to solve for `i.exp <= 0` when `i.base == S.Zero`, but this approach does not correctly account for the fact that `0**0` is undefined in mathematics. The code should handle this case separately to avoid returning incorrect intervals."
+  },
+  "functions": [
+   {
+    "name": "singularities",
+    "file": "sympy/calculus/singularities.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, singularities, S, log, sec, csc, cot, tan, sech, csch, coth, tanh, asech, acsch, atanh, acoth, EmptySet\nx, y = symbols('x yy', real=True)\nresult = singularities((0 ** x + 3 * x + 2) / x, x)",
+        "pkg": ""
+       },
+       "old": "Interval: Interval(-oo, 0)",
+       "new": "FiniteSet: {0}",
+       "odd": false
+      },
+      "stats": {
+       "runs": 714,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 38.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy import Symbol, singularities\nx = Symbol('x')\nresult = singularities((--0) ** x, x)\nresult = result",
+        "pkg": ""
+       },
+       "old": "NotImplementedError: \nMethods for determining the singularities of this function have not\nbeen developed.",
+       "new": "EmptySet: EmptySet",
+       "odd": false
+      },
+      "stats": {
+       "runs": 837,
+       "reached": true,
+       "touched": true
+      },
+      "first": 21,
+      "seconds": 36.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3449f375f249a594b1b84bf1915d2589c067bca3",
+  "title": "fix(matrices): restrict MatPow adjoint and conjugate to nonnegative integer powers",
+  "date": "2026-11-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes the condition `exp.is_integer and exp.is_nonnegative` from `_eval_adjoint` and `_eval_conjugate`, which means it now applies `exp.conjugate()` to any exponent, not just non-negative integers. This is incorrect because the adjoint and conjugate of a matrix power should only behave this way when the exponent is a non-negative integer. For other exponents (e.g., negative or non-integer), the matrix power is not necessarily equal to the power of the adjoint or conjugate of the base matrix. This breaks mathematical correctness.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it incorrectly applies the conjugate operation to the exponent `exp` instead of the base `base`. This can lead to incorrect results when the base is complex and the exponent is real. The correct approach should be to apply the conjugate to both the base and the exponent."
+  },
+  "functions": [
+   {
+    "name": "MatPow._eval_adjoint",
+    "file": "sympy/matrices/expressions/matpow.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1566,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "MatPow._eval_conjugate",
+    "file": "sympy/matrices/expressions/matpow.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import MatrixSymbol, MatPow, conjugate, I, symbols\nX = MatrixSymbol('X', 2, 2)\nresult = MatPow(X, MatrixSymbol('X', 2, 2))._eval_conjugate()",
+        "pkg": ""
+       },
+       "old": "NoneType: None",
+       "new": "MatPow: Adjoint(X.T)**Adjoint(X.T)",
+       "odd": true
+      },
+      "stats": {
+       "runs": 390,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 15.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1eb78783576c1b7e4d4a8539bfd9d60dfc773daf",
+  "title": "fix: keep the function argument in elementwise derivative rules (#31012)",
+  "date": "2026-11-10",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes a condition that only applies the `type(fdiff)` replacement when the derivative is a function applied to the same variable (like `f(d)`). This is safe because the original condition was redundant \u2014 if `fdiff` is a Function with arguments `(d,)`, then `type(fdiff)` will correctly preserve the function class without losing the argument. The new code simplifies the logic without introducing errors or losing information.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code ensures that the derivative of a function is preserved when it is applied to the same variable, which is a common requirement in symbolic computation. This prevents the loss of arguments in the derivative expression."
+  },
+  "functions": [
+   {
+    "name": "ElementwiseApplyFunction._get_function_fdiff",
+    "file": "sympy/matrices/expressions/applyfunc.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1360,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "ArrayElementwiseApplyFunc._get_function_fdiff",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1570,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1564,
+       "reached": true,
+       "touched": true
+      },
+      "first": 38,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "fa827a8b4ee4e50fcb4db7f95e03a6bc4539bb0a",
+  "title": "refactor(polys): return early on zero first remainder",
+  "date": "2026-08-25",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug because it removes the `if a2 == 0` branch entirely and replaces it with a `return subres_l` statement, which means the function will return prematurely without properly handling the case where `q` divides `p`. This breaks the expected behavior of the function, which should terminate with the pair `(p, q)` when `q | p`, and instead returns an incomplete or incorrect result.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a logical error in the code. The `subres_l` list is not being updated correctly within the loop. The `subres_l` list should be appended with the result of the modified subresultant calculation, but the current implementation does not append anything to `subres_l` after the initial checks and calculations. This will lead to incorrect results when the function returns."
+  },
+  "functions": [
+   {
+    "name": "modified_subresultants_pg",
+    "file": "sympy/polys/subresultants_qq_zz.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 377,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 41.9
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1878,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "b9a53c51aca12a57afa9aa826c6229f3b7783599",
+  "title": "logic: rename `cls` and note the interface is partial",
+  "date": "2026-08-19",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change introduces no bug: it only renames `cls` to `clause_to_add` and `cls_lit` to `clause_lit` for consistency and clarity, and updates the corresponding indices (e.g., `cls_num` \u2192 `clause_num`) to match the new variable names. The logic for handling unassigned literals and sentinel updates remains functionally identical, and the code structure is preserved.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because the `self._clause_buffer` is not being used correctly. The `add` method should append the `clause_to_add` to the `clauses` list instead of the `cls` variable. This will cause the clause to not be added to the solver's internal data structures, leading to incorrect behavior when the solver attempts to process the clause."
+  },
+  "functions": [
+   {
+    "name": "SATSolver.add",
+    "file": "sympy/logic/algorithms/dpll2.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1866,
+       "reached": false,
+       "touched": false
+      },
+      "first": 28,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1759,
+       "reached": false,
+       "touched": false
+      },
+      "first": 32,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "cb0ec483243aaa68358e6d5cc88e8d2a657aff10",
+  "title": "typ(ntheory):P annotations for factorrat",
+  "date": "2026-11-12",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change introduces type hints with `overload` for `factorrat`, which is a valid and safe addition to improve type safety and documentation. It does not alter the actual behavior of the function or introduce any logical or runtime bugs. The use of `Rational(1, p)` instead of `S.One/p` is consistent with the original intent and is correctly handled in the context of rational factorization.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `factorrat` function because it incorrectly handles the case when the input rational number is negative. The code attempts to convert `-1` to a `Rational` using `Rational(1, p)` instead of directly using `S.NegativeOne`. This results in incorrect factorization for negative numbers."
+  },
+  "functions": [
+   {
+    "name": "factorrat",
+    "file": "sympy/ntheory/factor_.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1726,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1782,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "d5ffc9b6048fd65f4a1a69d137cb83475eaaa5cb",
+  "title": "Added type annotation to egyptian_fraction module (#29236)",
+  "date": "2026-02-25",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK  \nThe change does not introduce a bug. It improves type hints for better static analysis and clarity, particularly specifying the types of inputs and outputs for functions like `egyptian_fraction`, `egypt_greedy`, etc., while preserving the original logic and behavior of the code. The use of `Rational | tuple[int, int]` and proper type annotations for return types does not alter the functionality or introduce any runtime errors.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The changes are purely cosmetic and do not affect the functionality of the `egyptian_fraction` function. The use of `from __future__ import annotations` at the top of the file is a good practice for type hinting, but it does not change the behavior of the code. The rest of the changes are minor modifications to the docstring and the function signatures to make them more explicit about the expected types of the input parameters."
+  },
+  "functions": [
+   {
+    "name": "egyptian_fraction",
+    "file": "sympy/ntheory/egyptian_fraction.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1912,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 642,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "egypt_harmonic",
+    "file": "sympy/ntheory/egyptian_fraction.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2139,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2052,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "e96b437cfbba1cb1234724ad47fd434e88440359",
+  "title": "quaternion: annotate leading_sign result as Expr for mypy",
+  "date": "2026-11-16",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change adds a type annotation `: Expr = S.One` to the variable `result`, which is consistent with the function's return type and does not affect behavior. It improves type safety without introducing any logical or functional bugs.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThis change does not introduce a bug. The code is updating the type annotation for `result` from `int` to `Expr`, which is a more general type that can represent any symbolic expression in SymPy. This change ensures that the variable `result` can hold any type of expression, which is consistent with the rest of the codebase."
+  },
+  "functions": [
+   {
+    "name": "leading_sign",
+    "file": "sympy/algebras/quaternion.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1509,
+       "reached": false,
+       "touched": false
+      },
+      "first": 21,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1876,
+       "reached": false,
+       "touched": false
+      },
+      "first": 28,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "2b608f82b40ad3e4c209f8e056cffd7067a31893",
+  "title": "type(polys): fix annotation for dmp_lift",
+  "date": "2025-09-12",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug by incorrectly casting `self.domain` to `AlgebraicField` and returning a `PolyElement[MPZ]` instead of a `PolyElement[Alg]`. The method signature and return type are inconsistent with the expected domain type, which breaks type safety and may lead to incorrect behavior when the domain is not an algebraic field.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it attempts to cast the domain of `self` to an `AlgebraicField`, which is not always possible or appropriate. The `dmp_lift` method should handle the lifting of polynomials from a domain to its algebraic closure, but casting the domain directly can lead to incorrect results or errors if the domain is not an algebraic field."
+  },
+  "functions": [
+   {
+    "name": "IPolys.dmp_lift",
+    "file": "sympy/polys/compatibility.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1880,
+       "reached": false,
+       "touched": false
+      },
+      "first": 4,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1828,
+       "reached": false,
+       "touched": false
+      },
+      "first": 10,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "080a550cc617949dfd3dacb3aa2384bc770b9a94",
+  "title": "style(matrices): remove hasattr and add Expr type annotations in slice.py",
+  "date": "2026-11-09",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK  \nThe change introduces type annotations but does not alter the logic or behavior of the functions. The use of `Expr` and `Tuple` is consistent with existing patterns, and all conditional checks and expressions remain functionally equivalent. No actual bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it does not handle the case where `n` is a symbolic expression. The `decode_bound` function assumes that `n` is a number, but it should be able to handle symbolic expressions as well. This could lead to incorrect results when dealing with symbolic dimensions."
+  },
+  "functions": [
+   {
+    "name": "delta",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1414,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1236,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "sympify_slice",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2111,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1440,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "slice_shape_1d",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1570,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1403,
+       "reached": true,
+       "touched": true
+      },
+      "first": 11,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "8a24f2a6ad4c3e54efe799d3f7c5a09907fcba34",
+  "title": "refactor(lra_theory): Reduce line length",
+  "date": "2026-05-19",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces `float(\"inf\")` and `-float(\"inf\")` checks with `math.isinf()` calls, which is more robust and consistent with Python's handling of infinity. There is no logical or functional bug introduced\u2014this simply improves the correctness and reliability of the infinities check in edge cases where floating-point representations might be involved.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code remains functional and correctly handles rational numbers and boundary conditions as specified in the comments. The changes are consistent with the existing logic and do not affect the correctness of the LRASolver class."
+  },
+  "functions": [
+   {
+    "name": "LRASolver.__init__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1577,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1378,
+       "reached": false,
+       "touched": false
+      },
+      "first": 10,
+      "seconds": 40.6
+     }
+    }
+   },
+   {
+    "name": "LRASolver.from_encoded_cnf",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1722,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1906,
+       "reached": false,
+       "touched": false
+      },
+      "first": 10,
+      "seconds": 40.5
+     }
+    }
+   },
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1512,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1040,
+       "reached": false,
+       "touched": false
+      },
+      "first": 8,
+      "seconds": 40.6
+     }
+    }
+   },
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1830,
+       "reached": false,
+       "touched": false
+      },
+      "first": 158,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1381,
+       "reached": false,
+       "touched": false
+      },
+      "first": 15,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "5ad08e22ac712f39a89b377f2860d809a413dddf",
+  "title": "refactor(matrices): remove redundant _eval_derivative in Conjugate",
+  "date": "2026-11-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the `_eval_derivative` method, which previously returned `None`. This is safe because the conjugate of a matrix expression is not differentiable in a general sense, and returning `None` was consistent with the expectation that the derivative does not exist. Removing the method is logically sound and does not introduce a bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `_eval_derivative` method has been removed, which is consistent with the removal of the `Derivative` class in SymPy. This change aligns with the overall direction of simplifying and optimizing the codebase."
+  },
+  "functions": [
+   {
+    "name": "Conjugate._eval_derivative",
+    "file": "sympy/matrices/expressions/conjugate.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "",
+        "code": "from sympy import MatrixSymbol, conjugate, Symbol, Derivative, I\nA = MatrixSymbol('A', 2, 2)\ncA = conjugate(A)\nx = Symbol('x')\nresult = (conjugate(A))._eval_derivative(1)",
+        "pkg": ""
+       },
+       "old": "NoneType: None",
+       "new": "ZeroMatrix: 0",
+       "odd": true
+      },
+      "stats": {
+       "runs": 474,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 24.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1551,
+       "reached": false,
+       "touched": false
+      },
+      "first": 23,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "e7a9f86c7afbb749863012b796f8b786180eef29",
+  "title": "Add type annotations to residue() in series/residues.py",
+  "date": "2026-05-04",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change introduces a type annotation for `expr` and `x0`, and uses `cast` to ensure type safety, but the logic and behavior of the residue function remain unchanged. The condition checking for `m.is_Pow` is now correctly written using `isinstance(m, Pow)` instead of `m.is_Pow`, which is more explicit and avoids potential issues with attribute access, but it does not introduce a bug\u2014only improves type safety and clarity.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is updating the `residue` function to handle complex numbers as well as expressions, which is a valid enhancement. The changes are consistent with the existing functionality and do not affect the correctness of the residue calculation."
+  },
+  "functions": [
+   {
+    "name": "residue",
+    "file": "sympy/series/residues.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1230,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1221,
+       "reached": true,
+       "touched": true
+      },
+      "first": 21,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "6cab4b27a50f16ba46aae3ecc304344ac258bb7a",
+  "title": "Keep piecewise_fold's local types valid with gh-30945's annotations",
+  "date": "2026-11-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change introduces `Sequence[Boolean]` instead of `list[Boolean]` in the type annotation for `common_prefix`. While this is more precise, it does not introduce a bug because `common_prefix` is expected to return a sequence of Boolean expressions, and the function itself is not modified to change its behavior. The use of `cast(Boolean, ...)` in the earlier line is also safe since `simplify_logic` returns a Boolean expression, and the type annotation is just updated to reflect the actual return type.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `cast` function is used to ensure that the result of `simplify_logic` is of type `Boolean`, which is necessary for the subsequent operations. This ensures that the code remains type-safe and avoids potential runtime errors."
+  },
+  "functions": [
+   {
+    "name": "piecewise_fold",
+    "file": "sympy/functions/elementary/piecewise.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1386,
+       "reached": false,
+       "touched": false
+      },
+      "first": 23,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "d6db0533269839dcfe061fc46d055fac38b8ee31",
+  "title": "polys: annotate _smith_normal_decomp (#31654)",
+  "date": "2026-12-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK  \nThe change introduces proper type annotations and improves type safety without altering the logic or behavior of the function. The use of `cast` is minimal and only for type hints in cases where the type system cannot infer the correct types, and no actual logic or computation is changed. The algorithm remains identical, so there is no introduced bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is designed to handle various types of domains and perform Smith and Hermite normal forms correctly. The changes ensure that the function `_smith_normal_decomp` can handle different types of domains and return the correct results."
+  },
+  "functions": [
+   {
+    "name": "_smith_normal_decomp",
+    "file": "sympy/polys/matrices/normalforms.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1617,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1636,
+       "reached": false,
+       "touched": false
+      },
+      "first": 4,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "2a8e39cd87bbdf0bc87d15a07f8de82aacaea55a",
+  "title": "Annotate Piecewise.__new__ and drop piecewise_fold's cast",
+  "date": "2026-11-10",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes the explicit `cast(Boolean, ...)` in `simplify_logic(c, form='cnf')` and replaces it with a direct call, which is safe because `simplify_logic` already returns a Boolean expression in CNF form. The type annotation and logic remain consistent, and no functionality is lost or introduced incorrectly.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The changes are consistent with the existing code and do not affect the functionality of the `Piecewise` class. The `__new__` method now accepts both `ExprCondPair` objects and tuples as arguments, which allows for more flexibility in creating `Piecewise` expressions. The `eval` parameter is also correctly handled, allowing for evaluation of the `Piecewise` expression if specified."
+  },
+  "functions": [
+   {
+    "name": "Piecewise.__new__",
+    "file": "sympy/functions/elementary/piecewise.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1876,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1082,
+       "reached": true,
+       "touched": true
+      },
+      "first": 2,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "piecewise_fold",
+    "file": "sympy/functions/elementary/piecewise.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 126,
+       "reached": true,
+       "touched": true
+      },
+      "first": 6,
+      "seconds": 48.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 223,
+       "reached": true,
+       "touched": false
+      },
+      "first": 9,
+      "seconds": 40.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "502551690071ccd87eef8f5b5c41751c79e3bd0d",
+  "title": "Refactor low-degree discriminant into shared _discriminant_small helper",
+  "date": "2026-12-05",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change replaces division-free discriminant computations for degrees 2, 3, and 4 with a call to `_discriminant_small(coeffs, K)` in the `dmp_discriminant` function, but it passes the coefficients as `DMP` objects (polynomial coefficients in a multivariate context) rather than as ground elements. The `_discriminant_small` function is designed to work with ground coefficients (scalars), not with polynomial coefficients. This mismatch will cause incorrect or undefined behavior because the formulas assume scalar arithmetic, not polynomial arithmetic.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `_discriminant_small` function is added to handle the computation of the discriminant for polynomials of degree 2, 3, and 4 without using division, which is beneficial for performance. This ensures that the discriminant calculation remains efficient even for higher-degree polynomials."
+  },
+  "functions": [
+   {
+    "name": "_discriminant_small",
+    "file": "sympy/polys/euclidtools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1865,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1532,
+       "reached": false,
+       "touched": false
+      },
+      "first": 20,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "dup_discriminant",
+    "file": "sympy/polys/euclidtools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2058,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1748,
+       "reached": true,
+       "touched": true
+      },
+      "first": 20,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "dmp_discriminant",
+    "file": "sympy/polys/euclidtools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2272,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 694,
+       "reached": true,
+       "touched": true
+      },
+      "first": 22,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "8566a6302bb9704bcf4a320fd301355429e2dd7d",
+  "title": "Refactor test_subterm to simplify substitution logic",
+  "date": "2026-10-06",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes a conditional check that previously rejected certain substitutions when `u` involves trigonometric functions and the integrand contains logs or trigonometric functions. This could allow invalid or non-convergent substitutions to proceed, potentially leading to incorrect results in manual integration. The removed logic was a safeguard against non-polynomial substitutions that would leave the original symbol free after substitution.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a potential bug because it checks if `u` is non-polynomial in `symbol` before performing a substitution. However, the check is not sufficient to ensure that the substitution does not leave `symbol` free. This could lead to incorrect results when integrating certain functions."
+  },
+  "functions": [
+   {
+    "name": "find_substitutions",
+    "file": "sympy/integrals/manualintegrate.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 756,
+       "reached": true,
+       "touched": true
+      },
+      "first": 12,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1116,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "b9aadd8ff0379ee2a0bf5d60a7d76ac32e1df763",
+  "title": "core: simplify code in Expr.as_independent",
+  "date": "2025-07-17",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change does not introduce a bug. It improves type hints and documentation clarity by explicitly specifying types for `deps` and adding the `as_Add` and `strict` parameters, while deprecating `strict` (which has no effect). The logic for separating dependent and independent parts remains consistent with the original behavior, and the use of `_sift_true_false` and `has_xfree` ensures correct handling of free symbols and noncommutative terms.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. It updates the `as_independent` method to handle new parameters and deprecate the `as_Add` hint, which is consistent with the rest of the codebase."
+  },
+  "functions": [
+   {
+    "name": "Expr.as_independent",
+    "file": "sympy/core/expr.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1804,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1938,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "7181776846102d2027187673107caa34d081a073",
+  "title": "Improve typing for residue",
+  "date": "2026-05-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change removes type hints and replaces `cast` with direct type conversion, but both the functionality and type safety are preserved. The only minor difference is in the string formatting of the error message, which now uses double quotes and is otherwise equivalent. No actual bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is updating the `residue` function to handle complex numbers and improve performance by using `sympify` instead of `cast`."
+  },
+  "functions": [
+   {
+    "name": "residue",
+    "file": "sympy/series/residues.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1164,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 969,
+       "reached": true,
+       "touched": true
+      },
+      "first": 9,
+      "seconds": 40.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "87908127f17ee2baa1c610e68f9911e0a2546ac5",
+  "title": "refactor(lra_theory): Extract LRAVar bound setting",
+  "date": "2026-05-13",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. This change replaces redundant direct assignments to `xi.upper`/`xi.lower` with a dedicated `set_bound` method, which is logically equivalent and improves code clarity. The method correctly sets the bound and tracks the origin (from equality or negation), so no bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The `set_bound` method is added to the `LRAVariable` class to handle setting bounds and their origins more clearly, which enhances the functionality and readability of the code."
+  },
+  "functions": [
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1096,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1510,
+       "reached": false,
+       "touched": false
+      },
+      "first": 26,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.set_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy.logic.algorithms.lra_theory import LRAVariable, LRARational\nfrom sympy.abc import x\nv = LRAVariable(x)\nresult = v.set_bound(LRARational(5, 0), upper=True, from_neg=True)",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'LRAVariable' object has no attribute 'set_bound'",
+       "new": "NoneType: None",
+       "odd": true
+      },
+      "stats": {
+       "runs": 383,
+       "reached": true,
+       "touched": true
+      },
+      "first": 68,
+      "seconds": 15.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "",
+        "code": "from sympy.logic.algorithms.lra_theory import LRAVariable, LRARational\nfrom sympy.abc import x\nv = LRAVariable(x)\nresult = v.set_bound(LRARational(10, 0), upper=False, from_neg=False)",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'LRAVariable' object has no attribute 'set_bound'",
+       "new": "NoneType: None",
+       "odd": true
+      },
+      "stats": {
+       "runs": 378,
+       "reached": true,
+       "touched": true
+      },
+      "first": 48,
+      "seconds": 7.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "f0ba4ed8aab7aef2e42cba93d8ec6a16b5f8b686",
+  "title": "Clean up cyclic_form by removing unnecessary assertions and sorting",
+  "date": "2026-03-09",
+  "ruff": [
+   "F401 `sympy.utilities.iterables.minlex` imported but unused"
+  ],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change removes two lines that assert `cycle == list(minlex(cycle))` and removes the `cyclic_form.sort()` call, which were ensuring the cyclic form is in a canonical (sorted) order using minlex ordering. Without these, the returned cyclic form may not be canonical, leading to inconsistent or non-deterministic results. This breaks the expected behavior of the cyclic form being uniquely defined.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it sorts the `cyclic_form` list after it has been populated. This means that the order of cycles in the `cyclic_form` list may not be consistent with the original order of cycles in the permutation. The assertion `assert cycle == list(minlex(cycle))` is also incorrect because `minlex` returns a generator, and converting it to a list will not preserve the order of elements."
+  },
+  "functions": [
+   {
+    "name": "Permutation.cyclic_form",
+    "file": "sympy/combinatorics/permutations.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1642,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1059,
+       "reached": true,
+       "touched": true
+      },
+      "first": 44,
+      "seconds": 40.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "ed86693ab45bc1b9be421fa180f7e5ab81295bc5",
+  "title": "Typing: explicitly annotate k and p as Expr to resolve mypy error without ignore",
+  "date": "2026-03-25",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces a type annotation `k: Expr` and `p: Expr` with a comment, which is safe and does not affect functionality. The use of `as_coeff_Mul()` is correct and consistent with the existing logic, and the variable assignments remain valid. No actual bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is updating the `k` and `p` variables correctly when dealing with integer coefficients and symbolic expressions. The use of `as_coeff_Mul()` ensures that the coefficient and the product of the symbol(s) are extracted properly, which is necessary for handling both integer and symbolic cases."
+  },
+  "functions": [
+   {
+    "name": "Linear.solve",
+    "file": "sympy/solvers/diophantine/diophantine.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 354,
+       "reached": true,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 385,
+       "reached": false,
+       "touched": false
+      },
+      "first": 25,
+      "seconds": 41.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "af1334a94d77e5fec258383099dc4b1aa558afec",
+  "title": "Add return type annotation to residue() in series/residues.py",
+  "date": "2026-05-20",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change introduces a type annotation for `res` as `Expr` instead of `S.Zero`, which is a valid type since `S.Zero` is an instance of `Expr`. This is a purely type-related update and does not alter the behavior or introduce any logical or runtime bugs.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The code is already correctly handling the case where the input expression is a complex number by converting it to an `Expr` before proceeding with the residue calculation. This ensures that the function can handle both symbolic and numeric inputs seamlessly."
+  },
+  "functions": [
+   {
+    "name": "residue",
+    "file": "sympy/series/residues.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1896,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 688,
+       "reached": true,
+       "touched": true
+      },
+      "first": 40,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "a712f6db13a832ec7fc91dcc8ee770cd6ad4f998",
+  "title": "corrected type annotations",
+  "date": "2026-08-08",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug in the `zippel_interp` function where `ZZ.zero` is used instead of `ZZ(0)` in several places. While `ZZ.zero` is a valid object, using `ZZ(0)` is more explicit and consistent with SymPy's type system and type annotations. The use of `ZZ.zero` may lead to type inference or runtime issues in certain contexts, especially when the type system expects a constructor call. This could break type checking or cause unexpected behavior in downstream code.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `sparse_gcd` function where the variable `G` is not properly initialized before being used. The line `G = sparse_gcd(A_, B_, p, n-1)` should be replaced with `G = sparse_gcd(A_, B_, p, n-1)` to ensure that `G` is properly initialized."
+  },
+  "functions": [
+   {
+    "name": "skeleton_sorter",
+    "file": "sympy/polys/zippel.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1909,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1134,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.8
+     }
+    }
+   },
+   {
+    "name": "zippel_gcd",
+    "file": "sympy/polys/zippel.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1402,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1362,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.5
+     }
+    }
+   },
+   {
+    "name": "sparse_gcd",
+    "file": "sympy/polys/zippel.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1762,
+       "reached": false,
+       "touched": false
+      },
+      "first": 14,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1697,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "zippel_interp",
+    "file": "sympy/polys/zippel.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1840,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1707,
+       "reached": false,
+       "touched": false
+      },
+      "first": 5,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "7459ea2a93e947be790dd207cdbcd7911a724275",
+  "title": "refactor(lra_theory): Merge lower and upper",
+  "date": "2026-05-11",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug in the condition for updating the assignment of variables. The line `if xi in self.nonslack and xi.assign * s > ci * s:` incorrectly uses multiplication by `s` (which is 1 or -1) to compare assignments, but this can reverse the inequality direction depending on the sign of `s`. For example, when `s = -1`, `xi.assign * s > ci * s` becomes equivalent to `xi.assign < ci`, which is the wrong condition for updating when the lower bound is being adjusted. This leads to incorrect assignment updates in the lower bound case.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe changes introduce a bug because they incorrectly handle the adjustment of bounds based on the sign of the coefficient `ci`. The logic for adjusting the upper and lower bounds is inconsistent and does not correctly handle cases where `ci` has a different sign than the current bound. This can lead to incorrect results when asserting new constraints."
+  },
+  "functions": [
+   {
+    "name": "LRASolver.assert_lit",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1884,
+       "reached": false,
+       "touched": false
+      },
+      "first": 68,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1851,
+       "reached": false,
+       "touched": false
+      },
+      "first": 46,
+      "seconds": 40.3
+     }
+    }
+   },
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1074,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1353,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "LRASolver._assert_upper",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1188,
+       "reached": false,
+       "touched": false
+      },
+      "first": 36,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1769,
+       "reached": false,
+       "touched": false
+      },
+      "first": 17,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "LRASolver._assert_lower",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1242,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.7
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1592,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "8acc8d5d984e18ffb263f28cafb126b35e86b318",
+  "title": "fix type annotations in term_div",
+  "date": "2026-08-05",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG  \nThe change introduces a bug by defining `mon: monom | None` without assigning a value to it before using it. This creates a type annotation that is not properly initialized, and the variable `mon` is used in the next line (`mon = mon1`) without a prior assignment, which could lead to a name error or undefined behavior if the code is executed in a context where the variable is not properly scoped or initialized. Additionally, the type annotation is misplaced and does not reflect the actual flow of the function.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a potential bug because it modifies the behavior of the `smp_term_div` function without providing a clear explanation of what changes it makes. The variable `mon` is assigned a value that depends on the condition `if mon2 == zm`, but the code does not specify what `zm` is or how it is used. This could lead to unexpected results or errors if `zm` is not properly defined or if its value changes unexpectedly."
+  },
+  "functions": [
+   {
+    "name": "_smp_term_div",
+    "file": "sympy/polys/sparsetools.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1458,
+       "reached": false,
+       "touched": false
+      },
+      "first": 20,
+      "seconds": 40.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1600,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "7e680e2d5acb5f7574b6dc8c3b404e55be55bc59",
+  "title": "combinatorics: Add type hints to graycode.py (#29126)",
+  "date": "2026-02-25",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK  \nThe change introduces type hints throughout the code but does not alter any logic or behavior. The use of `TypeVar('T')` and type annotations is consistent with Python's type system and does not affect the functionality or correctness of the Gray code operations. No actual bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The changes are purely syntactic and do not affect the functionality of the code. The `TypeVar` and `Iterator` imports are added to improve type hinting and make the code more readable. The `__new__` method is updated to accept `Any` types for `*args` and `**kw_args`, which is a common practice in Python to allow for flexibility in argument passing. The `generate_gray` method is updated to return an `Iterator[str]` instead of a list of strings, which is consistent with the rest of the codebase. The `get_subset_from_bitstring` and `graycode_subsets` methods are also updated to accept `Any` types for their arguments, which is a common practice in Python to allow for flexibility in argument passing."
+  },
+  "functions": [
+   {
+    "name": "GrayCode.unrank",
+    "file": "sympy/combinatorics/graycode.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1598,
+       "reached": true,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1599,
+       "reached": true,
+       "touched": false
+      },
+      "first": 28,
+      "seconds": 40.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "39a84b7662947fb74456687361d8dc0ab253cf75",
+  "title": "Annotate the piecewise_fold implementation and ExprCondPair",
+  "date": "2026-11-06",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change does not introduce a bug. It improves type hints and documentation by adding proper type annotations for `args`, `expr`, `cond`, and the `__new__` method, while also clarifying the `evaluate` parameter default. The logic and behavior of the code remain unchanged, and the added type hints are consistent with the existing functionality.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "OK\n\nThe change does not introduce a bug. The changes are consistent with the existing code and do not affect the functionality of the `Piecewise` class."
+  },
+  "functions": [
+   {
+    "name": "Piecewise.__new__",
+    "file": "sympy/functions/elementary/piecewise.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   },
+   {
+    "name": "piecewise_fold",
+    "file": "sympy/functions/elementary/piecewise.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 874,
+       "reached": false,
+       "touched": false
+      },
+      "first": 11,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "59b380977cbf7c8bbe62aa81c1db18319b2d29f6",
+  "title": "refactor(lra_theory): Remove unused methods",
+  "date": "2026-05-18",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change replaces method calls like `xi.get_upper_bound_source_literal()` with direct attribute access (`xi.upper_literal`), which is consistent with the existing code and removes redundant method definitions. Since the attributes `upper_literal` and `lower_literal` are already used in the logic and the assertions ensure they are not None, this refactor is safe and does not introduce a bug.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it removes the `get_upper_bound_source_literal` and `get_lower_bound_source_literal` methods from the `Boundary` class. These methods were used to retrieve the literals responsible for setting the current upper and lower bounds, respectively. Removing these methods will break any code that relies on them to access the source literals of the boundaries."
+  },
+  "functions": [
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1333,
+       "reached": false,
+       "touched": false
+      },
+      "first": 37,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1593,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.1
+     }
+    }
+   },
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2011,
+       "reached": false,
+       "touched": false,
+       "dry": 1
+      },
+      "first": 129,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1647,
+       "reached": false,
+       "touched": false
+      },
+      "first": 16,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "Boundary.get_negated",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1640,
+       "reached": false,
+       "touched": false
+      },
+      "first": 10,
+      "seconds": 40.3
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "",
+        "code": "from sympy import symbols, Eq, And, Or, Not, simplify\nfrom sympy.logic.algorithms.lra_theory import Boundary\nx, y, z = symbols('x y z')\nb1 = Boundary(x, 0, False, False)\nb2 = Boundary(y, 2, False, True)\nneg_b1 = b1.get_negated()\nneg_b2 = b2.get_negated()\nresult = -neg_b1",
+        "pkg": ""
+       },
+       "old": "TypeError: bad operand type for unary -: 'Boundary'",
+       "new": "AttributeError: 'Boundary' object has no attribute 'get_negated'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 422,
+       "reached": true,
+       "touched": true
+      },
+      "first": 16,
+      "seconds": 16.3
+     }
+    }
+   },
+   {
+    "name": "LRARational.is_strict",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy.logic.algorithms.lra_theory import LRARational\nresult = LRARational(10, 0).is_strict",
+        "pkg": ""
+       },
+       "old": "bool: False",
+       "new": "AttributeError: 'LRARational' object has no attribute 'is_strict'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 372,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 6.9
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1848,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.2
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_upper_bound_source_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "",
+        "code": "from sympy.logic.algorithms.lra_theory import LRAVariable\nvar = LRAVariable(True)\nvar.upper_literal = 'upper_x_3'\nresult = var.get_upper_bound_source_literal()",
+        "pkg": ""
+       },
+       "old": "str: 'upper_x_3'",
+       "new": "AttributeError: 'LRAVariable' object has no attribute 'get_upper_bound_source_literal'",
+       "odd": true
+      },
+      "stats": {
+       "runs": 401,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 7.5
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_lower_bound_source_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1962,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1949,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "380a2f7009d145c644ac80253001a04be92f1ec4",
+  "title": "corrected typing errors",
+  "date": "2026-08-10",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "OK. The change renames `b` to `v` in a local variable but does not affect the logic or correctness of the code. The variable `v` is simply assigned the same value as `b`, which is `dom((-1) ** (d + 1))`, and the subsequent use of `_smp_imul_ground(h, v, n, dom)` is equivalent to the original `_smp_imul_ground(h, b, n, dom)`. No actual bug is introduced.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it uses `dom((-1) ** (d + 1))` instead of `dom((-1) ** (d + 1))` in the line `_smp_imul_ground(h, v, n, dom)`. This will result in incorrect multiplication of the pseudo-remainder `h` by the appropriate constant factor, potentially leading to incorrect results in subsequent computations."
+  },
+  "functions": [
+   {
+    "name": "smp_subresultants",
+    "file": "sympy/polys/sparseprs.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1794,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 0.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "20856c00e14d68c9a1d86aed7f960efcf127df9d",
+  "title": "Refactor `_compute_kernel` to use existing methods",
+  "date": "2026-02-02",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change removes a critical optimization and replaces a well-defined kernel computation with a potentially incorrect fallback. When `image_order == 1`, the function returns the original group `group`, which is not the kernel of the homomorphism \u2014 the kernel should be the set of elements mapping to the identity, not the entire group. This is a logical error in the kernel computation.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug because it replaces the existing `_compute_kernel` method with a new implementation that uses `subgroup_search` instead of generating permutations manually. This change may not correctly compute the kernel of the homomorphism, especially for larger groups, as it relies on the Schreier-Sims algorithm, which can be inefficient for large groups. The original implementation was more straightforward and likely more reliable for smaller groups."
+  },
+  "functions": [
+   {
+    "name": "GroupHomomorphism._compute_kernel",
+    "file": "sympy/combinatorics/homomorphisms.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1601,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.6
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1809,
+       "reached": false,
+       "touched": false
+      },
+      "first": 13,
+      "seconds": 40.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "e4db3d6f8af8a527b2f10174a51bd48f9886f1f0",
+  "title": "Further type annotations: - type annotated pseudo div, rem, quo, exqou and respective   helpers",
+  "date": "2025-08-28",
+  "ruff": [],
+  "review": {
+   "Qwen/Qwen3-4B-Instruct-2507": "BUG\n\nThe change introduces a bug by using `cast('int', ...)` in several places where the type of the result from `degree(x)` is not guaranteed to be an integer. In Python, `degree()` returns an `int`, so casting is unnecessary and potentially unsafe\u2014especially if the underlying implementation or type system changes. This could lead to type errors or unexpected behavior in type-checking or runtime execution.",
+   "Qwen/Qwen2.5-Coder-3B-Instruct": "BUG\n\nThe change introduces a bug in the `_deflate` method where the type hint for `J` is incorrect. It should be `tuple[int, ...]` instead of `tuple`. This could lead to type errors when using the method."
+  },
+  "functions": [
+   {
+    "name": "PolyElement.__add__",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1596,
+       "reached": false,
+       "touched": false
+      },
+      "first": 12,
+      "seconds": 40.0
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2200,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.1
+     }
+    }
+   },
+   {
+    "name": "PolyElement.deflate",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 1734,
+       "reached": false,
+       "touched": false
+      },
+      "first": 6,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1722,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "PolyElement._prem",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2178,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.2
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 2016,
+       "reached": false,
+       "touched": false
+      },
+      "first": 24,
+      "seconds": 40.1
+     }
+    }
+   },
+   {
+    "name": "PolyElement._pdiv",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2178,
+       "reached": true,
+       "touched": true
+      },
+      "first": 18,
+      "seconds": 40.4
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1984,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.4
+     }
+    }
+   },
+   {
+    "name": "PolyElement._subresultants",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "Qwen/Qwen3-4B-Instruct-2507": {
+      "hit": null,
+      "stats": {
+       "runs": 2895,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.1
+     },
+     "Qwen/Qwen2.5-Coder-3B-Instruct": {
+      "hit": null,
+      "stats": {
+       "runs": 1601,
+       "reached": false,
+       "touched": false
+      },
+      "first": 18,
+      "seconds": 40.5
+     }
+    }
+   }
+  ]
+ }
+]

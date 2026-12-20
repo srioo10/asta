@@ -68,5 +68,16 @@
    "near_but_right": "4407e4fd airyaiprime: exactly the wrong order it describes",
    "near_and_unclear": "d01b971a nested magnitudes"
   }
+ },
+ "models_test_ideas": {
+  "Qwen3-4B-Instruct-2507": "15/60",
+  "Qwen2.5-Coder-3B-Instruct": "12/60",
+  "search_or_models": "30/60",
+  "refactors_flagged": "0/30",
+  "only_models": {
+   "584f16fa": "clear",
+   "3de2294d": "clear",
+   "145d9b2b": "a difference, not confirmed as the same bug"
+  }
  }
 }

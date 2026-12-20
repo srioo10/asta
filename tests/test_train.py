@@ -33,4 +33,6 @@ def test_the_teacher_is_never_asked_about_real_cases_and_can_resume(tmp_path, mo
     monkeypatch.setattr(t.subprocess, "run", lambda cmd, **k: asked.append(cmd[-1]) or Said)
     (tmp_path / "t.json").write_text(t.json.dumps([{"id": s, "set": s, "prompt": s} for s in ("train", "held", "real fix", "real refactor")]))
     assert t.teach(tmp_path / "t.json", tmp_path / "o.json") and t.teach(tmp_path / "t.json", tmp_path / "o.json")
+    (tmp_path / "s.json").write_text(t.json.dumps([{"id": "train", "tries": [{"scripts": ["win"]}] * 2}, {"id": "held", "tries": [{"scripts": ["miss"]}]}]))
+    (n := len(asked), t.teach(tmp_path / "t.json", tmp_path / "o2.json", tmp_path / "s.json")); assert asked[n:] == [asked[n]] and asked.pop().startswith("held")
     assert sorted(a.split()[0] for a in asked) == ["held", "train"] and t.json.loads((tmp_path / "o.json").read_text())["replies"]["train"] == ["```python\n1\n```"]

@@ -5,7 +5,7 @@ tasks   puts one small bug at a time into other people's libraries and writes th
 compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
-teach   a much bigger open model answers the training prompts, here and not on Kaggle: `python train.py teach TASKS.json REPLIES.json`. `score teacher` marks
+teach   a much bigger open model answers the training prompts, here and not on Kaggle: `python train.py teach TASKS.json REPLIES.json SCORES.json`. `score teacher` marks
         its scripts exactly like the student's, and only the ones that win are ever learned from. It sees public library code and nothing else.
 Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
 
@@ -177,11 +177,12 @@ def words(events):
     return "".join(p["part"]["text"] for p in parts if p.get("type") == "text")
 
 
-def teach(tasks, out):
-    """One answer per training prompt. Saved as it goes, so it can be stopped and started again."""
+def teach(tasks, out, scores=None):
+    """One answer per training prompt, only where the student shows the bug in at most one try of its SCORES. Saved as it goes, so it can be stopped and started again."""
     import tempfile, threading
     out = Path(out); done = json.loads(out.read_text())["replies"] if out.exists() else {}; lock, bad = threading.Lock(), [0]
     todo = [t for t in json.loads(Path(tasks).read_text()) if not t["set"].startswith("real") and t["id"] not in done]; random.Random(0).shuffle(todo); t0 = time.time()
+    if scores: won = {r["id"]: sum("win" in x["scripts"] for x in r["tries"]) for r in json.loads(Path(scores).read_text())}; todo = [t for t in todo if won.get(t["id"], 0) < 2]
     with tempfile.TemporaryDirectory(prefix="asta-teacher-") as empty:                  # nothing in there for it to read
         def one(t):
             for wait in (0, 20, 90):
@@ -195,7 +196,7 @@ def teach(tasks, out):
                     done[t["id"]] = [said]; tmp = out.with_suffix(".tmp"); tmp.write_text(json.dumps({"model": TEACHER, "replies": done})); tmp.replace(out)
                     if len(done) % 50 == 0: print(len(done), "answered", round(time.time() - t0), "s", flush=True)
                 return
-        with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
+        with ThreadPoolExecutor(8) as ex: list(ex.map(one, todo))                         # almost all of it is waiting
     print(len(done), "answered,", len(todo) - sum(t["id"] in done for t in todo), "not"); return bad[0] < 12
 
 
@@ -211,4 +212,4 @@ def build(mode, rnd, out):
     (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
-if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:4]) if sys.argv[1] == "teach" else build(*sys.argv[2:5]))
+if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:5]))
