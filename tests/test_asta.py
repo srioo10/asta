@@ -244,3 +244,14 @@ def test_tests_with_loops_still_lead_to_the_change(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new)
     try: assert not b.check(pair, ch, new, 20)["odd"]
     finally: pair.close()
+
+
+def test_names_a_model_forgot_are_filled_in(tmp_path):
+    import train
+    for side, n in (("old", 1), ("new", 2)):
+        d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def add(x): return x + {n}\n")
+        t = tmp_path / side / "tests"; t.mkdir(); (t / "test_deep.py").write_text("from pkg.deep import add\nseven = 7\ndef test_it(): assert add(seven)\n")
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new)
+    try: assert train.judge(pair, ch, "```python\nadd(seven)\n```\n```python\nadd(nowhere)\n```")[0] == ["win", "miss"]
+    finally: pair.close()
+    assert b.filled([{"setup": "", "code": "from other import add\nresult = add(1)", "pkg": ""}], new, ch)[0]["setup"] == ""

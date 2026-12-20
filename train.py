@@ -139,13 +139,21 @@ def judge(pair, ch, reply):
     import asta as b
     cases = [(i, c) for i, s in enumerate(blocks(reply)) for c in b.cases_from(f"```python\n{s}```")[-3:] if b.unfair(c) != "changes the library itself"]; out = ["miss"] * len(blocks(reply)); shown = {}
     if not cases: return out, shown
+    cases = list(zip([i for i, _ in cases], b.filled([c for _, c in cases], Path(pair.trees[1]), ch)))
     x, y = pair.run(ch, [c for _, c in cases]); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}
     if isinstance(x, dict) or isinstance(y, dict): return out, shown
     for (i, c), p, q in zip(cases, x, y):
         if out[i] == "win": continue
         if edited & ({(0, l) for l in p["lines"]} | {(1, l) for l in q["lines"]}): out[i] = "touched"
-        if (kind := b.differs(p, q)) and not b.minor(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [c["code"][-300:], b.outcome(p)[:200], b.outcome(q)[:200]]
+        if (kind := b.differs(p, q)) and not b.minor(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [(c["setup"] + "\n" + c["code"])[-400:], b.outcome(p)[:200], b.outcome(q)[:200]]
     return out, shown
+
+
+def carry_on(pair, ch, replies, budget=30):
+    """The search, started from the model's scripts. They often get the right call with the wrong number in it."""
+    import asta as b
+    cases = b.filled([c for r in replies for c in b.cases_from(r) if not b.unfair(c)], Path(pair.trees[1]), ch); hit = b.hunt(pair, ch, cases, budget) if cases else None
+    return hit and {"proven": not b.minor(*[{"ok": hit[k]} for k in ("old", "new")], hit["case"]) if hit["case"] and not hit["odd"] else not hit["odd"], **hit}
 
 
 def score():
@@ -165,7 +173,11 @@ def score():
                 try: got, shown = judge(pair, ch, reply)
                 except Exception as e: got, shown = ["problem"], {"e": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
                 r.append({"scripts": got, "shown": shown})
-            if r: res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "model": model, "tries": r})
+            more = None
+            if r and t["id"] in known:
+                try: more = carry_on(pair, ch, replies[t["id"]])
+                except Exception as e: more = {"proven": False, "problem": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
+            if r: res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "model": model, "tries": r, "search": more})
         pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)])
         if len(res) % 50 < len(said): print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, todo))
@@ -175,7 +187,7 @@ def score():
 def summary(res):
     for s, model in sorted({(r["set"], r["model"]) for r in res}):
         m = [r for r in res if (r["set"], r["model"]) == (s, model)]; won = [[("win" in t["scripts"]) for t in r["tries"]] for r in m]; n = sum(map(len, won)) or 1
-        print(f"{model} {s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}")
+        print(f"{model} {s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}" + (f", with the search on top {sum(bool(r.get('search') and r['search']['proven']) for r in m)} of {len(m)}" if s.startswith("real") else ""))
 
 
 def pairs(todo, said, scores, rng, each=2):

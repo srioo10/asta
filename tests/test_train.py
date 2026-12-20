@@ -61,3 +61,11 @@ def test_an_agents_verdict_is_read_from_its_last_message():
 def test_gpu_jobs_do_nothing_when_a_helper_process_loads_them(tmp_path, mode):
     import runpy
     t.build(mode, "1", tmp_path); runpy.run_path(str(tmp_path / "run.py"), run_name="__mp_main__")
+
+
+def test_the_search_carries_on_from_a_models_script(tmp_path):
+    for side, n in (("old", 3), ("new", 4)):
+        d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def cut(x): return x if x < {n} else 0\n")
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new); said = "```python\ncut(9)\n```"
+    try: assert t.judge(pair, ch, said)[0] == ["touched"] and t.carry_on(pair, ch, [said], 15)["proven"] and t.carry_on(pair, ch, ["nothing"]) is None
+    finally: pair.close()

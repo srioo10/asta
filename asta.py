@@ -600,7 +600,7 @@ def dig(pair, ch, root, ask, rounds=3, stats=None):
     stats = stats if stats is not None else {}; stats.update(rounds=0, runs=0); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; told, weak = [], None
     base = ideas_prompt(ch, root) + f"\n\nThe whole function after the change:\n```python\n{(ch['new'] or ch['old'])[:9000]}\n```" + ("\n\nIt is used here:\n" + "\n\n".join(f"```python\n# {c[:1200]}\n```" for c in use) if (use := callers(ch, root)) else "") + RULES
     for _ in range(rounds):
-        cases = cases_from(ask(base + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(told[-14:]) + "\n\nWork out why not, then write 6 different ones." if told else "")))[:30]; stats["rounds"] += 1; told += [f"```python\n{c['code'][-700:]}\n```\nThis changes the library itself, so it doesn't count." for c in cases if unfair(c) == "changes the library itself"]; cases = [c for c in cases if unfair(c) != "changes the library itself"]
+        cases = cases_from(ask(base + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(told[-14:]) + "\n\nWork out why not, then write 6 different ones." if told else "")))[:30]; cases = filled(cases, root, ch); stats["rounds"] += 1; told += [f"```python\n{c['code'][-700:]}\n```\nThis changes the library itself, so it doesn't count." for c in cases if unfair(c) == "changes the library itself"]; cases = [c for c in cases if unfair(c) != "changes the library itself"]
         if not cases: continue
         a, b = pair.run(ch, cases, 6); stats["runs"] += len(cases)
         if isinstance(a, dict) or isinstance(b, dict): stats["broken"] = (a if isinstance(a, dict) else b)["broken"]; return None
@@ -671,11 +671,17 @@ def _tree(text):
 
 def needs(code, known, depth=0):
     """Imports and values for every name the code uses but never sets."""
-    where, sets = known; t = ast.parse(code); made = {n.id for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in ast.walk(t) if isinstance(n, ast.arg)}; out = []
+    where, sets = known; t = ast.parse(code); made = {n.id for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in ast.walk(t) if isinstance(n, ast.arg)} | {n.name for n in ast.walk(t) if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.ExceptHandler)) and n.name}; out = []
+    made |= {(a.asname or a.name).split(".")[0] for n in ast.walk(t) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
     for x in dict.fromkeys(n.id for n in ast.walk(t) if isinstance(n, ast.Name) and n.id not in made and not hasattr(builtins, n.id)):
         if x in where: out.append(where[x])
         elif x in sets and depth < 4: out += [*filter(None, needs(sets[x], known, depth + 1).splitlines()), sets[x]]
     return "\n".join(dict.fromkeys(out))
+
+
+def filled(cases, root, ch):
+    """Models often forget an import, or never say what x is. The project's own tests do, so those names are filled in."""
+    ch["known"] = ch.get("known") or lookup(root, ch); return [{**c, "setup": "\n".join(filter(None, [c["setup"], needs(c["code"], ch["known"])]))} for c in cases]
 
 
 def claim_cases(root, ch, text):
