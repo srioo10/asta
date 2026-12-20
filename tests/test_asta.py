@@ -265,3 +265,20 @@ def test_a_case_cant_freeze_the_runner(tmp_path, body):
     try: pair.run(ch, [{"setup": "from pkg.a import f", "code": "result = f(1)", "pkg": ""}]); got = pair.run(ch, [{"setup": "from pkg.a import f", "code": "result = f(0)", "pkg": ""}])
     finally: pair.close()
     assert [s[0]["ok"] for s in got] == ["int: 1", "int: 2"] and time.time() - t0 < 20
+
+
+def test_fingerprints_are_minor_and_real_hangs_are_not():
+    assert b.stamps("<mul-35c617a9d54c, shape=(2, 1)>", "<mul-dcec0d11e961, shape=(2, 1)>") and b.stamps("FromGraph(08d2e73)", "FromGraph(ef166e4)") and b.odd({"ok": "A: x-1234567"}, {"ok": "A: x-12a4567"})
+    assert not b.stamps("int: 1234567", "int: 7654321") and not b.stamps("str: 'a1'", "str: 'b2'") and not b.stamps("f(08d2e73, 1)", "f(ef166e4, 2)")
+    assert not b.odd({"ok": "int: 1", "t": .01}, {"timeout": True}) and b.odd({"ok": "int: 1", "t": 1.5}, {"timeout": True})
+
+
+def test_tests_with_rows_classes_and_fixtures_are_used(tmp_path):
+    for side, cut in (("old", 50), ("new", 5)):
+        d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def cap(x): return min(x, {cut})\n"); t = tmp_path / side / "tests"; t.mkdir()
+        (t / "test_deep.py").write_text("import pytest\nfrom pkg.deep import cap\n@pytest.fixture\ndef two(): return 2\n@pytest.mark.parametrize('a, b', [(1, 1), pytest.param(2, 2, id='x')])\ndef test_rows(a, b): assert cap(a) == b\nclass TestCap:\n    def setup_method(self): self.n = 3\n    @pytest.mark.parametrize('m', [1])\n    def test_in_class(self, two, m): assert cap(self.n * two * m) == 6\ndef test_needs_more(tmp_path): cap(1)\n")
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new); tests = b.whole_tests(new, ch)
+    try:
+        assert sorted(c["test"].split("::")[1] for c in tests) == ["test_in_class", "test_rows", "test_rows"]; got = pair.run(ch, tests)
+        assert all("ok" in r for r in got[0]) and sum("error" in r for r in got[1]) == 1 and not b.check(pair, ch, new, 20)["odd"]
+    finally: pair.close()

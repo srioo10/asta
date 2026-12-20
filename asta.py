@@ -143,8 +143,31 @@ def test_files(root, file, name, via=()):
     return [(f, t) for _, f, t in sorted(found)[:6]]
 
 
+def fixture(n):
+    """A pytest fixture simple enough to call directly."""
+    return isinstance(n, ast.FunctionDef) and any(re.search(r"\bfixture\b", ast.unparse(d)) and "params" not in ast.unparse(d) for d in n.decorator_list) and not n.args.args and not any(isinstance(x, (ast.Yield, ast.YieldFrom)) for x in ast.walk(n))
+
+
+def given(fn, tree, owner="", most=3):
+    """What pytest would hand a test: its object, its parametrize rows and simple fixtures, as lines to put in front. One list per row, none if something is missing."""
+    need = [a.arg for a in fn.args.args]; rows, start = [{}], []
+    if owner and need: start = [f"{need.pop(0)} = {owner}()"]; cls = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == owner), None); start += [f"{fn.args.args[0].arg}.{m.name}()" for m in cls.body if isinstance(m, ast.FunctionDef) and m.name in ("setup_method", "setUp") and len(m.args.args) == 1] if cls else []
+    for d in fn.decorator_list:
+        if not (isinstance(d, ast.Call) and called(d) == "parametrize" and len(d.args) > 1): continue
+        names = [x.strip() for x in d.args[0].value.split(",") if x.strip()] if isinstance(d.args[0], ast.Constant) and isinstance(d.args[0].value, str) else [x.value for x in getattr(d.args[0], "elts", []) if isinstance(x, ast.Constant)]; got = []
+        for e in getattr(d.args[1], "elts", [])[:most]:
+            if isinstance(e, ast.Call) and called(e) == "param": e = ast.Tuple(e.args, ast.Load()) if len(names) > 1 else e.args[0] if e.args else e
+            vals = [e] if len(names) == 1 else getattr(e, "elts", [])
+            if len(vals) == len(names): got.append(dict(zip(names, map(ast.unparse, vals))))
+        if not got: return []
+        rows = [{**rows[i % len(rows)], **got[i % len(got)]} for i in range(max(len(rows), len(got)))]
+    simple = {n.name for n in tree.body if fixture(n)}
+    return [start + [f"{a} = {r[a] if a in r else f'_make_{a}()'}" for a in need] for r in rows] if all(a in r or a in simple for r in rows for a in need) else []
+
+
 def head_of(tree):
-    return "\n".join(ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.ClassDef)) or isinstance(n, ast.FunctionDef) and not n.name.startswith("test"))
+    tree = ast.Module([ast.FunctionDef(f"_make_{n.name}", n.args, n.body, [], lineno=1, col_offset=0, type_params=[]) if fixture(n) else n for n in tree.body], [])
+    return "\n".join(ast.unparse(ast.fix_missing_locations(n)) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.ClassDef)) or isinstance(n, ast.FunctionDef) and not n.name.startswith("test"))
 
 
 def whole_tests(root, ch):
@@ -154,11 +177,11 @@ def whole_tests(root, ch):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
-        for n in tree.body:
-            if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or n.args.args or re.search(r"skip|xfail|parametrize|fixture|patch|given", " ".join(map(ast.unparse, n.decorator_list)), re.I): continue
-            n.decorator_list = []
+        for own, n in [("", n) for n in tree.body] + [(c.name, n) for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body]:
+            if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or re.search(r"skip|xfail|fixture|patch|\bgiven|staticmethod|classmethod", " ".join(map(ast.unparse, n.decorator_list)), re.I): continue
+            ready = given(n, tree, own); n = copy.deepcopy(n); n.decorator_list = []; n.args = ast.arguments([], [], None, [], [], None, []); body = n.body
             words = Counter(re.findall(r"[A-Za-z_]\w{3,}", ast.unparse(n))); near = sum(min(k, 5) * (4 if w in direct else 2 if w in owner else 4 - via[w] if w in via else len(w) > 4 and w in last) for w, k in words.items())
-            out.append((-near, len(out), {"setup": head, "code": f"{ast.unparse(n)}\n{n.name}()\nresult = None", "pkg": pkg, "test": f"{f}::{n.name}"}))
+            for lines in ready: n.body = ast.parse("\n".join(lines)).body + body; out.append((-near, len(out), {"setup": head, "code": f"{ast.unparse(n)}\n{n.name}()\nresult = None", "pkg": pkg, "test": f"{f}::{n.name}"}))
     return [c for _, _, c in sorted(out, key=lambda x: x[:2])]
 
 
@@ -188,9 +211,9 @@ def seeds(root, ch, most=300, reached=()):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
-        for _, fn in functions(tree):
+        for where, fn in functions(tree):
             if not fn.name.startswith("test"): continue
-            before, values, acts = [], {}, {}; far = 0 if not reached or f"{f}::{fn.name}" in reached else 3
+            before, values, acts = [*(given(fn, tree, where.split(".")[0] if "." in where else "", 1) or [[]])[0]], {}, {}; far = 0 if not reached or f"{f}::{fn.name}" in reached else 3
             for st in fn.body:
                 methods = {id(n.func) for n in ast.walk(st) if isinstance(n, ast.Call)}
                 calls = [n for n in ast.walk(st) if isinstance(n, ast.Call) and called(n) not in ("raises", "print", "len", "isinstance")
@@ -476,8 +499,15 @@ def check(pair, ch, root, budget=60, first=(), stats=None):
 NUMBER = re.compile(r"-?\d+\.\d*(?:e[+-]?\d+)?|-?\d+e[+-]?\d+")
 
 
+def stamps(a, b):
+    """Do they differ only in fingerprints like 3f2a91c? Some libraries hash their own code into names, so any edit changes those."""
+    p, q = (re.split(r"([^0-9A-Za-z]+)", s) for s in (a, b)); off = [(i, j) for i, j in zip(p, q) if i != j]
+    return len(p) == len(q) and all(len(i) == len(j) >= 7 and re.fullmatch("[0-9a-f]+", i + j) and re.search("[a-f]", i + j) and re.search("[0-9]", i + j) for i, j in off)
+
+
 def tiny(a, b):
-    """Only rounding noise, or only the type's name."""
+    """Only rounding noise, only the type's name, or only fingerprints."""
+    if stamps(a, b): return True
     if a.split(": ", 1)[-1] == b.split(": ", 1)[-1]: return True
     p, q = NUMBER.findall(a), NUMBER.findall(b)
     return len(p) == len(q) and NUMBER.sub("#", a) == NUMBER.sub("#", b) and all(abs(float(i) - float(j)) <= 1e-9 * max(1, abs(float(i))) for i, j in zip(p, q))
@@ -490,7 +520,7 @@ def private(c):
 
 def odd(x, y, c=None):
     """Real, but minor: rounding, type names, crashes on senseless input, an object's insides, or only seen through a private name."""
-    return c is not None and (private(c) or "fields" in x and "fields" in y) or "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError") for r in (x, y)) or "timeout" in y
+    return c is not None and (private(c) or "fields" in x and "fields" in y) or "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError") for r in (x, y)) or "timeout" in y and x.get("t", LIMIT) > .5      # quick before and no answer now is a real hang
 
 
 def outcome(r): return r["ok"] if "ok" in r else f"{r['error']}: {r['message']}" if "error" in r else f"no answer in {LIMIT} seconds"
