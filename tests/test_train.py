@@ -44,3 +44,8 @@ def test_it_only_learns_from_scripts_that_won():
     marks = [("student", "a", [["miss", "touched"], ["win"]]), ("student", "b", [["touched"]]), ("student", "c", [["win"]]), ("teacher", "a", [["win", "miss"]])]
     rows = t.pairs(todo, said, [{"model": m, "id": i, "tries": [{"scripts": s} for s in x]} for m, i, x in marks], t.random.Random(0))
     assert [r["prompt"][0]["content"] for r in rows] == ["a" + b.RULES] and sorted(x.strip() for x in t.blocks(rows[0]["completion"][0]["content"])) == ["good1", "good2", "near1"]
+
+
+def test_the_reward_prefers_answers_that_show_the_bug():
+    assert t.worth(["win"]) > t.worth(["touched"] * 6) > t.worth(["miss"] * 6) == 0 and t.worth(["win"] * 6) == 2 > t.worth(["win"] * 3) and t.worth(["win"] * 9) == 2
+    e = t.edge([0, 0, 2, 0]); assert e[2] > 0 > e[0] and abs(sum(e)) < 1e-9 and t.edge([1, 1, 1]) == [0, 0, 0]

@@ -1,11 +1,12 @@
 """Teaches the model to write scripts that show bugs. The reward is whether running the script really shows one. Runs on Kaggle.
 
-`python train.py build tasks|compare|sample|score|learn ROUND OUTDIR` writes a kernel folder.
+`python train.py build tasks|compare|sample|score|learn|rl ROUND OUTDIR` writes a kernel folder.
 tasks   puts one small bug at a time into other people's libraries and writes the prompt for it (CPU). SymPy is never trained on.
 compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
 learn   the student trains on the scripts that won, its own and the teacher's (GPU).
+rl      GRPO on top of that: 8 answers per bug, each one run for its reward, and the ones that beat their own group get pushed up (2 GPUs).
 teach   a much bigger open model answers the training prompts, here and not on Kaggle: `python train.py teach TASKS.json REPLIES.json SCORES.json`. `score teacher` marks
         its scripts exactly like the student's, and only the ones that win are ever learned from. It sees public library code and nothing else.
 Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
@@ -210,6 +211,61 @@ def learn():
     tr.model.save_pretrained("/kaggle/working/adapter"); print([round(h["loss"], 3) for h in tr.state.log_history if "loss" in h], flush=True)
 
 
+def worth(scripts):
+    """The reward for one answer. Showing the bug at all matters most, then how many of 6 scripts show it. Reaching the changed lines is worth a little."""
+    return ("win" in scripts) + sum({"win": 1, "touched": .2}.get(s, 0) for s in scripts[:6]) / 6
+
+
+def edge(rewards):
+    """How much better each answer is than its own group. Nothing to learn when they're all the same."""
+    mean = sum(rewards) / len(rewards); sd = (sum((r - mean) ** 2 for r in rewards) / len(rewards)) ** .5
+    return [(r - mean) / sd if sd > 1e-6 else 0.0 for r in rewards]
+
+
+def writer():
+    """The second GPU: reads a line with an adapter and prompts, answers with the token ids."""
+    from vllm import LLM, SamplingParams
+    from vllm.inputs import TokensPrompt
+    from vllm.lora.request import LoRARequest
+    real_out = os.fdopen(os.dup(1), "w"); os.dup2(2, 1); llm = LLM(MODEL, dtype="half", max_model_len=6144, gpu_memory_utilization=.9, enable_lora=True, max_lora_rank=16, max_loras=1)
+    for n, line in enumerate(sys.stdin, 1):
+        job = json.loads(line); got = llm.generate([TokensPrompt(prompt_token_ids=p) for p in job["prompts"]], SamplingParams(n=job["n"], temperature=.9, top_p=1, max_tokens=700, seed=n), lora_request=LoRARequest(f"v{n}", n, job["adapter"]), use_tqdm=False)
+        real_out.write(json.dumps([[list(o.token_ids) for o in r.outputs] for r in got]) + "\n"); real_out.flush()
+
+
+def rl(hours=3.2, group=8, batch=6):
+    import torch, asta as b
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    t0 = time.time(); work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); rng = random.Random(0); start = str(next(Path("/kaggle/input").rglob("adapter_config.json")).parent)
+    won = {}
+    for s in (s for r in given("scores.json") for s in r if s["model"] == MODEL): won[s["id"]] = sum("win" in x["scripts"] for x in s["tries"]) / len(s["tries"])
+    todo = [t for t in given("tasks.json")[0] if t["set"] == "train" and 0 < won.get(t["id"], 0) < .9]; print(len(todo), "bugs it sometimes gets", flush=True)      # no signal in ones it always or never gets
+    tok = AutoTokenizer.from_pretrained(MODEL); m = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0}), start, is_trainable=True); m.gradient_checkpointing_enable(); m.enable_input_require_grads(); m.config.use_cache = False
+    mine = [p for p in m.parameters() if p.requires_grad]; opt = torch.optim.AdamW(mine, lr=2e-5, weight_decay=0); scale = torch.amp.GradScaler("cuda"); log = []
+    other = subprocess.Popen([sys.executable, __file__, "writer"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": "1"})
+    def mark(j):
+        t, answers = j; old = work / t["repo"].split("/")[1]; new = twin(old, t, Path("/tmp/twins", t["id"])); ch = b.changes(old, new, [t["file"]])[0][0]; pair = b.Pair(old, new, sandbox=False, jobs=1); out = []
+        for a in answers:
+            try: out.append(worth(judge(pair, ch, a)[0]))
+            except Exception: out.append(0.0); pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
+        pair.close(); subprocess.run(["rm", "-rf", str(new)]); return out
+    for step in range(1, 10000):
+        if time.time() - t0 > hours * 3600: break
+        picked = rng.sample(todo, batch); here = f"/tmp/adapter{step}"; m.save_pretrained(here); prompts = [list(tok.apply_chat_template([{"role": "user", "content": asked(t)}], add_generation_prompt=True, return_dict=False)) for t in picked]
+        other.stdin.write(json.dumps({"adapter": here, "prompts": prompts, "n": group}) + "\n"); other.stdin.flush(); ids = json.loads(other.stdout.readline()); t1 = time.time(); subprocess.run(["rm", "-rf", f"/tmp/adapter{step - 2}"])
+        with ThreadPoolExecutor(4) as ex: rewards = list(ex.map(mark, [(t, [tok.decode(a, skip_special_tokens=True) for a in g]) for t, g in zip(picked, ids)]))
+        t2 = time.time(); seqs = [(p, a, e) for p, g, r in zip(prompts, ids, rewards) for a, e in zip(g, edge(r)) if abs(e) > 1e-6 and a]
+        for p, a, e in seqs:
+            x = torch.tensor([p + a], device="cuda")
+            with torch.autocast("cuda", dtype=torch.float16): logits = m(x, logits_to_keep=len(a) + 1).logits[0, :-1]
+            said = torch.log_softmax(logits.float(), -1).gather(1, x[0, -len(a):, None]).mean(); scale.scale(-e * said / len(seqs)).backward()
+        if seqs: scale.unscale_(opt); torch.nn.utils.clip_grad_norm_(mine, 1.0); scale.step(opt); scale.update(); opt.zero_grad()
+        flat = [r for g in rewards for r in g]; log.append({"step": step, "reward": sum(flat) / len(flat), "shows": sum(r >= 1 for r in flat) / len(flat), "used": len(seqs), "seconds": [round(t2 - t1), round(time.time() - t2)], "at": round(time.time() - t0)}); print(json.dumps(log[-1]), flush=True)
+        if step % 10 == 0: m.save_pretrained("/kaggle/working/adapter"); Path("/kaggle/working/rl.json").write_text(json.dumps(log))
+    m.save_pretrained("/kaggle/working/adapter"); Path("/kaggle/working/rl.json").write_text(json.dumps(log)); other.kill()
+
+
 def words(events):
     """The answer out of opencode's event lines."""
     parts = [json.loads(l) for l in events.splitlines() if l.startswith("{")]
@@ -239,17 +295,21 @@ def teach(tasks, out, scores=None):
     print(len(done), "answered,", len(todo) - sum(t["id"] in done for t in todo), "not"); return bad[0] < 12
 
 
+NEEDS = "mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy"
+
+
 def build(mode, rnd, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0]
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n"
     if mode in ("sample", "compare"): code += "\n\nif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
+    elif mode == "rl": code += "\n\nif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     elif mode == "learn": code += "\n\nif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
-    else: code += "\n\nif True:\n" + pip("mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy") + f"    {mode}()\n"
-    src = {"tasks": [], "compare": ["asta-tasks-0"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}", "asta-score-teacher"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd == "teacher" else ["asta-compare-0" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
+    else: code += "\n\nif True:\n" + pip(NEEDS) + f"    {mode}()\n"
+    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}", "asta-score-teacher"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd == "teacher" else ["asta-compare-0" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:5]))
