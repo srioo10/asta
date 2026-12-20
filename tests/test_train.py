@@ -82,3 +82,8 @@ def test_a_planted_bug_copy_replaces_an_old_one(tmp_path):
     root = tmp_path / "lib"; (root / "pkg").mkdir(parents=True); (root / "pkg/a.py").write_text("x = 1\n"); to = tmp_path / "twin"
     for n in (2, 3): t.twin(root, {"file": "pkg/a.py", "new": f"x = {n}\n"}, to)
     assert (to / "pkg/a.py").read_text() == "x = 3\n" and not (to / "lib").exists() and (root / "pkg/a.py").read_text() == "x = 1\n"
+
+
+def test_training_jobs_drop_the_old_torchao(tmp_path):
+    for mode in ("learn", "rl"): t.build(mode, "0", tmp_path); assert "'uninstall', '-y', '-q', 'torchao'" in (tmp_path / "run.py").read_text()
+    t.build("score", "0", tmp_path); assert "torchao" not in (tmp_path / "run.py").read_text()
