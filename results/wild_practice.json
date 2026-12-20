@@ -1,0 +1,469 @@
+[
+ {
+  "repo": "pygments/pygments",
+  "lines": 136887,
+  "tried": {
+   "fix": 5,
+   "refactor": 0
+  },
+  "cases": [
+   {
+    "repo": "pygments/pygments",
+    "kind": "fix",
+    "sha": "8549c5a79686ebc733ed5970d27b9e9659bafe6f",
+    "parent": "bc57a65d6154913a8fbb071c762a35e135bccde1",
+    "title": "[Bug] Fail on invalid -L values (#3217)",
+    "date": "2026-07-16",
+    "files": [
+     "pygments/cmdline.py"
+    ],
+    "functions": [
+     "main_inner"
+    ],
+    "shows": [
+     "tests/test_cmdline.py::test_L_opt"
+    ]
+   },
+   {
+    "repo": "pygments/pygments",
+    "kind": "fix",
+    "sha": "2f0d713b396de53e8780c114b00a7adad99cbffc",
+    "parent": "6a7aa837d5001dd199f0094165d85568faa1142a",
+    "title": "Fix RawTokenFormatter crash when error_color is set (#3215)",
+    "date": "2026-07-14",
+    "files": [
+     "pygments/formatters/other.py"
+    ],
+    "functions": [
+     "RawTokenFormatter.format"
+    ],
+    "shows": [
+     "tests/test_raw_token.py::test_raw_token_error_color"
+    ]
+   },
+   {
+    "repo": "pygments/pygments",
+    "kind": "fix",
+    "sha": "64226095eb736dbf23e16786f04c82f3a3a86b92",
+    "parent": "53750ec8def276668ce4ce6b565a70105b5085e3",
+    "title": "Fix regex_opt emitting redundant character classes for duplicate words",
+    "date": "2026-07-07",
+    "files": [
+     "pygments/regexopt.py"
+    ],
+    "functions": [
+     "regex_opt"
+    ],
+    "shows": [
+     "tests/test_regexopt.py::test_duplicate_single_chars",
+     "tests/test_regexopt.py::test_duplicates"
+    ]
+   },
+   {
+    "repo": "pygments/pygments",
+    "kind": "fix",
+    "sha": "16b39780f6bab271f754a22265ab8b306dc9ebaf",
+    "parent": "e5e4cf7b61141a2eb9ce321360beaf279a07f223",
+    "title": "Fix wrong token offsets for embedded code blocks (#3133) (#3158)",
+    "date": "2026-07-05",
+    "files": [
+     "pygments/lexers/markup.py"
+    ],
+    "functions": [
+     "_shift_indices",
+     "RstLexer._handle_sourcecode",
+     "MarkdownLexer._handle_codeblock",
+     "TiddlyWiki5Lexer._handle_codeblock",
+     "TiddlyWiki5Lexer._handle_cssblock"
+    ],
+    "shows": [
+     "tests/test_markup.py::test_markdown_fenced_code_block_offsets",
+     "tests/test_markup.py::test_rst_code_block_offsets",
+     "tests/test_markup.py::test_tiddlywiki_code_block_offsets"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "dask/dask",
+  "lines": 184896,
+  "tried": {
+   "fix": 12,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "4dd05f39e4f920194bc752394f8fc4e9034eb58d",
+    "parent": "249a51a1db4261791b93b4ce04e67341729939c3",
+    "title": "NumPy 2.6: Fix `__array_wrap__` method name detection (#12720)",
+    "date": "2026-11-16",
+    "files": [
+     "dask/dataframe/dask_expr/_collection.py"
+    ],
+    "functions": [
+     "_wrapped_numpy_funcname",
+     "DataFrame.__array_wrap__",
+     "Series.__array_wrap__"
+    ],
+    "shows": [
+     "dask/dataframe/tests/test_ufunc.py::test_ufunc_wrapped_not_implemented_non_numpy_caller[pdobj0]",
+     "dask/dataframe/tests/test_ufunc.py::test_ufunc_wrapped_not_implemented_non_numpy_caller[pdobj1]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "f8e1de3ec8666747eabf66e34d1c6842cffad155",
+    "parent": "91244542bcc0cd432cfa8c200df659ab2f65b083",
+    "title": "fix:Dataframe.merge loses data when there are 128 or 129 partitions (#12430)",
+    "date": "2026-06-06",
+    "files": [
+     "dask/dataframe/shuffle.py"
+    ],
+    "functions": [
+     "partitioning_index"
+    ],
+    "shows": [
+     "dask/dataframe/tests/test_shuffle.py::test_partitioning_index_dtype_for_large_npartitions[128-i2]",
+     "dask/dataframe/tests/test_shuffle.py::test_partitioning_index_dtype_for_large_npartitions[32768-i4]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "41318496642e6c19be81e80e690cc547892c3470",
+    "parent": "55e016a7f19cd7b46f007b53a29c333f4209e9d9",
+    "title": "Fix Series.map(Series) producing wrong results for non-co-aligned inputs (#12432)",
+    "date": "2026-06-02",
+    "files": [
+     "dask/dataframe/dask_expr/_collection.py",
+     "dask/dataframe/dask_expr/_expr.py"
+    ],
+    "functions": [
+     "Series.map",
+     "Map._broadcast_dep",
+     "Map._divisions",
+     "MapAlign._divisions",
+     "MapAlign._lower",
+     "MapIndexAlign._divisions"
+    ],
+    "shows": [
+     "dask/dataframe/tests/test_map.py::test_series_map[False-False-1-4]",
+     "dask/dataframe/tests/test_map.py::test_series_map[False-False-3-1]",
+     "dask/dataframe/tests/test_map.py::test_series_map[False-False-3-4]",
+     "dask/dataframe/tests/test_map.py::test_series_map[False-True-1-4]",
+     "dask/dataframe/tests/test_map.py::test_series_map[False-True-3-1]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "68a267152b24fb584e73558b7a5002936be60a4c",
+    "parent": "f548b45109cbde517e9075ed959d1bc7c53126b1",
+    "title": "Fix `add_prefix`/`add_suffix` in pandas nightly; support explicit axis (#12414)",
+    "date": "2026-05-23",
+    "files": [
+     "dask/dataframe/dask_expr/_collection.py",
+     "dask/dataframe/dask_expr/_expr.py"
+    ],
+    "functions": [
+     "DataFrame.add_prefix",
+     "DataFrame.add_suffix",
+     "AddPrefixSeries._meta",
+     "AddPrefixSeries._divisions",
+     "AddSuffixSeries._divisions"
+    ],
+    "shows": [
+     "dask/dataframe/tests/test_dataframe.py::test_add_prefix_add_suffix_axis[1-index0]",
+     "dask/dataframe/tests/test_dataframe.py::test_add_prefix_add_suffix_axis[1-index1]",
+     "dask/dataframe/tests/test_dataframe.py::test_add_prefix_add_suffix_axis[1-index2]",
+     "dask/dataframe/tests/test_dataframe.py::test_add_prefix_add_suffix_axis[1-index3]",
+     "dask/dataframe/tests/test_dataframe.py::test_add_prefix_add_suffix_axis[1-index4]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "0993aa9d32fe7d9a7a28fe73a06af59be4fa5856",
+    "parent": "e0529bb0861039d3732160d334d07aeee8750bae",
+    "title": "Fix misleading TypeError for scalar overflow in dask.array elemwise (#12301)",
+    "date": "2026-03-04",
+    "files": [
+     "dask/array/core.py"
+    ],
+    "functions": [
+     "apply_infer_dtype",
+     "elemwise"
+    ],
+    "shows": [
+     "dask/array/tests/test_array_core.py::test_elemwise_scalar_overflow_raises_overflowerror"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "714eaf4e3515ec5c65cbc61af22a932c84d156c6",
+    "parent": "d115605fe187fd9447cdf9596024c8ed72082f40",
+    "title": "fix: Added full_matrices parameter to `dask.array.linalg.svd` (#12292)",
+    "date": "2026-03-02",
+    "files": [
+     "dask/array/linalg.py"
+    ],
+    "functions": [
+     "svd"
+    ],
+    "shows": [
+     "dask/array/tests/test_linalg.py::test_svd_full_matrices_false[shape0]",
+     "dask/array/tests/test_linalg.py::test_svd_full_matrices_false[shape1]",
+     "dask/array/tests/test_linalg.py::test_svd_full_matrices_false[shape2]",
+     "dask/array/tests/test_linalg.py::test_svd_full_matrices_raises"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "a66a897319dafdbf428c162f3a815c7d57011237",
+    "parent": "fb33fa2116a2b4ecd63269b4436fb5b2678954d5",
+    "title": "Fix reify to handle sparse arrays and other objects without __len__ (#12103)",
+    "date": "2025-11-10",
+    "files": [
+     "dask/bag/core.py",
+     "dask/utils.py"
+    ],
+    "functions": [
+     "reify",
+     "empty_safe_apply",
+     "is_empty"
+    ],
+    "shows": [
+     "dask/bag/tests/test_bag.py::test_empty_safe_apply_numpy",
+     "dask/bag/tests/test_bag.py::test_empty_safe_apply_with_fake_sparse",
+     "dask/bag/tests/test_bag.py::test_empty_safe_apply_with_scipy_sparse[coo]",
+     "dask/bag/tests/test_bag.py::test_empty_safe_apply_with_scipy_sparse[csc]",
+     "dask/bag/tests/test_bag.py::test_empty_safe_apply_with_scipy_sparse[csr]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "fix",
+    "sha": "3ae90c35f582ba8cdaf1f0c66aca1b012dbde7e0",
+    "parent": "e1664273b2deb0d4e9741fe2c391046a051be8c2",
+    "title": "Fix ufunc in dask.array.cumreduction (#12119)",
+    "date": "2025-10-31",
+    "files": [
+     "dask/array/reductions.py"
+    ],
+    "functions": [
+     "cumreduction"
+    ],
+    "shows": [
+     "dask/array/tests/test_reductions.py::test_array_cumreduction_ufunc[None-add]",
+     "dask/array/tests/test_reductions.py::test_array_cumreduction_ufunc[None-maximum]",
+     "dask/array/tests/test_reductions.py::test_array_cumreduction_ufunc[None-multiply]",
+     "dask/array/tests/test_reductions.py::test_array_cumreduction_ufunc[float-add]",
+     "dask/array/tests/test_reductions.py::test_array_cumreduction_ufunc[float-maximum]"
+    ]
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "refactor",
+    "sha": "d41073130f511e64588111dec65f0d60b1637c0f",
+    "parent": "be528c7bb06d42260bc91e2e71533d3b4a2208e0",
+    "title": "Better type annotations for `import_optional_dependency` (#12412)",
+    "date": "2026-05-22",
+    "files": [
+     "dask/_compatibility.py",
+     "dask/dataframe/_compat.py",
+     "dask/dataframe/_pyarrow.py"
+    ],
+    "functions": [
+     "is_pyarrow_string_dtype"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "dask/dask",
+    "kind": "refactor",
+    "sha": "d0029a5400f56bfb0bbdbc9950bccfa45ba06b0a",
+    "parent": "c9e23e573231c05e00a3408e27f22d9708a2ad66",
+    "title": "Typing tweaks (#12215)",
+    "date": "2026-01-01",
+    "files": [
+     "dask/_expr.py",
+     "dask/array/__init__.py",
+     "dask/typing.py"
+    ],
+    "functions": [
+     "_array_expr_enabled"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "Textualize/rich",
+  "lines": 51670,
+  "tried": {
+   "fix": 7,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "60b064a70a9db813e96955b7b344f61f62817f4c",
+    "parent": "27701029082052c6541031b6f139097230253900",
+    "title": "fix for infinite loop in split_graphemes",
+    "date": "2026-02-19",
+    "files": [
+     "rich/cells.py"
+    ],
+    "functions": [
+     "split_graphemes"
+    ],
+    "shows": [
+     "tests/test_cells.py::test_split_graphemes[-expected_spans0-0]",
+     "tests/test_cells.py::test_split_graphemes[\\U0001f469\\u200d\\U0001f527-expected_spans5-2]",
+     "tests/test_cells.py::test_split_graphemes[\\U0001f4a9-expected_spans3-2]",
+     "tests/test_cells.py::test_split_graphemes[\\u267b-expected_spans10-1]",
+     "tests/test_cells.py::test_split_graphemes[\\u267b\\u267b\\ufe0f-expected_spans12-3]"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "13f87a4007f629c00b491286034751d53ae9d63c",
+    "parent": "1d402e0c59f8765e420a5a4440eb2fca7465d1ae",
+    "title": "Fix ZWJ and edge cases",
+    "date": "2026-02-01",
+    "files": [
+     "rich/cells.py"
+    ],
+    "functions": [
+     "get_character_cell_size",
+     "_cell_len"
+    ],
+    "shows": [
+     "tests/test_cells.py::test_non_printable",
+     "tests/test_cells.py::test_zwj"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "73ee8232e7ea72a90130ccf67d8ffefd4122e9f4",
+    "parent": "36fe3f7ca9becca4777861d5e6e625f5a4a37545",
+    "title": "fix fonts",
+    "date": "2026-01-24",
+    "files": [
+     "rich/cells.py"
+    ],
+    "functions": [
+     "get_character_cell_size"
+    ],
+    "shows": [
+     "tests/test_cells.py::test_nerd_font"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "39ee57dfe70614381c3ebce34cb35cab557af2f5",
+    "parent": "05ff970926cbd0b5d0acb6fc18cdbd1fc971e582",
+    "title": "fix background style with soft wrap",
+    "date": "2026-01-23",
+    "files": [
+     "rich/console.py"
+    ],
+    "functions": [
+     "Console.print"
+    ],
+    "shows": [
+     "tests/test_text.py::test_soft_wrap_styled"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "1c5e03eb32020011f5b13174e186c588d09d749c",
+    "parent": "fe55a131c2780fa856464ad04d7d6dc8a1079b72",
+    "title": "fix for padding width",
+    "date": "2026-01-23",
+    "files": [
+     "rich/table.py"
+    ],
+    "functions": [
+     "Table._get_padding_width"
+    ],
+    "shows": [
+     "tests/test_columns.py::test_render",
+     "tests/test_table.py::test_padding_width"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "fix",
+    "sha": "95fe8ff59249d9ac0534a82af7c746826a5999f4",
+    "parent": "4d6d631a3d2deddf8405522d4b8c976a6d35726c",
+    "title": "Fix raw markup printed on prompt errors sometimes",
+    "date": "2025-11-13",
+    "files": [
+     "rich/prompt.py"
+    ],
+    "functions": [
+     "PromptBase.on_validate_error"
+    ],
+    "shows": [
+     "tests/test_prompt.py::test_prompt_confirm_markup"
+    ]
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "refactor",
+    "sha": "e5b7b3199fecb1f7d1fbc3d3d0df800fa6234830",
+    "parent": "5d6e2d72e4012eb594e131a8319dbd4165d97eda",
+    "title": "no need to rename locals",
+    "date": "2026-04-11",
+    "files": [
+     "rich/console.py"
+    ],
+    "functions": [
+     "Console._collect_renderables"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "refactor",
+    "sha": "38f9aacdf47c945a75a5e41a4a0ee37365e04457",
+    "parent": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+    "title": "refactor: remove dead _svg_hash function",
+    "date": "2026-04-09",
+    "files": [
+     "rich/console.py"
+    ],
+    "functions": [
+     "_svg_hash"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "Textualize/rich",
+    "kind": "refactor",
+    "sha": "54ae0cfbb8d43ccc8f56bf57019b9a22c252eefa",
+    "parent": "07edb85f7e09ae76f0a0c9ac4c2059803ce8eb9a",
+    "title": "simplify",
+    "date": "2026-02-01",
+    "files": [
+     "rich/cells.py"
+    ],
+    "functions": [
+     "_cell_len"
+    ],
+    "shows": []
+   }
+  ]
+ }
+]

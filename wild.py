@@ -1,9 +1,10 @@
-"""Real bugs from big projects Asta has never been near, so a good score can't come from knowing SymPy. `python wild.py build mine|search OUTDIR` writes the Kaggle job.
+"""Real bugs from big projects Asta has never been near, so a good score can't come from knowing SymPy. `python wild.py build mine|practice|sealed OUTDIR` writes the Kaggle job.
 `python wild.py hunt WILD.json SEARCH.json OUT.json PYTHON` lets the model try what the search left over, here, and `table` adds it all up per project.
 
 Takes recent fixes, newest first. One counts only if a test the fix added or changed fails on the code before it and passes after, so each bug is real
 and can be shown. The case then goes backwards, the way bench.py does it: old is the fixed code, new brings the bug back. Refactors go forwards,
 and all the tests that came with them have to pass on both sides. Picked without ever running Asta on them.
+A refactor that Asta flags is read by hand, since a commit called one can still change behaviour on purpose.
 """
 import ast, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +12,7 @@ from pathlib import Path
 
 REPOS = {"sqlalchemy/sqlalchemy": "greenlet typing_extensions", "pydata/xarray": "numpy pandas packaging scipy dask netCDF4", "dask/dask": "numpy pandas pyarrow cloudpickle partd toolz pyyaml click fsspec distributed", "pygments/pygments": "wcag-contrast-ratio",
          "sphinx-doc/sphinx": "sphinx defusedxml html5lib cython setuptools", "pylint-dev/astroid": "typing-extensions numpy attrs", "pylint-dev/pylint": "astroid isort mccabe tomlkit platformdirs dill requests GitPython", "pallets/werkzeug": "markupsafe ephemeral-port-reserve cryptography watchdog pytest-timeout", "Textualize/rich": "pygments markdown-it-py attrs"}
+PRACTICE = {"dask/dask", "Textualize/rich", "pygments/pygments"}                  # split before Asta ran on any of them: these three are for fixing what breaks, the other six are the test
 BUGS, SAFE, TRIES = 8, 4, 90                            # wanted per project, and how many commits to try for them
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regression|crash|incorrect|wrong)\b", re.I); CALM = re.compile(r"\b(refactor|simplif|clean ?up|rename|reorgani|type hints?|annotat|typing|modernize)", re.I); NOT = re.compile(r"\b(typos?|docs?|docstring|ci|changelog|lint|mypy|pyright|tests?|flaky|release|bump|workflow|revert)\b", re.I)
 
@@ -115,7 +117,7 @@ def needs(): return sorted({w for v in REPOS.values() for w in v.split()} | {"py
 
 def search():
     import asta as b
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False); cases = [c for r in json.loads(next(Path("/kaggle/input").rglob("wild.json")).read_text()) for c in r["cases"]]
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False); cases = [c for r in CASES for c in r["cases"]]
     each(cases, Path("/tmp/wild"), Path("/kaggle/working/wild_search.json"), sys.executable, lambda pair, ch, new, st: b.check(pair, ch, new, 60, stats=st), sandbox=False)
 
 
@@ -135,8 +137,9 @@ def table(wild, searched, out=None):
 
 def build(mode, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}
-    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{mode}()\n")
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + "-search" * (mode == "search")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/asta-wild"] if mode == "search" else []}))
+    cases = [] if mode == "mine" else json.loads((here / f"results/wild_{mode}.json").read_text())
+    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{'mine' if mode == 'mine' else 'search'}()\n")
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 
 if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table)[sys.argv[1]](*sys.argv[2:])

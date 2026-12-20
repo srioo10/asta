@@ -1,0 +1,1141 @@
+[
+ {
+  "repo": "sphinx-doc/sphinx",
+  "lines": 148235,
+  "tried": {
+   "fix": 8,
+   "refactor": 6
+  },
+  "cases": [
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "5aff16e012d07a738c4590c9da01d9118dc27eaa",
+    "parent": "793bb7e01c2196250d2ac644d6cc85af3efb53b9",
+    "title": "Fix LaTeX figure anchors inside topics (#14875)",
+    "date": "2026-12-03",
+    "files": [
+     "sphinx/writers/latex.py"
+    ],
+    "functions": [
+     "LaTeXTranslator.visit_figure"
+    ],
+    "shows": [
+     "tests/test_builders/test_build_latex.py::test_writer"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "9af5b469df42c810c62453661c1974c0f254e674",
+    "parent": "c1b618c559e6de70e5198ed6876f5b9fab88face",
+    "title": "Derive JS class name from stemmer filename to fix Chinese search (#14416)",
+    "date": "2026-07-22",
+    "files": [
+     "sphinx/search/__init__.py"
+    ],
+    "functions": [
+     "IndexBuilder.get_js_stemmer_code"
+    ],
+    "shows": [
+     "tests/test_search.py::test_js_stemmer_class_name[dutch_porter-stemmer.js-DutchPorterStemmer]",
+     "tests/test_search.py::test_search_index_gen_zh"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "2ac430c6df2ebd2bf3205386b8464ffb3df69035",
+    "parent": "2502bfcaf1b293d3a504e90c53d4bec8ced1af03",
+    "title": "Fix autodoc event handler in sphinx.ext.napoleon (#14127)",
+    "date": "2025-11-30",
+    "files": [
+     "sphinx/ext/napoleon/docstring.py"
+    ],
+    "functions": [
+     "GoogleDocstring.__init__",
+     "GoogleDocstring._parse_attributes_section",
+     "GoogleDocstring._parse_methods_section"
+    ],
+    "shows": [
+     "tests/test_ext_napoleon/test_ext_napoleon_docstring.py::TestGoogleDocstring::test_no_index"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "cad3c43f4be2572a1b49a33cfd5bb6b34cf90f80",
+    "parent": "e591423a9632a2e33b1796b0e7b0be9f22718dd8",
+    "title": "Fix infinite loop in ``sphinx.writers.text.TextWrapper`` (#13762)",
+    "date": "2025-11-29",
+    "files": [
+     "sphinx/writers/text.py"
+    ],
+    "functions": [
+     "TextWrapper._wrap_chunks",
+     "TextWrapper._find_break_end",
+     "TextWrapper._split",
+     "TextWrapper._handle_long_word",
+     "_column_width_safe",
+     "TextWrapper._break_word"
+    ],
+    "shows": [
+     "tests/test_writers/test_writer_text.py::test_text_wrapper[Hello a\\u65e5ab!-results1]",
+     "tests/test_writers/test_writer_text.py::test_text_wrapper[Hello-results0]",
+     "tests/test_writers/test_writer_text.py::test_text_wrapper[ab c\\u0303def-results2]",
+     "tests/test_writers/test_writer_text.py::test_text_wrapper[abc\\u0303\\u0306def-results4]",
+     "tests/test_writers/test_writer_text.py::test_text_wrapper[abc\\u0303\\u65e5def-results3]"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "87c931b05bd0b706d5aa7aaf15768ba7bbe0d6c0",
+    "parent": "4ea0d9fef464390694cc600fda89a924c2336b69",
+    "title": "autodoc: Fix subclassing a MockObject together with ``typing.Generic`` (#14108)",
+    "date": "2025-11-27",
+    "files": [
+     "sphinx/ext/autodoc/_dynamic/_mock.py"
+    ],
+    "functions": [
+     "_MockObject.__getattr__"
+    ],
+    "shows": [
+     "tests/test_ext_autodoc/test_ext_autodoc_mock.py::test_MockObject_generic"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "f578eedb106f696796d47ac2f1d14de269b97e08",
+    "parent": "8dd7a23feceb7d3d0496fa41c99d4f15958c4cdf",
+    "title": "Fix incorrect index treatment of the ``:canonical:`` option in the ``py:type`` directive (#13926)",
+    "date": "2025-10-05",
+    "files": [
+     "sphinx/domains/python/_object.py"
+    ],
+    "functions": [
+     "PyObject.add_target_and_index"
+    ],
+    "shows": [
+     "tests/test_domains/test_domain_py.py::test_pytype_canonical"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "fix",
+    "sha": "8949df498fdf70acd3412b85ce42f20d0b4a0cdc",
+    "parent": "7b4164a5f2b64781475e64daf2d05cce2a0261d8",
+    "title": "Fix intersphinx reftitle for non-numeric versions (#13737)",
+    "date": "2025-07-19",
+    "files": [
+     "sphinx/ext/intersphinx/_resolve.py"
+    ],
+    "functions": [
+     "_create_element_from_result"
+    ],
+    "shows": [
+     "tests/test_extensions/test_ext_intersphinx.py::test_inventory_text_version"
+    ]
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "refactor",
+    "sha": "dbb4e99d43a23f0c03ea9992a29bbf34ca675308",
+    "parent": "113cfe16111ed9e7ae29591f85394a485e8e6b20",
+    "title": "Use the ``FORWARDREF`` annotation format with ``inspect.signature()`` (#13946)",
+    "date": "2025-11-29",
+    "files": [
+     "sphinx/util/inspect.py"
+    ],
+    "functions": [
+     "signature"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "refactor",
+    "sha": "ce818389eb8e4ac9287e62ed2f89c1bb916bcfad",
+    "parent": "7121e990e41827154b05e0404cb2ca9df932f59c",
+    "title": "Simplify ``Autosummary.get_items()`` (#13974)",
+    "date": "2025-10-19",
+    "files": [
+     "sphinx/ext/autosummary/__init__.py"
+    ],
+    "functions": [
+     "Autosummary.get_items"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "refactor",
+    "sha": "eaebbec4d165efcb5048fc06431e3bf796c9d224",
+    "parent": "463fae68e573bed20276007bb89b28d36a8d0069",
+    "title": "Refactor ``add_sidebars()`` into ``_get_sidebars()`` (#13863)",
+    "date": "2025-09-01",
+    "files": [
+     "sphinx/builders/html/__init__.py"
+    ],
+    "functions": [
+     "StandaloneHTMLBuilder._get_sidebars",
+     "StandaloneHTMLBuilder.add_sidebars",
+     "StandaloneHTMLBuilder.handle_page",
+     "_has_wildcard"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sphinx-doc/sphinx",
+    "kind": "refactor",
+    "sha": "a1639a7cc5bdd6a05f1bbdc54528cd49ef0d06cc",
+    "parent": "e1bd9cb3863cd1dfeaec9729dc6c842ef0f7a1f7",
+    "title": "Refactor ``render_partial()`` to do less work (#13664)",
+    "date": "2025-06-15",
+    "files": [
+     "sphinx/builders/html/__init__.py"
+    ],
+    "functions": [
+     "StandaloneHTMLBuilder.render_partial"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "lines": 658461,
+  "tried": {
+   "fix": 19,
+   "refactor": 11
+  },
+  "cases": [
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "bd0da4263052b4571f3b16eda3552e134b9b1689",
+    "parent": "16177b8c73e492e5adaad8f51095f9981831da41",
+    "title": "Fix ORM UPDATE..RETURNING cache adaptation with synchronize_session=fetch",
+    "date": "2026-07-18",
+    "files": [
+     "lib/sqlalchemy/orm/bulk_persistence.py"
+    ],
+    "functions": [
+     "_BulkUDCompileState.orm_pre_session_exec"
+    ],
+    "shows": [
+     "test/orm/dml/test_orm_upd_del_assorted.py::CacheAdaptReturningOrderTest_sqlite+pysqlite_3_45_1::test_returning_keymap_stable_across_cache_hit[update]"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "8ba06dcce50d7f9f30f953a2961db020f1e42afb",
+    "parent": "ddf3b6589fd6ccb2affbaea5d4f400a8c1ad02d8",
+    "title": "fix catastrophic backtracking in mysql index comment reflection regex",
+    "date": "2026-06-23",
+    "files": [
+     "lib/sqlalchemy/dialects/mysql/reflection.py"
+    ],
+    "functions": [
+     "MySQLTableDefinitionParser._prep_regexes"
+    ],
+    "shows": [
+     "test/dialect/mysql/test_reflection.py::RawReflectionTest::test_key_reflection_comment_many_quotes[  KEY (`id`) COMMENT ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''-'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''']",
+     "test/dialect/mysql/test_reflection.py::RawReflectionTest::test_key_reflection_comment_many_quotes[  KEY (`id`) COMMENT '''''''''''''''''''''''''''''''''''''''''''''''''''''''''''x-None]"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "7a823b5f81c05407513efb84d13b67731635154d",
+    "parent": "a2e79928a933ef3a55a976d07d65c2e7d8c4284c",
+    "title": "Fix is_pep695 misidentifying Annotated[TypeAliasType] as PEP 695",
+    "date": "2026-06-17",
+    "files": [
+     "lib/sqlalchemy/util/typing.py"
+    ],
+    "functions": [
+     "is_pep695"
+    ],
+    "shows": [
+     "test/base/test_typing_utils.py::TestTyping::test_is_pep695_annotated_pep695",
+     "test/orm/declarative/test_tm_future_annotations_sync.py::Pep593InterpretationTests::test_pep593_wrapping_pep695",
+     "test/orm/declarative/test_typed_mapping.py::Pep593InterpretationTests::test_pep593_wrapping_pep695"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "0dcfa5e9ea49e481a7a35130f654cbdd3a8c1405",
+    "parent": "bfe559a7e4d69e5699c390ac9cafd2a5a2d38078",
+    "title": "Fixes: 13363 Process ORM result rows as plain tuples without Row construction",
+    "date": "2026-06-15",
+    "files": [
+     "lib/sqlalchemy/engine/_result_cy.py",
+     "lib/sqlalchemy/orm/loading.py",
+     "lib/sqlalchemy/orm/strategies.py"
+    ],
+    "functions": [
+     "BaseResultInternal._row_getter",
+     "BaseResultInternal._raw_all_tuples",
+     "BaseResultInternal._raw_all_rows",
+     "instances",
+     "_SelectInLoader._load_via_child",
+     "_SelectInLoader._load_via_parent"
+    ],
+    "shows": [
+     "test/engine/test_logging.py::RowLoggingTest_sqlite+pysqlite_3_45_1::test_row_logging[echo_debug-_raw_all_tuples]",
+     "test/engine/test_logging.py::RowLoggingTest_sqlite+pysqlite_3_45_1::test_row_logging[plain_logging-_raw_all_tuples]",
+     "test/sql/test_resultset.py::AllTuplesTest::test_empty_result",
+     "test/sql/test_resultset.py::AllTuplesTest::test_no_processors",
+     "test/sql/test_resultset.py::AllTuplesTest::test_processors_applied"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "c41f25b17031d8e9ca3d7e613c0d4dcd78b693fe",
+    "parent": "092391036ce007d128f2f61c98fc9b31177970bb",
+    "title": "Fix lambda statements with non-lambda criteria",
+    "date": "2026-05-27",
+    "files": [
+     "lib/sqlalchemy/sql/lambdas.py"
+    ],
+    "functions": [
+     "LambdaElement.__getattr__"
+    ],
+    "shows": [
+     "test/sql/test_lambdas.py::LambdaElementTest::test_stmt_lambda_w_additional_non_lambda_and_closure_var"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "cf3cfa307f5b8cdfbd47b104db38c193503de1c8",
+    "parent": "808fd28297f36bf932443bae77ca5bb16bcbd4dd",
+    "title": "Fix subqueryload losing .and_() criteria when combined with of_type()",
+    "date": "2026-05-27",
+    "files": [
+     "lib/sqlalchemy/orm/strategies.py"
+    ],
+    "functions": [
+     "_SubqueryLoader._setup_options"
+    ],
+    "shows": [
+     "test/orm/test_subquery_relations.py::OfTypeWithCriteriaTest::test_subqueryload_of_type_and_criteria"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "cf2984c31d1f3edcfd26801a8ac560d95b52892e",
+    "parent": "f4043a61979a04a2334eacca0882e1dd29fb3848",
+    "title": "Fix ExcludeConstraint not forwarding info to parent constructor",
+    "date": "2026-05-20",
+    "files": [
+     "lib/sqlalchemy/dialects/postgresql/ext.py"
+    ],
+    "functions": [
+     "ExcludeConstraint.__init__"
+    ],
+    "shows": [
+     "test/dialect/postgresql/test_compiler.py::CompileTest::test_exclude_constraint_info"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "fix",
+    "sha": "4ce719fbb3889765b43d7005954b4a8ae7de8c93",
+    "parent": "56edb237cb652bed221a377cdc2ae2b7b835dd61",
+    "title": "Fix joinedload + of_type() + and_() invalid SQL for subclass columns",
+    "date": "2026-05-20",
+    "files": [
+     "lib/sqlalchemy/orm/relationships.py"
+    ],
+    "functions": [
+     "_JoinCondition.join_targets"
+    ],
+    "shows": [
+     "test/orm/test_relationship_criteria.py::JoinedloadOfTypeAndTest::test_joinedload_of_type_and_subclass_col"
+    ]
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "refactor",
+    "sha": "e4b5af34075079103e9740dd3fd428c452a419a8",
+    "parent": "cf0cc646d6700b25a0c7314ec1f9fe75ef1692ab",
+    "title": "dry up typing definition in declarative classes",
+    "date": "2026-02-12",
+    "files": [
+     "lib/sqlalchemy/orm/decl_api.py",
+     "lib/sqlalchemy/util/langhelpers.py"
+    ],
+    "functions": [
+     "TypingOnly.__init_subclass__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "refactor",
+    "sha": "16be119cc04d9327df78e0891bec40765bfd5d4f",
+    "parent": "8bb6aaa01bb292ffa7cc8db61d1b6f9c44fb5fc3",
+    "title": "Improve typing and code in cursor module",
+    "date": "2025-10-09",
+    "files": [
+     "lib/sqlalchemy/engine/cursor.py"
+    ],
+    "functions": [
+     "CursorResultMetaData._splice_horizontally",
+     "CursorResultMetaData.__init__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "refactor",
+    "sha": "b2aa0e2575d3e779a9fc757b04896e9b61045aa8",
+    "parent": "e833474db064df32a7c02e809893e71ac4df4996",
+    "title": "Add type annotations to indexable extension code",
+    "date": "2025-10-04",
+    "files": [
+     "lib/sqlalchemy/ext/hybrid.py",
+     "lib/sqlalchemy/ext/indexable.py"
+    ],
+    "functions": [
+     "_HybridGetterType.__call__",
+     "_HybridSetterType.__call__",
+     "_HybridDeleterType.__call__",
+     "_HybridExprCallableType.__call__",
+     "index_property.fget"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sqlalchemy/sqlalchemy",
+    "kind": "refactor",
+    "sha": "2907dededf5ca923add1106f8b71adb373d3088a",
+    "parent": "fc2debe97ed74a497fea0c8b1c56ef212e8a4968",
+    "title": "Add orderinglist type annotations",
+    "date": "2025-07-26",
+    "files": [
+     "lib/sqlalchemy/ext/orderinglist.py",
+     "lib/sqlalchemy/orm/collections.py"
+    ],
+    "functions": [
+     "OrderingList.__init__",
+     "OrderingList.__setitem__",
+     "OrderingList.__setslice__",
+     "OrderingList.__delslice__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pydata/xarray",
+  "lines": 210508,
+  "tried": {
+   "fix": 9,
+   "refactor": 6
+  },
+  "cases": [
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "09e9906a2bd2d475a0bb6084951b449d886c8d6c",
+    "parent": "c7afcd83dfa7379cf3df632916aef88513d68551",
+    "title": "Fix closing memory-mapped scipy files opened in another thread without the GIL (#12124)",
+    "date": "2026-12-20",
+    "files": [
+     "xarray/backends/scipy_.py"
+    ],
+    "functions": [
+     "_PickleWorkaround.add_cls",
+     "_open_scipy_netcdf"
+    ],
+    "shows": [
+     "xarray/tests/backends/test_scipy.py::test_scipy_close_while_buffer_is_freed"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "70a5254c19176f45607b0ecf40bc2718d9101dd2",
+    "parent": "213e4bbb9043d5e4a21b6630c25aa3f9b39329a9",
+    "title": "Fix idxmin/idxmax for coordinates backed by pandas extension arrays (#12106)",
+    "date": "2026-12-19",
+    "files": [
+     "xarray/computation/computation.py"
+    ],
+    "functions": [
+     "_calc_idxminmax"
+    ],
+    "shows": [
+     "xarray/tests/test_dataarray.py::test_idxminmax_extension_array_coord[Int64-idxmax]",
+     "xarray/tests/test_dataarray.py::test_idxminmax_extension_array_coord[Int64-idxmin]",
+     "xarray/tests/test_dataarray.py::test_idxminmax_extension_array_coord[categorical-idxmax]",
+     "xarray/tests/test_dataarray.py::test_idxminmax_extension_array_coord[categorical-idxmin]",
+     "xarray/tests/test_dataarray.py::test_idxminmax_extension_array_coord[interval-idxmax]"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "c5215b8e2fc69c130b94a98560cc82bc388940c4",
+    "parent": "81878e60c36bbcf2367d01f7484b78546e023e88",
+    "title": "Fix drop_sel with duplicated labels and partial datetime strings (#12057)",
+    "date": "2026-12-18",
+    "files": [
+     "xarray/core/dataset.py"
+    ],
+    "functions": [
+     "_label_positions",
+     "Dataset.drop_sel"
+    ],
+    "shows": [
+     "xarray/tests/test_dataset.py::TestDataset::test_drop_sel_duplicate_labels[2-expected0]",
+     "xarray/tests/test_dataset.py::TestDataset::test_drop_sel_duplicate_labels[labels1-expected1]",
+     "xarray/tests/test_dataset.py::TestDataset::test_drop_sel_duplicate_labels[labels2-expected2]",
+     "xarray/tests/test_dataset.py::TestDataset::test_drop_sel_duplicate_labels_errors",
+     "xarray/tests/test_dataset.py::TestDataset::test_drop_sel_multiindex"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "6e744ed3d3e2d9ac90a381b0dc9bd4f552e10030",
+    "parent": "20702d9882818664e252a5194901feef99c84b3d",
+    "title": "BUG: Reject datetime64 data variables in curvefit (#12067)",
+    "date": "2026-12-17",
+    "files": [
+     "xarray/computation/fit.py",
+     "xarray/core/dataarray.py",
+     "xarray/core/dataset.py"
+    ],
+    "functions": [
+     "curvefit"
+    ],
+    "shows": [
+     "xarray/tests/test_dataarray.py::TestDataArray::test_curvefit_datetime_data"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "634aca515016c2f25466ac4f3463218fdf71fc5c",
+    "parent": "242e1acd7d8693f4dfbb4d0eadc040118d89c664",
+    "title": "fix(backends): allow format='NETCDF4_CLASSIC' to default to h5netcdf (#12097)",
+    "date": "2026-12-17",
+    "files": [
+     "xarray/backends/h5netcdf_.py",
+     "xarray/backends/writers.py"
+    ],
+    "functions": [
+     "H5NetCDFStore.open",
+     "get_default_netcdf_write_engine"
+    ],
+    "shows": [
+     "xarray/tests/backends/test_api.py::test_default_engine_h5netcdf",
+     "xarray/tests/backends/test_api.py::test_get_default_netcdf_write_engine",
+     "xarray/tests/backends/test_h5netcdf.py::test_to_netcdf_netcdf4_classic_default_engine"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "242e1acd7d8693f4dfbb4d0eadc040118d89c664",
+    "parent": "58bd13392c32c8ff46beba65cc51df1e59136627",
+    "title": "Fix exact alignment for RangeIndex steps (#12048)",
+    "date": "2026-12-16",
+    "files": [
+     "xarray/indexes/range_index.py"
+    ],
+    "functions": [
+     "RangeCoordinateTransform.equals"
+    ],
+    "shows": [
+     "xarray/tests/test_range_index.py::test_range_index_align_different_steps",
+     "xarray/tests/test_range_index.py::test_range_index_equals_different_steps[1.0-0.1-1.0-0.1000009]",
+     "xarray/tests/test_range_index.py::test_range_index_equals_different_steps[1e-08-1e-09-2e-08-2e-09]",
+     "xarray/tests/test_range_index.py::test_range_index_equals_exact",
+     "xarray/tests/test_range_index.py::test_range_index_equals_large_offset_different_start"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "4eba519b9ad82d63d96c2da5e6108ae76dfc9c7d",
+    "parent": "bcb440d3eae1fbf16132dd6b8f7e58c79fb338e4",
+    "title": "BUG: integrate and cumulative_integrate overflow for small integer and bool data (#12036)",
+    "date": "2026-12-16",
+    "files": [
+     "xarray/core/dataset.py"
+    ],
+    "functions": [
+     "Dataset._integrate_one"
+    ],
+    "shows": [
+     "xarray/tests/test_dataset.py::test_integrate_small_int_and_bool"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "fix",
+    "sha": "edd12b306bf997efd0ce9ab37c077a432f50ae89",
+    "parent": "0d0ac4f008c97ee21e7bdd985912e66942cfcd24",
+    "title": "Fix weighted quantiles with empty unreduced dimensions (#12060)",
+    "date": "2026-12-16",
+    "files": [
+     "xarray/computation/apply_ufunc.py"
+    ],
+    "functions": [
+     "apply_variable_ufunc"
+    ],
+    "shows": [
+     "xarray/tests/test_computation.py::test_vectorize_empty_loop_new_output_dims[dask]",
+     "xarray/tests/test_computation.py::test_vectorize_empty_loop_new_output_dims[numpy]",
+     "xarray/tests/test_weighted.py::test_weighted_quantile_empty_unreduced_dimension[dask-empty_q]",
+     "xarray/tests/test_weighted.py::test_weighted_quantile_empty_unreduced_dimension[dask-list_q]",
+     "xarray/tests/test_weighted.py::test_weighted_quantile_empty_unreduced_dimension[dask-scalar_q]"
+    ]
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "refactor",
+    "sha": "136203ccabbbcea1908b567422c2e8c2daede6f2",
+    "parent": "957b61efb51af8509fec00963805ec394a5762d1",
+    "title": "Simplify implementation of merge() for DataTree (#10844)",
+    "date": "2025-11-11",
+    "files": [
+     "xarray/structure/merge.py"
+    ],
+    "functions": [
+     "merge_trees"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "refactor",
+    "sha": "0a4b378b70abda1f8e4f13b668899d0a6653c26e",
+    "parent": "8d2e563b969da9b540a3d6fb62c769f37ee48f28",
+    "title": "Use add_note() to annotate exceptions when encoding fails (#10464)",
+    "date": "2025-07-02",
+    "files": [
+     "xarray/backends/common.py",
+     "xarray/conventions.py"
+    ],
+    "functions": [
+     "AbstractWritableDataStore.encode",
+     "WritableCFDataStore.encode",
+     "cf_encoder"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pydata/xarray",
+    "kind": "refactor",
+    "sha": "df42715238c0c0ab985a48fea8c41820b26a8474",
+    "parent": "c12edb2bc2ab23e19a72b7a54083f2b0e0b41400",
+    "title": "Simplify chained comparison between the operands (#10447)",
+    "date": "2025-06-27",
+    "files": [
+     "xarray/coding/cftime_offsets.py",
+     "xarray/plot/utils.py"
+    ],
+    "functions": [
+     "_shift_month",
+     "_determine_cmap_params"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "lines": 71788,
+  "tried": {
+   "fix": 8,
+   "refactor": 10
+  },
+  "cases": [
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "e3190c2a22a2386aca4ca0535c46735d62a64a9a",
+    "parent": "68758fe86878c8ba4c339cc0b5754abb3d44d633",
+    "title": "Fix memory leak in the cache of guards preceding a statement (#3497)",
+    "date": "2026-12-01",
+    "files": [
+     "astroid/constraint.py",
+     "astroid/manager.py"
+    ],
+    "functions": [
+     "_preceding_guards",
+     "clear_preceding_guards_cache",
+     "AstroidManager.clear_cache"
+    ],
+    "shows": [
+     "tests/test_constraint.py::test_guards_cache_does_not_keep_trees_alive"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "67cfecffb03f48e6896964e1ff8020da7549396e",
+    "parent": "4e1311931565eb138405ba6931eb59cedcab190e",
+    "title": "Fix order-dependent inference caused by caching budget-truncated results (#3384)",
+    "date": "2026-11-30",
+    "files": [
+     "astroid/nodes/node_ng.py"
+    ],
+    "functions": [
+     "NodeNG.infer"
+    ],
+    "shows": [
+     "tests/test_inference.py::InferenceTest::test_truncated_base_inference_does_not_hide_ancestors",
+     "tests/test_inference.py::InferenceTest::test_truncated_inference_is_not_cached",
+     "tests/test_inference.py::InferenceTest::test_truncated_inference_is_not_cached_across_warm_up",
+     "tests/test_regrtest.py::test_max_inferred_for_complicated_class_hierarchy"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "55e059486586f327fb837a2ad5ad9b2a36a6ef75",
+    "parent": "5748d84d38e7a44ae1f6971ef83c7eea6aeb9bd7",
+    "title": "Fix crash inferring a nested starred target over an opaque element (#3379)",
+    "date": "2026-11-15",
+    "files": [
+     "astroid/protocols.py"
+    ],
+    "functions": [
+     "starred_assigned_stmts"
+    ],
+    "shows": [
+     "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_starred_for_opaque_inner_element",
+     "tests/test_protocols.py::ProtocolTests::test_inference_starred_for_opaque_inner_element"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "5748d84d38e7a44ae1f6971ef83c7eea6aeb9bd7",
+    "parent": "990fa447c24d53366dcc6fef8ec48995b63548fb",
+    "title": "Fix crash in infer_typing_alias on non-int _alias() argument (#3389) (#3390)",
+    "date": "2026-11-15",
+    "files": [
+     "astroid/brain/brain_typing.py"
+    ],
+    "functions": [
+     "infer_typing_alias"
+    ],
+    "shows": [
+     "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[\"foo\"]",
+     "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[None]",
+     "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[b\"bar\"]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "bb807eff90e74a0625a945fe54d3844d967df826",
+    "parent": "aa1b650193bebdcd6f991d2964abaf3ba354b026",
+    "title": "fix _is_property crash on methods proxying a Lambda or Uninferable (#3370)",
+    "date": "2026-11-15",
+    "files": [
+     "astroid/bases.py"
+    ],
+    "functions": [
+     "_is_property"
+    ],
+    "shows": [
+     "tests/test_inference.py::test_class_attribute_bound_to_foreign_lambda_method",
+     "tests/test_inference.py::test_dunder_bound_to_foreign_lambda_method",
+     "tests/test_inference.py::test_is_property_method_proxying_uninferable"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "2a96e29b89fddd0667b3d34902d53761c3664bac",
+    "parent": "14c8e685a25ef1a944c1023282653be73d5e2641",
+    "title": "Do not crash when inferring the call of a type subclass without a caller (#3429)",
+    "date": "2026-11-14",
+    "files": [
+     "astroid/nodes/scoped_nodes/scoped_nodes.py"
+    ],
+    "functions": [
+     "ClassDef.infer_call_result"
+    ],
+    "shows": [
+     "tests/test_scoped_nodes.py::test_type_subclass_call_result_without_caller"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "fix",
+    "sha": "72b26ab0b0ebba4388622b5479816f372a0a3b4e",
+    "parent": "3621e69fe87490690cbae48716df99758cb17478",
+    "title": "Fix crash inferring a with_metaclass call from a function caller (#3338)",
+    "date": "2026-10-08",
+    "files": [
+     "astroid/nodes/scoped_nodes/scoped_nodes.py"
+    ],
+    "functions": [
+     "FunctionDef.infer_call_result"
+    ],
+    "shows": [
+     "tests/test_inference.py::InferenceTest::test_infer_call_result_with_metaclass_function_caller"
+    ]
+   },
+   {
+    "repo": "pylint-dev/astroid",
+    "kind": "refactor",
+    "sha": "c5d140d41e114832879f45c44ad9409cd9dc9b5a",
+    "parent": "723fc332d268d8cb9e216e7278bfc6e4c148b0dc",
+    "title": "helpers: simplify Uninferable type error message",
+    "date": "2026-03-21",
+    "files": [
+     "astroid/helpers.py"
+    ],
+    "functions": [
+     "_object_type_is_subclass"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "lines": 37518,
+  "tried": {
+   "fix": 2,
+   "refactor": 4
+  },
+  "cases": [
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "fix",
+    "sha": "884437aef93e543ebaff3b9cdbe857ee47e7e00c",
+    "parent": "1b00618e787f40dfb21eba29caf8f8be7c8e1d93",
+    "title": "fix boolean logic for external url",
+    "date": "2026-07-29",
+    "files": [
+     "src/werkzeug/routing/map.py"
+    ],
+    "functions": [
+     "MapAdapter.build"
+    ],
+    "shows": [
+     "tests/test_routing.py::TestNoDomainMatching::test_build_relative"
+    ]
+   },
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "fix",
+    "sha": "051fd66352cf8b3f0797249858068dedaead6d39",
+    "parent": "795f4eaf6ef1fdc2fd1d7114c61ad384ede4322c",
+    "title": "fix trailing whitespace in WWW-Authenticate bearer",
+    "date": "2026-03-23",
+    "files": [
+     "src/werkzeug/datastructures/auth.py"
+    ],
+    "functions": [
+     "WWWAuthenticate.to_header"
+    ],
+    "shows": [
+     "tests/test_http.py::TestHTTPUtility::test_www_authenticate_header"
+    ]
+   },
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "refactor",
+    "sha": "b71ddc615fb5ac2248cb4e7df20d6eedd8f77b2b",
+    "parent": "456407ae4201661b14f726e1409db185418b6df7",
+    "title": "clean up on client disconnect",
+    "date": "2026-10-14",
+    "files": [
+     "src/werkzeug/_internal.py",
+     "src/werkzeug/serving.py"
+    ],
+    "functions": [
+     "WSGIRequestHandler.run_wsgi"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "refactor",
+    "sha": "e6596526497dfe12dcdf580a1ba8239f233a48fd",
+    "parent": "dbd1fa9ff7535e628cdc43cb728c3d668538e0fa",
+    "title": "annotate that response.location can be none",
+    "date": "2026-09-18",
+    "files": [
+     "src/werkzeug/sansio/response.py",
+     "src/werkzeug/test.py"
+    ],
+    "functions": [
+     "Client.resolve_redirect"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "refactor",
+    "sha": "6a604e005d95af8129ee314863be8ad6b240dead",
+    "parent": "87bd23357d4ca41f14a6f5a239afecc49e50e53d",
+    "title": "hide module getattr from typing",
+    "date": "2026-09-14",
+    "files": [
+     "src/werkzeug/datastructures/__init__.py",
+     "src/werkzeug/datastructures/accept.py"
+    ],
+    "functions": [
+     "__getattr__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/werkzeug",
+    "kind": "refactor",
+    "sha": "02f705324b6cd358aaea169df29f7851e5575ecb",
+    "parent": "7641d4990f06d583425a4e6ba25e9d2f18934885",
+    "title": "clean up docs and typing for `Request.mimetype`",
+    "date": "2026-09-14",
+    "files": [
+     "src/werkzeug/formparser.py",
+     "src/werkzeug/sansio/request.py"
+    ],
+    "functions": [
+     "Request._parse_content_type",
+     "Request.mimetype",
+     "Request.mimetype_params"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "lines": 140214,
+  "tried": {
+   "fix": 29,
+   "refactor": 9
+  },
+  "cases": [
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "5a33861e29c133e34a915a84de0c536ca877758e",
+    "parent": "52917b428a6a6697b35861ccfb9c5838e8be8f6b",
+    "title": "Fix symilar summary for empty input files (#12016)",
+    "date": "2026-12-15",
+    "files": [
+     "pylint/checkers/symilar.py"
+    ],
+    "functions": [
+     "_percent_duplicated",
+     "Symilar._get_similarity_report",
+     "SimilaritiesChecker.close"
+    ],
+    "shows": [
+     "tests/checkers/unittest_symilar.py::test_run_with_empty_files[multiple-empty-modules]",
+     "tests/checkers/unittest_symilar.py::test_run_with_empty_files[one-empty-module]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "5bd6fdb0e1fceec189896611a6100084dd37cbc9",
+    "parent": "27692017e1bff8091313ac658ea15e28de7f2869",
+    "title": "Fix FP ``unreachable`` after a terminating call in a generator expression (#11821)",
+    "date": "2026-12-09",
+    "files": [
+     "pylint/checkers/utils.py"
+    ],
+    "functions": [
+     "is_terminating_func",
+     "_is_deferred_in_generator_expression"
+    ],
+    "shows": [
+     "tests/checkers/unittest_utils.py::test_is_terminating_func_inside_generator_expression"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "f387929aad43ea627c3ea7f149b9f3a3460a63ae",
+    "parent": "69493b84cb8e76c93aae423c11984e2486fe0b8c",
+    "title": "Fix the \"Duplication\" report always showing zero duplicated lines (#11880)",
+    "date": "2026-12-08",
+    "files": [
+     "pylint/checkers/symilar.py"
+    ],
+    "functions": [
+     "SimilaritiesChecker.close"
+    ],
+    "shows": [
+     "tests/checkers/unittest_symilar.py::test_close_updates_duplicated_lines_stats"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "69493b84cb8e76c93aae423c11984e2486fe0b8c",
+    "parent": "26fff1a6ccc3ccb145dbda88d39d3d5b1bd1a648",
+    "title": "Fix a crash in symilar when stdout cannot encode the report (#11912)",
+    "date": "2026-12-08",
+    "files": [
+     "pylint/checkers/symilar.py"
+    ],
+    "functions": [
+     "Symilar._display_sims"
+    ],
+    "shows": [
+     "tests/checkers/unittest_symilar.py::test_report_with_characters_the_output_cannot_encode[cp1252-   print('caf\\xe9 ?')]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "c8818df438844716a83c89d5c5e078e1ce83eb84",
+    "parent": "df100a5fcb0a45888b5c8fce0e7c224607cb7eb8",
+    "title": "Fix false positive 'too-few-public-methods' (R0903) for subscripted generic classes (#11576)",
+    "date": "2026-12-06",
+    "files": [
+     "pylint/checkers/design_analysis.py"
+    ],
+    "functions": [
+     "MisdesignChecker.leave_classdef"
+    ],
+    "shows": [
+     "tests/checkers/unittest_design.py::TestDesignChecker::test_exclude_too_few_methods_subscripted_generic",
+     "tests/checkers/unittest_design.py::TestDesignChecker::test_exclude_too_few_methods_subscripted_generic_no_match",
+     "tests/checkers/unittest_design.py::TestDesignChecker::test_too_few_public_methods_subscripted_generic[\\n            class GrandParent:\\n                def method_one(self): pass\\n                def method_two(self): pass\\n            class Parent(GrandParent):\\n                def __class_getitem__(cls, item):\\n                    return super().__class_getitem__(item)\\n            class Child(Parent[str]):\\n                pass\\n            ]",
+     "tests/checkers/unittest_design.py::TestDesignChecker::test_too_few_public_methods_subscripted_generic[\\n            class Helper:\\n                def helper_m(self): pass\\n\\n            class Parent:\\n                def __class_getitem__(cls, item):\\n                    return super().__class_getitem__(item)\\n                def parent_m(self): pass\\n\\n            class Child(Helper, Parent[int]):\\n                pass\\n            ]",
+     "tests/checkers/unittest_design.py::TestDesignChecker::test_too_few_public_methods_subscripted_generic[\\n            class Parent:\\n                def __class_getitem__(cls, item):\\n                    return super().__class_getitem__(item)\\n                def method_one(self): pass\\n                def method_two(self): pass\\n            class Child(Parent[int]):\\n                pass\\n            ]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "5b22bc1f3e85dc0181bccbb1f2f258c66f38792e",
+    "parent": "d38ab9a36ee0f1bc146f2200dfe25eaaa4d7de75",
+    "title": "Fix --jobs=0 using a single process on cgroup v1 hosts (#11916)",
+    "date": "2026-12-05",
+    "files": [
+     "pylint/lint/run.py"
+    ],
+    "functions": [
+     "_query_cpu_cgroupsv1"
+    ],
+    "shows": [
+     "tests/test_pylint_runners.py::test_query_cpu_cgroupv1[-1-1024--None]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "d81a9893c3ebf41fc1f47d5533189a9dbce9b32d",
+    "parent": "edc8e376ba4affd43bc07571bdf3a90efc281ba7",
+    "title": "Refuse symlinks for the stats cache and crash report",
+    "date": "2026-11-29",
+    "files": [
+     "pylint/lint/caching.py",
+     "pylint/lint/utils.py"
+    ],
+    "functions": [
+     "save_results",
+     "prepare_crash_report"
+    ],
+    "shows": [
+     "tests/lint/test_caching.py::test_save_results_creates_a_private_directory",
+     "tests/lint/test_caching.py::test_save_results_does_not_follow_a_planted_symlink",
+     "tests/lint/test_caching.py::test_save_results_does_not_write_through_a_planted_hard_link",
+     "tests/lint/test_utils.py::test_prepare_crash_report_does_not_follow_a_planted_symlink"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "fix",
+    "sha": "0cc44c22574481d8689e193135af011d78ecf077",
+    "parent": "0e638f00799fe82939e9cf364d38984c44c4e3b8",
+    "title": "Fix a crash when the output stream cannot encode a message (#11672)",
+    "date": "2026-11-20",
+    "files": [
+     "pylint/reporters/base_reporter.py"
+    ],
+    "functions": [
+     "BaseReporter.writeln",
+     "BaseReporter._output_encoding",
+     "BaseReporter.reencode_output_after_unicode_error"
+    ],
+    "shows": [
+     "tests/reporters/unittest_reporting.py::test_writeln_through_a_chunked_writer_does_not_repeat_the_line",
+     "tests/reporters/unittest_reporting.py::test_writeln_through_colorama",
+     "tests/reporters/unittest_reporting.py::test_writeln_with_output_that_cannot_encode_the_string[TextIOWrapper-d\\xe9j\\xe0: ??????\\n]",
+     "tests/reporters/unittest_reporting.py::test_writeln_with_output_that_cannot_encode_the_string[TextIOWrapperWithoutEncoding-d?j?: ??????\\n]"
+    ]
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "refactor",
+    "sha": "ec78d27eb048ae2740d728c78dd2e7e808ddbb0d",
+    "parent": "ce2d578643acfbe74ac005ed301aa1a67b11205d",
+    "title": "Key the refactoring checker's return statements by function node",
+    "date": "2026-10-25",
+    "files": [
+     "pylint/checkers/refactoring/refactoring_checker.py"
+    ],
+    "functions": [
+     "RefactoringChecker.__init__",
+     "RefactoringChecker._init",
+     "RefactoringChecker.leave_functiondef",
+     "RefactoringChecker.visit_functiondef",
+     "RefactoringChecker._check_consistent_returns",
+     "RefactoringChecker._check_return_at_the_end"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "refactor",
+    "sha": "e4c969e56e772e3d4211714f0fecaff0c3f3ed24",
+    "parent": "cc609701f092ba24bb79d7c39494c9e16ac86aba",
+    "title": "Treat ``typing.NoReturn`` and ``typing.Never`` the same as ``NoReturn`` / ``Never``  (#11275)",
+    "date": "2026-08-15",
+    "files": [
+     "pylint/checkers/utils.py"
+    ],
+    "functions": [
+     "is_terminating_func"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pylint-dev/pylint",
+    "kind": "refactor",
+    "sha": "308472e2ed388f0e53d83c023ea5cdb77b7f843d",
+    "parent": "3aaceed0a80aa43b420c9e7a76f529a5746a7027",
+    "title": "[primer] Refactor ``Comparator.__iter__`` return type and split helpers",
+    "date": "2026-04-19",
+    "files": [
+     "pylint/testutils/_primer/comparator.py",
+     "pylint/testutils/_primer/primer_compare_command.py"
+    ],
+    "functions": [
+     "Comparator.__iter__",
+     "CompareCommand._create_comment",
+     "CompareCommand._format_new_messages",
+     "CompareCommand._format_missing_messages",
+     "CompareCommand._create_comment_for_package"
+    ],
+    "shows": []
+   }
+  ]
+ }
+]
