@@ -1,8 +1,8 @@
-"""CodeRabbit on the first 20 bugs and 10 refactors of the test list. `python rabbit.py prepare|run WORKDIR`, run can be restarted.
+"""CodeRabbit on the first 20 bugs and 10 refactors of a list. `python rabbit.py prepare|run WORKDIR dev|final`, run can be restarted.
 
 Each case is its own small repo with two commits named "before" and "after", so nothing in it says whether the change is a fix or a bug.
 """
-import json, re, subprocess, sys, time
+import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import bench
@@ -13,14 +13,27 @@ TAKE = {"fix": 20, "refactor": 10}
 def git(d, *a): subprocess.run(["git", "-C", str(d), "-c", "user.name=bench", "-c", "user.email=bench@example.com", "-c", "commit.gpgsign=false", *a], check=True, capture_output=True)
 
 
-def prepare(work):
+def counts(repo, old, new, files):
+    """How many functions a change touches, from the changed files alone."""
+    import bugproof as b
+    with tempfile.TemporaryDirectory() as t:
+        for side, ref in (("old", old), ("new", new)):
+            for f in files:
+                r = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:{f}"], capture_output=True)
+                if not r.returncode: p = Path(t, side, f); p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(r.stdout)
+        return len(b.changes(Path(t, "old"), Path(t, "new"), files)[0])
+
+
+def prepare(work, part):
     import bugproof as b
     out = []; repo = work / "sympy"
     for kind, want in TAKE.items():
-        n = 0
+        n = 0; skip = bench.SIZE[part][kind != "fix"] * bench.SIZE[part][2]
         for sha, parent, title, _, files in bench.CANDIDATES[kind]:
             if n == want: break
-            old, new = (sha, parent) if kind == "fix" else (parent, sha); d = work / "rabbit" / sha[:10]; t = work / "rabbit-tmp"
+            old, new = (sha, parent) if kind == "fix" else (parent, sha)
+            if skip: skip -= 0 < counts(repo, old, new, files) <= bench.MOST; continue
+            d = work / "rabbit" / sha[:10]; t = work / "rabbit-tmp"
             if not (d / ".git/case.json").exists():
                 subprocess.run(["rm", "-rf", str(d), str(t)], check=True); b.export(repo, old, d); b.export(repo, new, t)
             else: t = None
@@ -39,7 +52,7 @@ def prepare(work):
     (work / "rabbit.json").write_text(json.dumps(mixed, indent=1)); print(len(mixed), "cases ready")
 
 
-def run(work):
+def run(work, part):
     (work / "rabbit-out").mkdir(exist_ok=True)
     for i, c in enumerate(json.loads((work / "rabbit.json").read_text())):
         f = work / "rabbit-out" / f"{c['sha'][:10]}.jsonl"
@@ -51,4 +64,4 @@ def run(work):
 
 
 if __name__ == "__main__":
-    bench.CANDIDATES = json.loads((Path(__file__).parent / "results/candidates.json").read_text()); {"prepare": prepare, "run": run}[sys.argv[1]](Path(sys.argv[2]))
+    bench.CANDIDATES = json.loads((Path(__file__).parent / "results/candidates.json").read_text()); {"prepare": prepare, "run": run}[sys.argv[1]](Path(sys.argv[2]), sys.argv[3])

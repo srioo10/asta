@@ -106,7 +106,7 @@ def prove(part):
 def faster(part):
     import torch, bugproof as b
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:60]
+    work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:40]
     tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
     for s in range(0, len(jobs), 4):
         x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch)}], tokenize=False, add_generation_prompt=True) for _, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
@@ -118,7 +118,7 @@ def faster(part):
             try: r = b.improve(Path(c["dir"], "new"), ch, src, "/tmp", sandbox=False, budget=BUDGET[1])
             except Exception as e: r = {"verdict": "problem", "why": repr(e)[:300]}
         res.append({"sha": c["sha"], "function": ch["name"], "before": ch["new"], "after": src, **r}); Path(f"/kaggle/working/faster_{part}.json").write_text(json.dumps(res, indent=1)); print(len(res), ch["name"], r["verdict"], flush=True)
-    with ThreadPoolExecutor(2) as ex: list(ex.map(one, jobs))
+    for j in jobs: one(j)                                                   # one at a time, or the timings mean little
 
 
 def build(mode, part, out):
