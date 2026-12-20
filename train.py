@@ -5,6 +5,9 @@ tasks   puts one small bug at a time into other people's libraries and writes th
 sample  the model answers every prompt a few times (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
 Three libraries are held out from training, and `real` is the 90 SymPy cases that were already used for practice.
+
+Fixed before any training: the trained model is kept only if, with the same number of tries, it shows more of the real SymPy practice bugs than the
+untrained one and wins no more refactors. If it passes, both run once on the 60 fixes nobody has used yet, and that is the number to quote.
 """
 import ast, copy, json, os, random, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
