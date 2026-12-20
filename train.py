@@ -223,7 +223,7 @@ def learn():
     from trl import SFTConfig, SFTTrainer
     rows = pairs(given("tasks.json")[0], given("replies*.json"), [s for r in given("scores.json") for s in r], random.Random(0)); print(len(rows), "training answers", flush=True)
     m = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0})
-    args = SFTConfig(output_dir="/tmp/out", num_train_epochs=2, learning_rate=1e-4, per_device_train_batch_size=1, gradient_accumulation_steps=8, gradient_checkpointing=True, fp16=True, bf16=False, max_length=4096, warmup_ratio=.05, logging_steps=5, save_strategy="no", report_to="none", seed=0)
+    args = SFTConfig(output_dir="/tmp/out", num_train_epochs=2, learning_rate=1e-4, per_device_train_batch_size=1, gradient_accumulation_steps=8, gradient_checkpointing=True, fp16=True, bf16=False, max_length=4096, warmup_steps=.05, logging_steps=5, save_strategy="no", report_to="none", seed=0)
     tr = SFTTrainer(model=m, args=args, train_dataset=Dataset.from_list(rows), peft_config=LoraConfig(r=16, lora_alpha=32, task_type="CAUSAL_LM", target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])); tr.train()
     tr.model.save_pretrained("/kaggle/working/adapter"); print([round(h["loss"], 3) for h in tr.state.log_history if "loss" in h], flush=True)
 
