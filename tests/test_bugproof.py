@@ -1,0 +1,104 @@
+import subprocess, sys
+from pathlib import Path
+
+import pytest
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import bugproof as b
+
+OLD = '''
+def mean(xs, skip=0):
+    """Average."""
+    if not xs: return 0
+    total = 0
+    for x in xs[skip:]: total += x
+    return total / len(xs)
+
+class Box:
+    def __init__(self, n): self.n = n
+    def _grow(self, k): return self.n + k if k > 7 else self.n
+    def grow(self, k): return self._grow(k)
+'''
+TESTS = '''
+from pkg.calc import mean, Box
+def test_mean():
+    a = [1, 2, 3]
+    assert mean(a) == 2
+def test_box():
+    assert Box(4).grow(3) == 4
+'''
+
+
+@pytest.fixture
+def go(tmp_path):
+    def run(new, old=OLD, tests=TESTS, seconds=20):
+        for side, src in (("old", old), ("new", new)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "tests").mkdir(); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(src); (d / "tests/test_calc.py").write_text(tests)
+        o, n = tmp_path / "old", tmp_path / "new"; todo, _ = b.changes(o, n, ["pkg/calc.py"]); pair = b.Pair(o, n)
+        try: return {c["name"]: b.hunt(pair, c, b.seeds(n, c), seconds) for c in todo}
+        finally: pair.close()
+    return run
+
+
+def test_crash_on_empty_list_is_found(go):
+    hit = go(OLD.replace("    if not xs: return 0\n", ""))["mean"]
+    assert hit["kind"] == "now crashes" and "ZeroDivisionError" in hit["new"]
+
+
+def test_off_by_one_behind_a_private_method(go): assert go(OLD.replace("k > 7", "k > 8"))["Box._grow"]["kind"] == "now gives a different result"
+
+
+def test_rewrite_with_same_behaviour_is_quiet(go): assert go(OLD.replace("for x in xs[skip:]: total += x", "total = sum(xs[skip:])"), seconds=5) == {"mean": None}
+
+
+def test_random_results_are_not_reported(go):
+    src = "import random\ndef pick(n):\n    return random.random() + n\n"
+    assert go(src.replace("+ n", "+ n + 0"), src, "from pkg.calc import pick\ndef test_p(): assert pick(1)\n", 5) == {"pick": None}
+
+
+def test_hang_is_found(go):
+    src = "def down(n):\n    while n > 0: n -= 1\n    return n\n"
+    assert go(src.replace("n > 0", "n != 0"), src, "from pkg.calc import down\ndef test_d(): assert down(3) == 0\n", 12)["down"]["kind"] == "now hangs"
+
+
+def test_docs_and_hints_are_not_changes(tmp_path):
+    for d, s in (("o", OLD), ("n", OLD.replace("Average.", "The average.").replace("skip=0", "skip: int = 0"))): (tmp_path / d).mkdir(); (tmp_path / d / "a.py").write_text(s)
+    assert b.changes(tmp_path / "o", tmp_path / "n", ["a.py"])[0] == []
+
+
+def test_sandbox_hides_home_and_network(go, tmp_path):
+    (secret := tmp_path / "secret").write_text("x")
+    src = f"import os, socket\ndef look():\n    r = os.path.exists({str(secret)!r})\n    try: socket.create_connection(('1.1.1.1', 53), 1); n = True\n    except OSError: n = False\n    return 0\n"
+    hit = go(src.replace("return 0", "return (r, n)"), src, "from pkg.calc import look\ndef test_l(): look()\n")["look"]
+    assert hit["new"] == "tuple: (False, False)"
+
+
+def test_model_replies_become_cases():
+    got = b.cases_from("x\n```python\nfrom m import f\nf(1)\n```\n```python\nbad(\n```\n```python\nimport m\n```")
+    assert [c["code"] for c in got] == ["from m import f\nresult = f(1)"]
+    two = b.cases_from("```python\nx = [1]\nprint(f(x))\nx.pop()\n```"); assert [c["code"] for c in two] == ["x = [1]\nresult = f(x)", "x = [1]\nprint(f(x))\nresult = x.pop()"]
+
+
+def test_cleanups_only_report_what_got_worse():
+    ch = {"file": "a.py", "name": "f", "old": "def f(a):\n    return a", "new": "def f(a):\n    b = 2\n    return a"}
+    assert b.cleanups(ch, None) == ["sets but never uses: b"] and b.cleanups({**ch, "old": ch["new"]}, None) == []
+
+
+def test_command_on_a_real_repo(tmp_path):
+    r = tmp_path / "r"; (r / "tests").mkdir(parents=True); (r / "calc.py").write_text(OLD); (r / "tests/test_calc.py").write_text(TESTS.replace("pkg.calc", "calc"))
+    for c in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]): subprocess.run(["git", "-C", str(r), *c], check=True)
+    (r / "calc.py").write_text(OLD.replace("    if not xs: return 0\n", "")); x = subprocess.run([sys.executable, str(Path(b.__file__)), str(r), "--seconds", "20"], capture_output=True, text=True)
+    assert x.returncode == 1 and "now crashes" in x.stdout and "def test_mean_0" in x.stdout, x.stdout + x.stderr
+
+
+def test_attributes_lead_to_private_methods(go):
+    src = "class N:\n    def __init__(self, v): self.v = v\n    def _check_is_small(self): return self.v < 5\n    @property\n    def is_small(self): return self._check_is_small()\n"
+    assert go(src.replace("< 5", "<= 5"), src, "from pkg.calc import N\ndef test_n():\n    assert N(3).is_small\n")["N._check_is_small"]["kind"] == "now gives a different result"
+
+
+def test_printed_addresses_are_ignored(go):
+    src = "def say(x):\n    print(object()); return x\n"
+    assert go(src.replace("return x", "return x + 0"), src, "from pkg.calc import say\ndef test_s(): assert say(1) == 1\n", 3) == {"say": None}
+
+
+def test_rounding_noise_and_type_names_are_minor():
+    assert b.tiny("float: -3.4e-17", "float: -2.7e-17") and b.tiny("bool: True", "BooleanTrue: True") and b.tiny("tuple: (1.0, 2.0000000000001)", "tuple: (1.0, 2.0)")
+    assert not b.tiny("float: 1.5", "float: 1.6") and not b.tiny("int: 3", "int: 4") and not b.tiny("list: [1.0]", "list: [1.0, 1.0]")
