@@ -1,8 +1,8 @@
-"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|claims|search|ideas|prove|faster dev|final OUTDIR` writes a kernel folder.
+"""Benchmark on real SymPy history, run on Kaggle. `python bench.py build gen|claims|search|ideas|prove|faster dev|final|fresh OUTDIR` writes a kernel folder.
 
 A bug case takes a real fix and goes backwards: old is the fixed code, new is the code before it, so the change brings a real bug back.
 A refactor case goes forwards. `dev` is the first 60 fixes and 30 refactors of the shuffled list: they were the real test for the first version and are
-practice for this one. `final` is the 60 and 30 after those.
+practice for this one. `final` is the 60 and 30 after those, used up by the test at b48cf43. `fresh` is the next 60 and the last 14 refactors.
 Fixed before any list was run: a bug is caught if any changed function shows a proven difference, and a refactor with one is looked at by
 hand as a possible false alarm. Differences marked odd (rounding noise, type names, crashes on senseless input) are counted separately.
 gen asks the models (GPU), claims asks them only for scripts that show a reviewer's comment. search runs the input search and Ruff, ideas runs what the models came up with (both CPU).
@@ -12,7 +12,7 @@ import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SIZE = {"dev": (60, 30, 0), "final": (60, 30, 1)}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
+SIZE = {"dev": ((60, 0), (30, 0)), "final": ((60, 60), (30, 30)), "fresh": ((60, 120), (14, 60))}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
 
 
 def load(part, work):
@@ -20,8 +20,8 @@ def load(part, work):
     repo = work / "sympy"
     if not repo.exists(): subprocess.run(["git", "clone", "-q", "https://github.com/sympy/sympy.git", str(repo)], check=True)
     out = []
-    for kind, want in zip(("fix", "refactor"), SIZE[part]):
-        rows, n, skip = CANDIDATES[kind], 0, want * SIZE[part][2]
+    for kind, (want, skip) in zip(("fix", "refactor"), SIZE[part]):
+        rows, n = CANDIDATES[kind], 0
         for sha, parent, title, date, files in rows:
             if n == want: break
             old, new = (sha, parent) if kind == "fix" else (parent, sha); d = work / "trees" / sha[:10]

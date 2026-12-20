@@ -28,7 +28,7 @@ def prepare(work, part):
     import asta as b
     out = []; repo = work / "sympy"
     for kind, want in TAKE.items():
-        n = 0; skip = bench.SIZE[part][kind != "fix"] * bench.SIZE[part][2]
+        n = 0; skip = bench.SIZE[part][kind != "fix"][1]
         for sha, parent, title, _, files in bench.CANDIDATES[kind]:
             if n == want: break
             old, new = (sha, parent) if kind == "fix" else (parent, sha)

@@ -474,6 +474,11 @@ def ask_server(url, prompt, n=3):
     return out
 
 
+def ask(model, prompt):
+    """A URL is a server on this machine. Anything else is a model in opencode, which may run on someone else's."""
+    return ask_server(model, prompt, 1)[0] if re.match(r"https?://", model) else ask_opencode(model, prompt)
+
+
 def ask_opencode(model, prompt):
     """One answer from a model in opencode. Started in an empty folder, so the prompt is all it sees."""
     with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
@@ -816,7 +821,7 @@ def report(claim, r, pair, done, i):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__); p.add_argument("repo", nargs="?", default="."); p.add_argument("--old", default="HEAD", help="commit to compare with"); p.add_argument("--new", help="commit to check, or your uncommitted work if left out")
-    p.add_argument("--seconds", type=int, default=60, help="time per changed function"); p.add_argument("--model", metavar="URL", help="a local llama-server, asked for more ideas when there's no proof yet"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []
+    p.add_argument("--seconds", type=int, default=60, help="time per changed function"); p.add_argument("--model", metavar="URL|NAME", help="writes more tests when the search has no proof: the URL of a local llama-server, or an opencode model like opencode/deepseek-v4.1-flash-free, which sends the changed code to that provider"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []
     if a.faster and not a.model: sys.exit("--faster needs --model")
     if not shutil.which("bwrap"): sys.exit("needs bwrap (bubblewrap), so the code it runs can't touch your files")
     repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip()); venv = repo / ".venv/bin/python"; python = a.python or (str(venv) if venv.exists() else sys.executable)
@@ -828,13 +833,13 @@ def main():
             except SyntaxError as e: sys.exit(f"{f}:{e.lineno} doesn't parse: {e.msg}")
         todo, rest = changes(old, new, files); pair = Pair(old, new, python); quiet, tidy, quick, done = [], [], [], set()
         print(f"{len(todo)} changed functions in {len(files)} files\n")
-        for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [r for ch in meant(todo, c)[0][:1] for r in ask_server(a.model, claim_prompt(ch, c["text"], new), 1)] if a.model else ()), pair, done, i)
+        for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [ask(a.model, claim_prompt(ch, c["text"], new)) for ch in meant(todo, c)[0][:1]] if a.model else ()), pair, done, i)
         for i, ch in enumerate(todo):
             if ch["name"] in done: continue
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
-            if not hit and a.model and "broken" not in stats: hit = hunt(pair, ch, [c for r in ask_server(a.model, ideas_prompt(ch, new)) for c in cases_from(r)], a.seconds, stats=stats)
+            if (not hit or hit.get("odd")) and a.model and "broken" not in stats: hit = dig(pair, ch, new, lambda p: ask(a.model, p), stats=(tried := {})) or hit; stats["runs"] += tried["runs"]
             if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
-            if a.faster and not hit and (src := next((r for t in ask_server(a.model, rewrite_prompt(ch, new), 1) if (r := rewritten(ch, t))), None)):
+            if a.faster and not hit and (src := next((r for t in [ask(a.model, rewrite_prompt(ch, new))] if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
