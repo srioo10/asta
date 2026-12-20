@@ -43,4 +43,4 @@ def test_it_only_learns_from_scripts_that_won():
     said = [{"model": "student", "replies": {"a": [say("lose1", "near1"), say("good1")], "b": [say("lose2")], "c": [say("held1")]}}, {"model": "teacher", "replies": {"a": [say("good2", "lose3")]}}]
     marks = [("student", "a", [["miss", "touched"], ["win"]]), ("student", "b", [["touched"]]), ("student", "c", [["win"]]), ("teacher", "a", [["win", "miss"]])]
     rows = t.pairs(todo, said, [{"model": m, "id": i, "tries": [{"scripts": s} for s in x]} for m, i, x in marks], t.random.Random(0))
-    assert [r["prompt"][0]["content"] for r in rows] == ["a"] and sorted(x.strip() for x in t.blocks(rows[0]["completion"][0]["content"])) == ["good1", "good2", "near1"]
+    assert [r["prompt"][0]["content"] for r in rows] == ["a" + b.RULES] and sorted(x.strip() for x in t.blocks(rows[0]["completion"][0]["content"])) == ["good1", "good2", "near1"]

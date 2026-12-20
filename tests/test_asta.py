@@ -194,3 +194,9 @@ def test_the_model_hears_what_its_scripts_did_and_tries_again(tmp_path):
     try: hit = b.dig(pair, ch, new, ask)
     finally: pair.close()
     assert (hit["old"], hit["new"]) == ("int: 12", "int: 4") and len(heard) == 2 and "in Box.grow" in heard[0] and "both gave int: 4" in heard[1]
+
+
+@pytest.mark.parametrize("script, why", [("import pkg.calc as m\nm.mean = len\nm.mean([1])", "changes the library itself"), ("from pkg.calc import Box\nsetattr(Box, 'n', 3)\nBox(1).n", "changes the library itself"),
+    ("from pkg.calc import mean\ntry:\n    r = mean(1)\nexcept TypeError:\n    r = 0\nr", "catches exceptions"), ("from pkg.calc import Box\nBox(1)._grow(8)", "uses a private name"), ("from pkg.calc import _hidden\n_hidden(1)", "uses a private name"),
+    ("from pkg.calc import Box\nb = Box(1)\nb.n = 5\nb.grow(9)", None), ("from pkg.calc import Box\nclass Mine(Box):\n    def _own(self): return 1\nMine(1)._own()", None)])
+def test_scripts_that_force_a_difference_are_noticed(script, why): assert b.unfair(b.cases_from(f"```python\n{script}\n```")[-1]) == why

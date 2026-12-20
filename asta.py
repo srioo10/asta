@@ -513,17 +513,33 @@ def happened(c, x, y, edited):
     return f"both gave {outcome(x)[:160]}{near}" if not differs(x, y) else f"differed only in a way that doesn't count, {outcome(x)[:120]} and {outcome(y)[:120]}{near}"
 
 
+RULES = "\n\nUse the library the way its users do. A script doesn't count if it replaces or patches anything in the library, catches exceptions, or uses names that start with an underscore."
+
+
+def unfair(c):
+    """Ways a model can force a difference without showing a bug. Patching the library proves nothing at all, the others make it minor."""
+    tree = ast.parse(c["setup"] + "\n" + c["code"]); nodes = list(ast.walk(tree)); brought = {(a.asname or a.name).split(".")[0] for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    def base(n):
+        while isinstance(n, (ast.Attribute, ast.Subscript, ast.Call)): n = n.func if isinstance(n, ast.Call) else n.value
+        return getattr(n, "id", "")
+    if any(isinstance(n, (ast.Attribute, ast.Subscript)) and isinstance(n.ctx, (ast.Store, ast.Del)) and base(n) in brought or isinstance(n, ast.Call) and called(n) in ("setattr", "delattr") and n.args and base(n.args[0]) in brought for n in nodes) or re.search(r"\bmock\b|monkeypatch|sys\.modules", c["setup"] + c["code"]): return "changes the library itself"
+    if any(isinstance(n, ast.Try) for n in nodes): return "catches exceptions"
+    own = {n.name for n in nodes if isinstance(n, (ast.FunctionDef, ast.ClassDef))} | {n.attr for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)} | {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {a.arg for a in nodes if isinstance(a, ast.arg)}
+    used = {n.attr if isinstance(n, ast.Attribute) else n.id for n in nodes if isinstance(n, (ast.Attribute, ast.Name))} - own
+    if any(u.startswith("_") and u.strip("_") and not u.endswith("__") for u in used): return "uses a private name"
+
+
 def minor(x, y, c):
-    """For a script the model thought about: if it only uses public names and worked before, a crash now counts, whatever its type."""
-    return odd(x, y, c) and not ("ok" in x and "error" in y and not private(c))
+    """For a script a model wrote: if it's fair and worked before, a crash now counts, whatever its type."""
+    return bool(unfair(c)) or odd(x, y, c) and not ("ok" in x and "error" in y)
 
 
 def dig(pair, ch, root, ask, rounds=3, stats=None):
     """The model writes scripts, sees what each one did, and tries again. Only a steady, sensible difference counts, the same as for the search."""
     stats = stats if stats is not None else {}; stats.update(rounds=0, runs=0); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; told, weak = [], None
-    base = ideas_prompt(ch, root) + f"\n\nThe whole function after the change:\n```python\n{(ch['new'] or ch['old'])[:9000]}\n```" + ("\n\nIt is used here:\n" + "\n\n".join(f"```python\n# {c[:1200]}\n```" for c in use) if (use := callers(ch, root)) else "")
+    base = ideas_prompt(ch, root) + f"\n\nThe whole function after the change:\n```python\n{(ch['new'] or ch['old'])[:9000]}\n```" + ("\n\nIt is used here:\n" + "\n\n".join(f"```python\n# {c[:1200]}\n```" for c in use) if (use := callers(ch, root)) else "") + RULES
     for _ in range(rounds):
-        cases = cases_from(ask(base + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(told[-14:]) + "\n\nWork out why not, then write 6 different ones." if told else "")))[:30]; stats["rounds"] += 1
+        cases = cases_from(ask(base + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(told[-14:]) + "\n\nWork out why not, then write 6 different ones." if told else "")))[:30]; stats["rounds"] += 1; told += [f"```python\n{c['code'][-700:]}\n```\nThis changes the library itself, so it doesn't count." for c in cases if unfair(c) == "changes the library itself"]; cases = [c for c in cases if unfair(c) != "changes the library itself"]
         if not cases: continue
         a, b = pair.run(ch, cases, 6); stats["runs"] += len(cases)
         if isinstance(a, dict) or isinstance(b, dict): stats["broken"] = (a if isinstance(a, dict) else b)["broken"]; return None
@@ -532,7 +548,7 @@ def dig(pair, ch, root, ask, rounds=3, stats=None):
                 hit = {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": minor(x, y, c)}
                 if not hit["odd"]: return hit
                 weak = hit
-            told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}.")
+            told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}{f', and it {why}' if (why := unfair(c)) else ''}.")
     return weak
 
 

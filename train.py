@@ -110,6 +110,11 @@ def tasks():
     Path("/kaggle/working/tasks.json").write_text(json.dumps(out)); print(len(jobs), "made", len(out), "kept", Counter((t["set"], t.get("repo")) for t in out), Counter(t.get("bug") for t in out))
 
 
+def asked(t):
+    import asta as b
+    return t["prompt"][:14000] + b.RULES
+
+
 def given(name): return [json.loads(p.read_text()) for p in sorted(Path("/kaggle/input").rglob(name))]
 
 
@@ -119,7 +124,7 @@ def sample(g, compare=False):
     todo = given("tasks.json")[0]; mine = [t for t in todo if t["set"] != "train"] if compare else todo[g::2]; model = RIVALS[g] if compare else MODEL; lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time()
     more = dict(limit_mm_per_prompt={"image": 0, "video": 0}) if "3.5" in model else {}
     llm = LLM(model, dtype="half", max_model_len=6144, gpu_memory_utilization=.9, seed=g, **(dict(enable_lora=True, max_lora_rank=16) if lora else {}), **more)
-    got = llm.chat([[{"role": "user", "content": t["prompt"][:14000]}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=900), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
+    got = llm.chat([[{"role": "user", "content": asked(t)}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=900), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
     Path(f"/kaggle/working/replies{g}.json").write_text(json.dumps({"model": model, "replies": {t["id"]: [o.text for o in r.outputs] for t, r in zip(mine, got)}})); print(model, len(got), "prompts", round(time.time() - t0), "s", flush=True)
 
 
@@ -131,14 +136,14 @@ def blocks(reply):
 def judge(pair, ch, reply):
     """For each script in a reply: win, touched (ran the changed lines) or miss, and what it showed."""
     import asta as b
-    cases = [(i, c) for i, s in enumerate(blocks(reply)) for c in b.cases_from(f"```python\n{s}```")[-3:]]; out = ["miss"] * len(blocks(reply)); shown = {}
+    cases = [(i, c) for i, s in enumerate(blocks(reply)) for c in b.cases_from(f"```python\n{s}```")[-3:] if b.unfair(c) != "changes the library itself"]; out = ["miss"] * len(blocks(reply)); shown = {}
     if not cases: return out, shown
     x, y = pair.run(ch, [c for _, c in cases]); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}
     if isinstance(x, dict) or isinstance(y, dict): return out, shown
     for (i, c), p, q in zip(cases, x, y):
         if out[i] == "win": continue
         if edited & ({(0, l) for l in p["lines"]} | {(1, l) for l in q["lines"]}): out[i] = "touched"
-        if (kind := b.differs(p, q)) and not b.odd(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [c["code"][-300:], b.outcome(p)[:200], b.outcome(q)[:200]]
+        if (kind := b.differs(p, q)) and not b.minor(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [c["code"][-300:], b.outcome(p)[:200], b.outcome(q)[:200]]
     return out, shown
 
 
@@ -188,7 +193,7 @@ def pairs(todo, said, scores, rng, each=2):
         rng.shuffle(win); rest = list(b["touched"]); rng.shuffle(rest)
         for k in range(min(each, -(-len(win) // 6))):
             mine = win[k * 6:k * 6 + 6]; mine += rest[:6 - len(mine)]; rng.shuffle(mine)
-            out.append({"prompt": [{"role": "user", "content": t["prompt"][:14000]}], "completion": [{"role": "assistant", "content": "\n\n".join(f"```python\n{s}\n```" for s in mine)}]})
+            out.append({"prompt": [{"role": "user", "content": asked(t)}], "completion": [{"role": "assistant", "content": "\n\n".join(f"```python\n{s}\n```" for s in mine)}]})
     return out
 
 
@@ -222,7 +227,7 @@ def teach(tasks, out, scores=None):
             for wait in (0, 20, 90):
                 if bad[0] >= 12: return                                                 # it has stopped answering, so stop asking
                 time.sleep(wait)
-                try: said = words(subprocess.run(["opencode", "run", "--archived", "-m", TEACHER, "--agent", "plan", "--format", "json", t["prompt"][:14000] + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=400, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"}).stdout)
+                try: said = words(subprocess.run(["opencode", "run", "--archived", "-m", TEACHER, "--agent", "plan", "--format", "json", asked(t) + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=400, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"}).stdout)
                 except (subprocess.TimeoutExpired, ValueError, KeyError): said = ""
                 with lock:
                     bad[0] = 0 if blocks(said) else bad[0] + 1
