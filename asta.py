@@ -484,10 +484,10 @@ class Limited(Exception):
     def __init__(self, seconds): super().__init__(f"the model's usage limit is reached, try again in {seconds // 60 + 1:.0f} minutes"); self.seconds = seconds
 
 
-def ask_opencode(model, prompt):
-    """One answer from a model in opencode. Started in an empty folder, so the prompt is all it sees."""
+def ask_opencode(model, prompt, folder=None, end="\n\nReply with the code blocks only. Don't use any tools."):
+    """One answer from a model in opencode. Started in an empty folder unless it's given one, so the prompt is all it sees."""
     with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
-        try: r = subprocess.run(["opencode", "run", "--archived", "-m", model, "--agent", "plan", "--format", "json", prompt + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"})
+        try: r = subprocess.run(["opencode", "run", "--archived", "-m", model, "--agent", "plan", "--format", "json", prompt + end], cwd=folder or empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"})
         except subprocess.TimeoutExpired: return ""
     parts = []
     for l in r.stdout.splitlines():

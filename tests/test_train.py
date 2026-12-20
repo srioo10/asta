@@ -49,3 +49,8 @@ def test_it_only_learns_from_scripts_that_won():
 def test_the_reward_prefers_answers_that_show_the_bug():
     assert t.worth(["win"]) > t.worth(["touched"] * 6) > t.worth(["miss"] * 6) == 0 and t.worth(["win"] * 6) == 2 > t.worth(["win"] * 3) and t.worth(["win"] * 9) == 2
     e = t.edge([0, 0, 2, 0]); assert e[2] > 0 > e[0] and abs(sum(e)) < 1e-9 and t.edge([1, 1, 1]) == [0, 0, 0]
+
+
+def test_an_agents_verdict_is_read_from_its_last_message():
+    import versus as v
+    assert v.verdict("I'll look.\nOK so far\n**BUG**\nIt drops `x`.\n```python\nf(1)\n```") == ("BUG", "**\nIt drops `x`.", ["f(1)\n"]) and v.verdict("OK\nSame thing.") == ("OK", "Same thing.", []) and v.verdict("hm")[0] is None
