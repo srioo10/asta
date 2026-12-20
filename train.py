@@ -309,7 +309,9 @@ def teach(tasks, out, scores=None):
 NEEDS = "mpmath more-itertools typeguard attrs referencing rpds-py jsonschema-specifications webencodings six wcwidth text-unidecode setuptools numpy"
 
 
-def build(mode, rnd, out):
+def build(mode, rnd, out, taught=""):
+    """`learn` uses only the student's own winning scripts, unless a fourth argument says the teacher's are there too."""
+    taught = bool(taught)
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0]
@@ -318,9 +320,9 @@ def build(mode, rnd, out):
     elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     else: code += "\n\nif True:\n" + pip(NEEDS) + f"    {mode}()\n"
-    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}", "asta-score-teacher"], "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd in ("teacher", "first") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
+    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": ["asta-tasks-0"] + ([f"asta-learn-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd in ("teacher", "first") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
-if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:5]))
+if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:6]))

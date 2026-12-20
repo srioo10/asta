@@ -69,3 +69,10 @@ def test_the_search_carries_on_from_a_models_script(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new); said = "```python\ncut(9)\n```"
     try: assert t.judge(pair, ch, said)[0] == ["touched"] and t.carry_on(pair, ch, [said], 15)["proven"] and t.carry_on(pair, ch, ["nothing"]) is None
     finally: pair.close()
+
+
+def test_training_only_asks_for_the_teacher_when_told_to(tmp_path):
+    import json
+    for taught in ("", "yes"):
+        t.build("learn", "0", tmp_path, taught); m = json.loads((tmp_path / "kernel-metadata.json").read_text())
+        assert ("srioocode/asta-score-teacher" in m["kernel_sources"]) == bool(taught) == bool(m["dataset_sources"]) and "srioocode/asta-score-0" in m["kernel_sources"]
