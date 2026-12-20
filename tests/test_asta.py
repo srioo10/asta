@@ -223,27 +223,7 @@ def test_a_package_deep_inside_a_big_repo(tmp_path):
     finally: pair.close()
 
 
-def test_a_helper_is_reached_through_the_tests_of_its_callers(tmp_path):
-    for side, n in (("old", 1), ("new", 2)):
-        d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def _helper(x): return x + {n}\ndef _middle(x): return _helper(x)\n")
-        (d / "top.py").write_text("from pkg.deep import _middle\ndef shown(x): return _middle(x)\n"); t = tmp_path / side / "tests"; t.mkdir(); (t / "test_other.py").write_text("from pkg.top import shown\ndef test_it(): assert shown(3) in (4, 5)\n")
-    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new)
-    try: assert b.climb(new, ch) == {"_middle": 1, "shown": 2} and b.scout(pair, ch, new, 10)[0] == set() and b.scout(pair, ch, new, 10, far=True)[0] == {"tests/test_other.py::test_it"} and not b.check(pair, ch, new, 10)["odd"]
-    finally: pair.close()
 
-
-def test_a_whole_test_keeps_its_loop_and_gives_back_what_it_saw():
-    c = b.noted({"setup": "import os\nK = 2", "code": "def test_a():\n    for i in (1, 2):\n        assert i * K == 5, 'no'\n    assert True\ntest_a()\nresult = None", "pkg": ""}); ns = {}
-    exec(c["setup"] + "\n" + c["code"], ns); assert ns["result"] == [2, 4, True] and "os" not in c["setup"]
-
-
-def test_tests_with_loops_still_lead_to_the_change(tmp_path):
-    for side, cut in (("old", 50), ("new", 5)):
-        d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "deep.py").write_text(f"def _helper(x): return min(x, {cut})\ndef shown(x): return _helper(x)\n")
-        t = tmp_path / side / "tests"; t.mkdir(); (t / "test_other.py").write_text("from pkg.deep import shown\ndef test_it():\n    for a, b in [(1, 1), (2, 2)]:\n        assert shown(a) == b\n")
-    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/deep.py"])[0][0]; pair = b.Pair(old, new)
-    try: assert not b.check(pair, ch, new, 20)["odd"]
-    finally: pair.close()
 
 
 def test_names_a_model_forgot_are_filled_in(tmp_path):

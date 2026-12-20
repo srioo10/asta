@@ -109,31 +109,9 @@ def wanted(name):
     parts = name.split("."); return {parts[-1]}, set(parts[:-1])
 
 
-def climb(root, ch, hops=3, most=25):
-    """Who calls the changed function, and who calls them. A helper is often only tested through these. Gives each name and how many calls away it is."""
-    parts = ch["name"].split("."); start = parts[-2] if parts[-1].startswith("__") and len(parts) > 1 else parts[-1]; up, now, texts = {}, {start}, {}
-    for p in root.rglob("*.py"):
-        f = p.relative_to(root).as_posix()
-        if re.search(r"(^|/)(tests?/|test_|\.)|_test\.py$", f): continue
-        try: texts[p] = p.read_text()
-        except (OSError, UnicodeDecodeError): pass
-    trees = {}
-    for hop in range(1, hops + 1):
-        word = re.compile(r"\b(" + "|".join(map(re.escape, now)) + r")\b"); new = set()
-        for p, text in texts.items():
-            if not word.search(text): continue
-            if p not in trees: trees[p] = list(functions(t)) if (t := _tree(text)) else []
-            for n, fn in trees[p]:
-                last = n.split(".")[-2] if fn.name.startswith("__") and "." in n else fn.name
-                if len(last) > 2 and last not in now and last not in up and last != start and any(isinstance(x, (ast.Name, ast.Attribute)) and (x.id if isinstance(x, ast.Name) else x.attr) in now for x in ast.walk(fn)): new.add(last)
-        if not new or len(new) > most: break                 # a name half the project uses says nothing about where to look
-        up.update(dict.fromkeys(new, hop)); now = new
-    return up
-
-
-def test_files(root, file, name, via=()):
+def test_files(root, file, name):
     stem, (direct, owner) = Path(file).stem, wanted(name); found = []
-    names = re.compile(r"\b(" + "|".join(map(re.escape, sorted(direct | owner | set(via)))) + r")\b")
+    names = re.compile(r"\b(" + "|".join(map(re.escape, sorted(direct | owner))) + r")\b")
     for p in root.rglob("*.py"):
         if not (p.name.startswith("test") or p.name.endswith("_test.py")) or any(x.startswith(".") for x in p.relative_to(root).parts): continue
         try: text = p.read_text()
@@ -172,30 +150,17 @@ def head_of(tree):
 
 def whole_tests(root, ch):
     """The project's own tests as cases, likeliest first. Running them shows which ones really get to the changed code."""
-    out = []; last = ch["name"].split(".")[-1]; direct, owner = wanted(ch["name"]); via = ch.get("via", {})
-    for f, text in test_files(root, ch["file"], ch["name"], ch.get("via", ())):
+    out = []; last = ch["name"].split(".")[-1]; direct, owner = wanted(ch["name"]);
+    for f, text in test_files(root, ch["file"], ch["name"]):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
         for own, n in [("", n) for n in tree.body] + [(c.name, n) for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body]:
             if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or re.search(r"skip|xfail|fixture|patch|\bgiven|staticmethod|classmethod", " ".join(map(ast.unparse, n.decorator_list)), re.I): continue
             ready = given(n, tree, own); n = copy.deepcopy(n); n.decorator_list = []; n.args = ast.arguments([], [], None, [], [], None, []); body = n.body
-            words = Counter(re.findall(r"[A-Za-z_]\w{3,}", ast.unparse(n))); near = sum(min(k, 5) * (4 if w in direct else 2 if w in owner else 4 - via[w] if w in via else len(w) > 4 and w in last) for w, k in words.items())
+            words = Counter(re.findall(r"[A-Za-z_]\w{3,}", ast.unparse(n))); near = sum(min(k, 5) * (4 if w in direct else 2 if w in owner else len(w) > 4 and w in last) for w, k in words.items())
             for lines in ready: n.body = ast.parse("\n".join(lines)).body + body; out.append((-near, len(out), {"setup": head, "code": f"{ast.unparse(n)}\n{n.name}()\nresult = None", "pkg": pkg, "test": f"{f}::{n.name}"}))
     return [c for _, _, c in sorted(out, key=lambda x: x[:2])]
-
-
-class Noted(ast.NodeTransformer):
-    """Turns each assert into writing down the values it looks at."""
-    def visit_Assert(self, n):
-        vals = [v for v in ([n.test.left, *n.test.comparators] if isinstance(n.test, ast.Compare) else [n.test]) if not isinstance(v, ast.Constant)] or [n.test]
-        return [ast.Expr(ast.Call(ast.Attribute(ast.Name("_seen", ast.Load()), "append", ast.Load()), [v], [])) for v in vals]
-
-
-def noted(c):
-    """A whole test that gives back what it saw instead of passing or failing, so its inputs can be changed too. Keeps the loops and setup that pieces lose."""
-    fn = Noted().visit(ast.parse(c["code"]).body[0]); fn.body = [*ast.parse("_seen = []").body, *fn.body, ast.Return(ast.Name("_seen", ast.Load()))]
-    t = ast.Module([fn, *ast.parse(f"result = {fn.name}()").body], []); return short_setup({"setup": c["setup"], "code": ast.unparse(ast.fix_missing_locations(t)), "pkg": c["pkg"]})
 
 
 class Inline(ast.NodeTransformer):
@@ -207,7 +172,7 @@ class Inline(ast.NodeTransformer):
 def seeds(root, ch, most=300, reached=()):
     """Pieces of the project's tests and docs to start from. Tests that were seen reaching the changed code come first."""
     direct, owner = wanted(ch["name"]); out = []
-    for f, text in test_files(root, ch["file"], ch["name"], ch.get("via", ())):
+    for f, text in test_files(root, ch["file"], ch["name"]):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
@@ -306,15 +271,12 @@ def after(ch, c, x, y):
 OPS = [ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod, ast.FloorDiv]
 
 
-def ours(x): return isinstance(x, ast.Name) and x.id == "_seen" or isinstance(x, ast.Call) and (isinstance(x.func, ast.Attribute) and ours(x.func.value) or isinstance(x.func, ast.Name) and x.func.id.startswith("test"))
-
-
 def spots(tree):
-    """Every expression in the case that could be swapped, as (parent, field, index, node). The list noted() keeps isn't one of them."""
+    """Every expression in the case that could be swapped, as (parent, field, index, node)."""
     for p in ast.walk(tree):
         for field, v in ast.iter_fields(p):
             for i, x in enumerate(v) if isinstance(v, list) else [(None, v)]:
-                if isinstance(x, ast.expr) and not (isinstance(p, ast.Call) and field == "func") and not isinstance(getattr(x, "ctx", None), ast.Store) and not ours(x) and not (isinstance(p, ast.Assign) and ours(p.targets[0])): yield p, field, i, x
+                if isinstance(x, ast.expr) and not (isinstance(p, ast.Call) and field == "func") and not isinstance(getattr(x, "ctx", None), ast.Store): yield p, field, i, x
 
 
 def put(p, field, i, x): setattr(p, field, x) if i is None else getattr(p, field).__setitem__(i, x)
@@ -464,12 +426,10 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     return weak
 
 
-def scout(pair, ch, root, budget, far=False):
-    """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function.
-    With far, it runs the tests of whoever calls the function instead."""
-    if "scouted" in ch and not far: return ch["scouted"]
-    if far: ch["via"] = climb(root, ch)
-    t0, reached, broke, strange, tried = time.time(), set(), None, 0, ch.setdefault("tried", set()); tests = [c for c in whole_tests(root, ch) if c["test"] not in tried] if not far or ch["via"] else []
+def scout(pair, ch, root, budget):
+    """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function."""
+    if "scouted" in ch: return ch["scouted"]
+    t0, reached, broke, strange, tried = time.time(), set(), None, 0, set(); tests = whole_tests(root, ch)
     for k in range(0, len(tests), 12):
         if time.time() - t0 > budget or len(reached) >= 10: break
         tried |= {c["test"] for c in tests[k:k + 12]}; a, b = pair.run(ch, tests[k:k + 12], 4)
@@ -484,15 +444,9 @@ def scout(pair, ch, root, budget, far=False):
 
 
 def check(pair, ch, root, budget=60, first=(), stats=None):
-    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
-    If none of that ever gets to the function, it tries again through whole tests and the tests of its callers. That's slow, so only then."""
+    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
     stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
     stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
-    if not (hit or broke or stats["reached"] or "broken" in stats):
-        if not reached: reached, broke = scout(pair, ch, root, budget * .3, far=True)
-        if reached and not broke:
-            whole = sorted((noted(c) for c in whole_tests(root, ch) if c["test"] in reached), key=lambda c: len(c["code"]))[:4]; more = {}
-            hit = hunt(pair, ch, [*whole, *seeds(root, ch, reached=reached)], budget * .5, stats=more); stats.update({**more, "runs": stats["runs"] + more["runs"], "far": len(reached)})
     return hit if hit and not hit.get("odd") else broke or hit
 
 
