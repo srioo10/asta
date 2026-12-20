@@ -96,3 +96,7 @@ def test_chunked_answer_logprob_matches_the_plain_one():
     plain = torch.log_softmax(m(x).logits[0, :-1].float(), -1)[-n:].gather(1, x[0, -n:, None]).mean()
     got = t.answer_logprob(m, x, n, chunk=5); assert torch.allclose(got, plain, atol=1e-5)
     got.backward(); assert all(p.grad is not None for p in m.parameters() if p.requires_grad)
+
+
+def test_rl_trains_in_training_mode_so_checkpointing_is_on():
+    import inspect; assert "m.train()" in inspect.getsource(t.rl)

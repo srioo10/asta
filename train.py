@@ -267,7 +267,7 @@ def rl(hours=3.2, group=8, batch=6):
     won = {}
     for s in (s for r in given("scores.json") for s in r if s["model"] == MODEL): won[s["id"]] = sum("win" in x["scripts"] for x in s["tries"]) / len(s["tries"])
     todo = [t for t in given("tasks.json")[0] if t["set"] == "train" and 0 < won.get(t["id"], 0) < .9]; print(len(todo), "bugs it sometimes gets", flush=True)      # no signal in ones it always or never gets
-    tok = AutoTokenizer.from_pretrained(MODEL); m = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0}), start, is_trainable=True); m.gradient_checkpointing_enable(); m.enable_input_require_grads(); m.config.use_cache = False
+    tok = AutoTokenizer.from_pretrained(MODEL); m = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0}), start, is_trainable=True); m.gradient_checkpointing_enable(); m.enable_input_require_grads(); m.config.use_cache = False; m.train()      # a loaded model sits in eval mode, and checkpointing only works while training
     mine = [p for p in m.parameters() if p.requires_grad]; opt = torch.optim.AdamW(mine, lr=2e-5, weight_decay=0); scale = torch.amp.GradScaler("cuda"); log = []
     other = subprocess.Popen([sys.executable, __file__, "writer"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": "1"})
     def mark(j):
