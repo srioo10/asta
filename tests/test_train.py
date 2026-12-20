@@ -87,3 +87,12 @@ def test_a_planted_bug_copy_replaces_an_old_one(tmp_path):
 def test_training_jobs_drop_the_old_torchao(tmp_path):
     for mode in ("learn", "rl"): t.build(mode, "0", tmp_path); assert "'uninstall', '-y', '-q', 'torchao'" in (tmp_path / "run.py").read_text()
     t.build("score", "0", tmp_path); assert "torchao" not in (tmp_path / "run.py").read_text()
+
+
+def test_chunked_answer_logprob_matches_the_plain_one():
+    torch = pytest.importorskip("torch"); tr = pytest.importorskip("transformers"); peft = pytest.importorskip("peft")
+    torch.manual_seed(0); cfg = tr.Qwen3Config(vocab_size=300, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2, head_dim=8)
+    m = peft.get_peft_model(tr.Qwen3ForCausalLM(cfg), peft.LoraConfig(r=4, target_modules=["q_proj", "v_proj"], init_lora_weights=False)); x = torch.randint(0, 300, (1, 40)); n = 13
+    plain = torch.log_softmax(m(x).logits[0, :-1].float(), -1)[-n:].gather(1, x[0, -n:, None]).mean()
+    got = t.answer_logprob(m, x, n, chunk=5); assert torch.allclose(got, plain, atol=1e-5)
+    got.backward(); assert all(p.grad is not None for p in m.parameters() if p.requires_grad)

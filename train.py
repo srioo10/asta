@@ -250,6 +250,15 @@ def writer():
         real_out.write(json.dumps([[list(o.token_ids) for o in r.outputs] for r in got]) + "\n"); real_out.flush()
 
 
+def answer_logprob(m, x, n, chunk=128):
+    """Mean log-probability of the last n tokens of x. The vocabulary scores are made a chunk at a time and remade during backward, so they never all sit in memory: kept whole they ran a T4 out of memory."""
+    import torch
+    from torch.utils.checkpoint import checkpoint
+    h = m.get_base_model().model(x).last_hidden_state[0, -n - 1:-1]; head = m.get_output_embeddings(); want = x[0, -n:]
+    part = lambda hh, ww: torch.log_softmax(head(hh).float(), -1).gather(1, ww[:, None]).sum()
+    return sum(checkpoint(part, h[i:i + chunk], want[i:i + chunk], use_reentrant=False) for i in range(0, n, chunk)) / n
+
+
 def rl(hours=3.2, group=8, batch=6):
     import torch, asta as b
     from peft import PeftModel
@@ -275,8 +284,8 @@ def rl(hours=3.2, group=8, batch=6):
         t2 = time.time(); seqs = [(p, a, e) for p, g, r in zip(prompts, ids, rewards) for a, e in zip(g, edge(r)) if abs(e) > 1e-6 and a]
         for p, a, e in seqs:
             x = torch.tensor([p + a], device="cuda")
-            with torch.autocast("cuda", dtype=torch.float16): logits = m(x, logits_to_keep=len(a) + 1).logits[0, :-1]
-            said = torch.log_softmax(logits.float(), -1).gather(1, x[0, -len(a):, None]).mean(); scale.scale(-e * said / len(seqs)).backward()
+            with torch.autocast("cuda", dtype=torch.float16): said = answer_logprob(m, x, len(a))
+            scale.scale(-e * said / len(seqs)).backward()
         if seqs: scale.unscale_(opt); torch.nn.utils.clip_grad_norm_(mine, 1.0); scale.step(opt); scale.update(); opt.zero_grad()
         flat = [r for g in rewards for r in g]; log.append({"step": step, "reward": sum(flat) / len(flat), "shows": sum(r >= 1 for r in flat) / len(flat), "used": len(seqs), "seconds": [round(t2 - t1), round(time.time() - t2)], "at": round(time.time() - t0)}); print(json.dumps(log[-1]), flush=True)
         if step % 10 == 0: m.save_pretrained("/kaggle/working/adapter"); Path("/kaggle/working/rl.json").write_text(json.dumps(log))
@@ -322,7 +331,7 @@ def build(mode, rnd, out, taught=""):
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0]
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n" + ("    subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'])      # Kaggle's old torchao stops peft from loading, and nothing here needs it\n" if "peft" in what else "")
     if mode in ("sample", "compare"): code += "\n\nif __name__ != '__main__': pass                      # the engine's helper processes load this file again\nelif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
-    elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
+    elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     else: code += "\n\nif True:\n" + pip(NEEDS) + f"    {mode}()\n"
     src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": ["asta-tasks-0"] + ([f"asta-rl-{int(rnd) - 1}"] if rnd.isdigit() and int(rnd) else []), "score": ["asta-tasks-0"] + ([] if rnd in ("teacher", "first") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
