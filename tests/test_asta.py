@@ -207,3 +207,17 @@ def test_a_usage_limit_is_not_an_empty_answer(monkeypatch):
     monkeypatch.setattr(b.subprocess, "run", lambda *a, **k: Said)
     with pytest.raises(b.Limited) as e: b.ask("some/model", "hi")
     assert e.value.seconds == 90
+
+
+@pytest.mark.parametrize("file, packages, want", [("pkg/a.py", ["pkg"], (".", "pkg.a")), ("src/pkg/a.py", ["src/pkg"], ("src", "pkg.a")), ("lib/pkg/sub/a.py", ["lib/pkg", "lib/pkg/sub"], ("lib", "pkg.sub.a")), ("libs/one/pkg/a.py", ["libs/one/pkg"], ("libs/one", "pkg.a")),
+    ("src/space/pkg/a.py", ["src/space/pkg"], ("src", "space.pkg.a")), ("pkg/hole/a.py", ["pkg"], (".", "pkg.hole.a")), ("pkg/__init__.py", ["pkg"], (".", "pkg")), ("a.py", [], (".", "a"))])
+def test_where_code_is_imported_from(tmp_path, file, packages, want):
+    for p in packages: (tmp_path / p).mkdir(parents=True, exist_ok=True); (tmp_path / p / "__init__.py").write_text("")
+    assert b.home(tmp_path, file) == want
+
+
+def test_a_package_deep_inside_a_big_repo(tmp_path):
+    for side, src in (("old", "def f(x): return x + 1\n"), ("new", "def f(x): return x + 2\n")): d = tmp_path / side / "libs/one/pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "a.py").write_text(src)
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["libs/one/pkg/a.py"])[0][0]; pair = b.Pair(old, new)
+    try: assert b.dig(pair, ch, new, lambda p: "```python\nfrom pkg.a import f\nf(1)\n```" if "`pkg.a`" in p else "")["new"] == "int: 3"
+    finally: pair.close()

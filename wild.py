@@ -1,4 +1,5 @@
-"""Real bugs from big projects Asta has never been near, so a good score can't come from knowing SymPy. `python wild.py build OUTDIR` writes the Kaggle job.
+"""Real bugs from big projects Asta has never been near, so a good score can't come from knowing SymPy. `python wild.py build mine|search OUTDIR` writes the Kaggle job.
+`python wild.py hunt WILD.json SEARCH.json OUT.json PYTHON` lets the model try what the search left over, here, and `table` adds it all up per project.
 
 Takes recent fixes, newest first. One counts only if a test the fix added or changed fails on the code before it and passes after, so each bug is real
 and can be shown. The case then goes backwards, the way bench.py does it: old is the fixed code, new brings the bug back. Refactors go forwards,
@@ -64,7 +65,7 @@ def dig_up(repo, work):
 
 
 def mine():
-    need = sorted({w for v in REPOS.values() for w in v.split()} | {"pytest", "pytest-xdist", "hypothesis"}); subprocess.run([sys.executable, "-m", "pip", "install", "-q", *need], check=False)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False)
     work = Path("/tmp/wild"); work.mkdir(); done = []
     def one(r):
         try: done.append(dig_up(r, work))
@@ -73,10 +74,69 @@ def mine():
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, REPOS))
 
 
-def build(out):
+def copies(c, work):
+    import asta as b
+    git = work / c["repo"].split("/")[1]; d = work / "cases" / f"{git.name}-{c['sha'][:8]}"
+    if not git.exists(): subprocess.run(["git", "clone", "-q", "--shallow-since=2025-06-01", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
+    if not d.exists():
+        for side, ref in (("old", c["sha"]), ("new", c["parent"])) if c["kind"] == "fix" else (("old", c["parent"]), ("new", c["sha"])): b.export(git, ref, d / side)
+    return d / "old", d / "new"
+
+
+def proven(r): return any(f["hit"] and not f["hit"]["odd"] for f in r["functions"])
+
+
+def attempt(c, work, python, how, sandbox):
+    """Runs `how` on each changed function until one difference is proven."""
+    import asta as b
+    old, new = copies(c, work); out = []; t0 = time.time()
+    for ch in b.changes(old, new, c["files"])[0]:
+        pair = b.Pair(old, new, python, sandbox=sandbox, jobs=1); st = {}
+        try: hit = how(pair, ch, new, st)
+        except b.Limited: raise
+        except Exception as e: hit = None; st["problem"] = repr(e)[:300]
+        finally: pair.close()
+        out.append({"name": ch["name"], "hit": hit and {**hit, "odd": bool(hit.get("odd"))}, "stats": {k: v for k, v in st.items() if k != "good"}})
+        if hit and not hit.get("odd"): break
+    return {k: c[k] for k in ("repo", "kind", "sha", "title", "date")} | {"functions": out, "seconds": round(time.time() - t0)}
+
+
+def each(cases, work, out, python, how, sandbox=True, many=2):
+    """Clones are made one at a time, then the cases run side by side. Saved as it goes."""
+    work.mkdir(parents=True, exist_ok=True); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}
+    for c in cases: copies(c, work)
+    def one(c):
+        r = attempt(c, work, python, how, sandbox); done.append(r); out.write_text(json.dumps(done, indent=1)); print(len(done), r["repo"], r["kind"], r["sha"][:8], "PROVEN" if proven(r) else "minor" if any(f["hit"] for f in r["functions"]) else "none", r["seconds"], "s", [f["stats"].get("broken") or f["stats"].get("problem") for f in r["functions"] if "broken" in f["stats"] or "problem" in f["stats"]], flush=True)
+    with ThreadPoolExecutor(many) as ex: list(ex.map(one, [c for c in cases if c["sha"] not in had]))
+
+
+def needs(): return sorted({w for v in REPOS.values() for w in v.split()} | {"pytest", "pytest-xdist", "hypothesis"})
+
+
+def search():
+    import asta as b
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False); cases = [c for r in json.loads(next(Path("/kaggle/input").rglob("wild.json")).read_text()) for c in r["cases"]]
+    each(cases, Path("/tmp/wild"), Path("/kaggle/working/wild_search.json"), sys.executable, lambda pair, ch, new, st: b.check(pair, ch, new, 60, stats=st), sandbox=False)
+
+
+def hunt(wild, searched, out, python):
+    import asta as b, train
+    won = {r["sha"] for r in json.loads(Path(searched).read_text()) if proven(r)}; cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in won]
+    each(cases, Path.home() / ".cache/bugproof/wild", Path(out), python, lambda pair, ch, new, st: b.dig(pair, ch, new, lambda p: train.patient(train.TEACHER, p), stats=st), many=4)
+
+
+def table(wild, searched, out=None):
+    s = {r["sha"]: proven(r) for r in json.loads(Path(searched).read_text())}; m = {r["sha"]: proven(r) for r in json.loads(Path(out).read_text())} if out else {}; total = {}
+    for r in json.loads(Path(wild).read_text()) + [None]:
+        for kind in ("fix", "refactor"):
+            got = [(s.get(c["sha"], False), s.get(c["sha"], False) or m.get(c["sha"], False)) for c in r["cases"] if c["kind"] == kind] if r else total[kind]; total.setdefault(kind, []).extend(got if r else [])
+            print(f"{r['repo'] if r else 'all'} {kind}: search {sum(a for a, _ in got)}, with the model {sum(b for _, b in got)}, of {len(got)}")
+
+
+def build(mode, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}
-    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + "\n\nmine()\n")
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/asta-wild", "title": "asta-wild", "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
+    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{mode}()\n")
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + "-search" * (mode == "search")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": ["srioocode/asta-wild"] if mode == "search" else []}))
 
 
-if __name__ == "__main__" and "FILES" not in globals(): build(sys.argv[2])
+if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table)[sys.argv[1]](*sys.argv[2:])

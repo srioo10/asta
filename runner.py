@@ -79,7 +79,8 @@ def group(todo, file, names, limit):
 def main():
     real = os.fdopen(os.dup(1), "w"); null = os.open(os.devnull, os.O_WRONLY); os.dup2(null, 1); os.dup2(null, 2)
     for line in sys.stdin:
-        job = json.loads(line); mod = job["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")
+        job = json.loads(line); base, mod = job.get("home") or ("src", job["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")); base = os.path.join(ROOT, base) if base != "." else ROOT
+        if base not in sys.path: sys.path.insert(0, base)
         try: __import__(mod)                                    # once, so every fork starts with it loaded
         except BaseException as e: real.write(json.dumps({"broken": f"{type(e).__name__}: {e}"[:300]}) + "\n"); real.flush(); continue
         same = {}; out = [{"bad": "setup", "lines": []} for _ in job["cases"]]

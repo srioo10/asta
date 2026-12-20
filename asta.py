@@ -56,6 +56,13 @@ def parse(path):
     except (OSError, UnicodeDecodeError): return None
 
 
+def home(root, file):
+    """The folder a file's package is imported from, and its module name. Projects keep code at the top, in src/ or lib/, or several packages deep."""
+    up = list(Path(file).parents)[:-1][::-1]; base = next((d.parent for d in up if (Path(root) / d / "__init__.py").exists()), Path("."))      # the outermost package decides
+    if Path(file).parts[0] in ("src", "lib") and not (Path(root) / Path(file).parts[0] / "__init__.py").exists(): base = Path(Path(file).parts[0])
+    return base.as_posix(), ".".join(Path(file).relative_to(base).with_suffix("").parts).removesuffix(".__init__")
+
+
 def changes(old, new, files):
     """One entry per changed function: its source and changed lines in both versions."""
     out, rest = [], []
@@ -303,9 +310,10 @@ def box(python, tree):
 
 class Side:
     def __init__(self, tree, python, sandbox, seed=0, jobs=2):
+        self.tree = tree
         pre = box(python, tree) + ["--setenv", "PYTHONHASHSEED", str(seed)] if sandbox else []; env = None if sandbox else {**os.environ, "PYTHONHASHSEED": str(seed)}
         self.p = subprocess.Popen([*pre, python, str(HERE / "runner.py"), str(tree), str(LIMIT), str(jobs)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush()
+    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "home": home(self.tree, ch["file"]), "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush()
     def get(self):
         line = self.p.stdout.readline()
         if not line: raise RuntimeError("the runner stopped")
@@ -444,7 +452,7 @@ def outcome(r): return r["ok"] if "ok" in r else f"{r['error']}: {r['message']}"
 # ---------- the model ----------
 
 def ideas_prompt(ch, root):
-    uses = [s["code"][9:] for s in seeds(root, ch, 8)]; mod = ch["file"].removeprefix("src/")[:-3].replace("/", "."); d = "\n".join(difflib.unified_diff(ch["old"].splitlines(), ch["new"].splitlines(), "before", "after", lineterm="", n=12))[:7000]
+    uses = [s["code"][9:] for s in seeds(root, ch, 8)]; mod = home(root, ch["file"])[1]; d = "\n".join(difflib.unified_diff(ch["old"].splitlines(), ch["new"].splitlines(), "before", "after", lineterm="", n=12))[:7000]
     return (f"`{ch['name']}` in the Python module `{mod}` was changed:\n\n```diff\n{d}\n```\n\n" + ("It is used like this in the tests:\n" + "\n".join(u[:200] for u in uses) + "\n\n" if uses else "")
             + "I run the same script against both versions and compare the results. Work out which inputs go through the changed lines and could behave differently, including edge cases. "
               "Write 6 short scripts, each in its own ```python block. Each one has all its imports, builds its input, and has the value to compare as its last line. No asserts, no prints, no comments.")
@@ -593,13 +601,10 @@ def snippets(text):
     return out
 
 
-def module(ch): return ch["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")
-
-
 def lookup(root, ch):
     """Where each name comes from: the changed module, what the tests import or set, or the package itself."""
-    where, sets = {}, {}; trees = [t for _, x in test_files(root, ch["file"], ch["name"]) if (t := _tree(x))]; pkg = module(ch).split(".")[0]
-    for n in ast.walk(parse(root / f"{pkg}/__init__.py") or ast.Module([], [])):
+    where, sets = {}, {}; trees = [t for _, x in test_files(root, ch["file"], ch["name"]) if (t := _tree(x))]; mod = home(root, ch["file"])[1]; pkg = mod.split(".")[0]
+    for n in ast.walk(parse(root / home(root, ch["file"])[0] / f"{pkg}/__init__.py") or ast.Module([], [])):
         if isinstance(n, ast.ImportFrom):
             for a in n.names: where[a.asname or a.name] = f"from {pkg} import {a.asname or a.name}"
     for t in trees:
@@ -610,7 +615,7 @@ def lookup(root, ch):
                 for x in ast.walk(n.targets[0]):
                     if isinstance(x, ast.Name): sets.setdefault(x.id, Counter())[ast.unparse(n)] += 1
     for n in (parse(root / ch["file"]) or ast.Module([], [])).body:
-        for x in [a.asname or a.name for a in n.names] if isinstance(n, (ast.Import, ast.ImportFrom)) else [n.name] if hasattr(n, "name") else [t.id for t in getattr(n, "targets", []) if isinstance(t, ast.Name)]: where[x] = f"from {module(ch)} import {x}"
+        for x in [a.asname or a.name for a in n.names] if isinstance(n, (ast.Import, ast.ImportFrom)) else [n.name] if hasattr(n, "name") else [t.id for t in getattr(n, "targets", []) if isinstance(t, ast.Name)]: where[x] = f"from {mod} import {x}"
     return where, {k: v.most_common(1)[0][0] for k, v in sets.items()}
 
 
@@ -679,8 +684,8 @@ def woven(root, ch, text, reached, most=160):
 
 
 def claim_prompt(ch, text, root):
-    d = "\n".join(difflib.unified_diff(ch["old"].splitlines(), ch["new"].splitlines(), "before", "after", lineterm="", n=12))[:6000]
-    return (f"`{ch['name']}` in the Python module `{module(ch)}` was changed:\n\n```diff\n{d}\n```\n\nA reviewer says:\n\n{text[:2500]}\n\nWrite 3 short scripts that would show this problem, each in its own ```python block. Each one has all its imports, "
+    mod = home(root, ch["file"])[1]; d = "\n".join(difflib.unified_diff(ch["old"].splitlines(), ch["new"].splitlines(), "before", "after", lineterm="", n=12))[:6000]
+    return (f"`{ch['name']}` in the Python module `{mod}` was changed:\n\n```diff\n{d}\n```\n\nA reviewer says:\n\n{text[:2500]}\n\nWrite 3 short scripts that would show this problem, each in its own ```python block. Each one has all its imports, "
             "builds its input, and has the value to compare as its last line. I run them against both versions. No asserts, no prints, no comments.")
 
 
@@ -734,8 +739,8 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
 # ---------- faster rewrites, kept only if they survive the same search ----------
 
 def rewrite_prompt(ch, root):
-    has = sorted(k for k, v in lookup(root, ch)[0].items() if v.startswith(f"from {module(ch)} import "))
-    return f"Here is a Python function from the module `{module(ch)}`:\n\n```python\n{ch['new']}\n```\n\nThe only names it can use besides builtins are: {', '.join(has)[:2500]}\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
+    mod = home(root, ch["file"])[1]; has = sorted(k for k, v in lookup(root, ch)[0].items() if v.startswith(f"from {mod} import "))
+    return f"Here is a Python function from the module `{mod}`:\n\n```python\n{ch['new']}\n```\n\nThe only names it can use besides builtins are: {', '.join(has)[:2500]}\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
 
 
 def rewritten(ch, reply):
