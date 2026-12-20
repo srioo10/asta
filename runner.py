@@ -1,7 +1,7 @@
 """Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by bugproof.py.
 Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process;
 cases with the same setup share one that has already run it."""
-import io, itertools, json, os, re, resource, selectors, signal, sys, time, traceback
+import gc, io, itertools, json, os, re, resource, selectors, signal, sys, time, traceback
 
 ROOT, LIMIT, JOBS = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]; sys.dont_write_bytecode = True; os.chdir(ROOT)
@@ -39,7 +39,7 @@ def case(c, ns, file, names):
     lines = set(); out = sys.stdout = io.StringIO()
     if isinstance(ns, str): return {"bad": ns, "lines": []}
     if names: watch(os.path.join(ROOT, file), names, lines)
-    kinds, t0 = [], time.perf_counter()
+    kinds, had, t0 = [], set(sys.modules), time.perf_counter()
     try:
         exec(compile(c["code"], "<case>", "exec"), ns); t = time.perf_counter() - t0; r = ns.get("result"); said = clean(out.getvalue()); kinds = [k.__name__ for k in type(r).__mro__[:-1]][:12]
         got = {"ok": f"{type(r).__name__}: {show(r)}"[:3000] + (f" | printed {said[:500]!r}" if said else "")}
@@ -49,7 +49,7 @@ def case(c, ns, file, names):
         # a missing name or import in the case itself says nothing about the code under test
         if isinstance(e, SyntaxError) and last == "<case>" or (last in ("<case>", "<setup>") and isinstance(e, (NameError, ImportError))) or isinstance(e, MemoryError): got = {"bad": type(e).__name__}
         else: got = {"error": type(e).__name__, "message": clean(str(e))[:200]}
-    return {**got, "lines": sorted(lines)[:400], "kinds": kinds, "t": round(t, 5)}
+    return {**got, "lines": sorted(lines)[:400], "kinds": kinds, "t": round(t, 5), "mods": [m for m in sys.modules if m not in had][:300]}
 
 
 def forked(work):
@@ -92,7 +92,12 @@ def main():
                 if b: raw.append(b); continue
                 sel.unregister(r); os.close(r); os.waitpid(pid, 0); del live[r]
                 for l in b"".join(raw).splitlines(): i, _, text = l.partition(b" "); out[int(i)] = json.loads(text)
+        late = {m: 1 for r in out for m in r.pop("mods", ())}
         real.write(json.dumps(out) + "\n"); real.flush()
+        for m in late:                                          # modules the cases loaded on the way: load them here once, or every fork pays for them again
+            try: __import__(m)
+            except BaseException: pass
+        gc.collect(); gc.freeze()
 
 
 main()

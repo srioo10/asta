@@ -126,7 +126,8 @@ def whole_tests(root, ch):
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
         for n in tree.body:
-            if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or n.decorator_list or n.args.args: continue
+            if not isinstance(n, ast.FunctionDef) or not n.name.startswith("test") or n.args.args or re.search(r"skip|xfail|parametrize|fixture|patch|given", " ".join(map(ast.unparse, n.decorator_list)), re.I): continue
+            n.decorator_list = []
             words = Counter(re.findall(r"[A-Za-z_]\w{3,}", ast.unparse(n))); near = sum(min(k, 5) * (4 if w in direct else 2 if w in owner else len(w) > 4 and w in last) for w, k in words.items())
             out.append((-near, len(out), {"setup": head, "code": f"{ast.unparse(n)}\n{n.name}()\nresult = None", "pkg": pkg, "test": f"{f}::{n.name}"}))
     return [c for _, _, c in sorted(out, key=lambda x: x[:2])]
@@ -314,24 +315,22 @@ class Side:
 
 class Pair:
     """Both versions, kept running so each batch is cheap."""
-    def __init__(self, old, new, python=sys.executable, sandbox=True, jobs=2): self.how = (python, sandbox); self.trees = (old, new); self.sides = [Side(t, *self.how, jobs=jobs) for t in self.trees]
+    def __init__(self, old, new, python=sys.executable, sandbox=True, jobs=2): self.how = (python, sandbox); self.trees = (old, new); self.fresh = []; self.sides = [Side(t, *self.how, jobs=jobs) for t in self.trees]
     def run(self, ch, cases, limit=QUICK, trace=True):
         for s in self.sides: s.send(ch, cases, limit, trace)
         return [s.get() for s in self.sides]
     def steady(self, ch, c, kind):
-        """The same difference has to show up again in fresh processes with another hash seed, twice, so random inputs don't count."""
-        sides = [Side(t, *self.how, seed=7) for t in self.trees * 2]
-        try:
-            for s in sides: s.send(ch, [c, c], LIMIT)
-            got = [s.get() for s in sides]
-            if any(isinstance(g, dict) for g in got): return False
-            return all(plain(g[0]) == plain(g[1]) for g in got) and all(plain(got[k][0]) == plain(got[k + 2][0]) for k in (0, 1)) and differs(got[0][0], got[1][0]) == kind
-        finally: [s.close() for s in sides]
+        """The same difference has to show up again in other processes with another hash seed, twice, so random inputs don't count."""
+        self.fresh = self.fresh or [Side(t, *self.how, seed=7) for t in self.trees * 2]
+        for s in self.fresh: s.send(ch, [c, c], LIMIT)
+        got = [s.get() for s in self.fresh]
+        if any(isinstance(g, dict) for g in got): return False
+        return all(plain(g[0]) == plain(g[1]) for g in got) and all(plain(got[k][0]) == plain(got[k + 2][0]) for k in (0, 1)) and differs(got[0][0], got[1][0]) == kind
     def speed(self, ch, cases):
         """Seconds each version needs, the best of five tries per case."""
         got = [self.run(ch, cases, LIMIT, False) for _ in range(5)]
         return [sum(min(g[k][i].get("t", LIMIT) for g in got) for i in range(len(cases))) for k in (0, 1)]
-    def close(self): [s.close() for s in self.sides]
+    def close(self): [s.close() for s in self.sides + self.fresh]
 
 
 def plain(r): return {k: v for k, v in r.items() if k not in ("lines", "kinds", "t")}
@@ -339,7 +338,7 @@ def plain(r): return {k: v for k, v in r.items() if k not in ("lines", "kinds", 
 
 def differs(a, b):
     """What kind of difference this is, or None."""
-    if "bad" in a or "bad" in b: return None
+    if "bad" in a or "bad" in b or any(r.get("ok", "").startswith(("method: ", "function: ", "builtin_function_or_method: ")) for r in (a, b)): return None
     if a.get("fields") and b.get("fields") and a["fields"].keys() != b["fields"].keys() and all(a["fields"][k] == b["fields"][k] for k in a["fields"].keys() & b["fields"].keys()): return None      # a renamed field isn't a bug
     if "ok" in a: return None if a.get("ok") == b.get("ok") else "now gives a different result" if "ok" in b else "now crashes" if "error" in b else "now hangs"
     if "error" in a and "ok" in b: return "used to raise an error, now returns"
@@ -352,7 +351,9 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; todo, unsteady, weak, extra = list(first), 0, None, 0; known, probed = literals(ch), 0
     while time.time() - t0 < budget and extra < 15:
         extra += weak is not None
-        if not todo and not corpus: break
+        if not todo and not corpus:
+            if not first: break
+            corpus = [(c, 1) for c in first[:30]]
         now, todo = todo[:BATCH * 2 // 3 if corpus else BATCH], todo[BATCH * 2 // 3 if corpus else BATCH:]      # a third of each round is changed inputs, all of it once the first ones run out
         if corpus:
             picks = rng.choices(corpus, [w for _, w in corpus], k=(BATCH - len(now)) * 2); now += [m for c, _ in picks if (m := mutate(c, [x for x, _ in corpus if x["setup"] == c["setup"]], rng, known))]
@@ -372,7 +373,7 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
             at = {(0, l) for l in x["lines"]} | {(1, l) for l in y["lines"]}
             if at: stats["reached"] = True
             if at & edited: stats["touched"] = True
-            if kind := differs(x, y): found.append((odd(x, y), kind != "now crashes", len(c["code"]), c, x, y, kind))
+            if kind := differs(x, y): found.append((odd(x, y, c), kind != "now crashes", len(c["code"]), c, x, y, kind))
             if at - seen or at & edited and len(corpus) < 40: corpus.append((c, (8 if at & edited else 1) * (3 if at - seen else 1) / (1 + len(c["code"]) / 200) / (.05 + y.get("t", QUICK))))      # short, quick inputs get more turns
             seen |= at
             if probed < 120 and (more := [m for m in probes(ch, c, y.get("kinds", ()), [o for o in batch if o["setup"] == c["setup"]], rng) if (m["setup"], m["code"]) not in tried]): probed += len(more); todo = more + todo
@@ -427,7 +428,14 @@ def tiny(a, b):
     return len(p) == len(q) and NUMBER.sub("#", a) == NUMBER.sub("#", b) and all(abs(float(i) - float(j)) <= 1e-9 * max(1, abs(float(i))) for i, j in zip(p, q))
 
 
-def odd(x, y): return "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError") for r in (x, y)) or "timeout" in y
+def private(c):
+    """Does the last line call something private itself? Users don't, so a public way to show it is worth looking for."""
+    v = ast.parse(c["code"]).body[-1]; return any(isinstance(n, ast.Attribute) and n.attr.startswith("_") and not n.attr.endswith("__") for n in ast.walk(v))
+
+
+def odd(x, y, c=None):
+    """Real, but minor: rounding, type names, crashes on senseless input, an object's insides, or only seen through a private name."""
+    return c is not None and (private(c) or "fields" in x and "fields" in y) or "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError") for r in (x, y)) or "timeout" in y
 
 
 def outcome(r): return r["ok"] if "ok" in r else f"{r['error']}: {r['message']}" if "error" in r else f"no answer in {LIMIT} seconds"
