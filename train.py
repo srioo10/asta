@@ -266,32 +266,31 @@ def rl(hours=3.2, group=8, batch=6):
     m.save_pretrained("/kaggle/working/adapter"); Path("/kaggle/working/rl.json").write_text(json.dumps(log)); other.kill()
 
 
-def words(events):
-    """The answer out of opencode's event lines."""
-    parts = [json.loads(l) for l in events.splitlines() if l.startswith("{")]
-    return "".join(p["part"]["text"] for p in parts if p.get("type") == "text")
+def patient(model, prompt):
+    """Asks, and when the free limit is reached waits as long as it's told to."""
+    import asta as b
+    while True:
+        try: return b.ask(model, prompt)
+        except b.Limited as e: print(e, flush=True); time.sleep(e.seconds + 30)
 
 
 def teach(tasks, out, scores=None):
     """One answer per training prompt, only where the student shows the bug in at most one try of its SCORES. Saved as it goes, so it can be stopped and started again."""
-    import tempfile, threading
+    import threading
     out = Path(out); done = json.loads(out.read_text())["replies"] if out.exists() else {}; lock, bad = threading.Lock(), [0]
     todo = [t for t in json.loads(Path(tasks).read_text()) if not t["set"].startswith("real") and t["id"] not in done]; random.Random(0).shuffle(todo); t0 = time.time()
     if scores: won = {r["id"]: sum("win" in x["scripts"] for x in r["tries"]) for r in json.loads(Path(scores).read_text())}; todo = [t for t in todo if won.get(t["id"], 0) < 2]
-    with tempfile.TemporaryDirectory(prefix="asta-teacher-") as empty:                  # nothing in there for it to read
-        def one(t):
-            for wait in (0, 20, 90):
-                if bad[0] >= 12: return                                                 # it has stopped answering, so stop asking
-                time.sleep(wait)
-                try: said = words(subprocess.run(["opencode", "run", "--archived", "-m", TEACHER, "--agent", "plan", "--format", "json", asked(t) + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=400, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"}).stdout)
-                except (subprocess.TimeoutExpired, ValueError, KeyError): said = ""
-                with lock:
-                    bad[0] = 0 if blocks(said) else bad[0] + 1
-                    if not blocks(said): continue
-                    done[t["id"]] = [said]; tmp = out.with_suffix(".tmp"); tmp.write_text(json.dumps({"model": TEACHER, "replies": done})); tmp.replace(out)
-                    if len(done) % 50 == 0: print(len(done), "answered", round(time.time() - t0), "s", flush=True)
-                return
-        with ThreadPoolExecutor(8) as ex: list(ex.map(one, todo))                         # almost all of it is waiting
+    def one(t):
+        for wait in (0, 20, 90):
+            if bad[0] >= 12: return                                                     # it has stopped answering, so stop asking
+            time.sleep(wait); said = patient(TEACHER, asked(t))
+            with lock:
+                bad[0] = 0 if blocks(said) else bad[0] + 1
+                if not blocks(said): continue
+                done[t["id"]] = [said]; tmp = out.with_suffix(".tmp"); tmp.write_text(json.dumps({"model": TEACHER, "replies": done})); tmp.replace(out)
+                if len(done) % 50 == 0: print(len(done), "answered", round(time.time() - t0), "s", flush=True)
+            return
+    with ThreadPoolExecutor(8) as ex: list(ex.map(one, todo))                         # almost all of it is waiting
     print(len(done), "answered,", len(todo) - sum(t["id"] in done for t in todo), "not"); return bad[0] < 12
 
 

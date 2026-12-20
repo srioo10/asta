@@ -200,3 +200,10 @@ def test_the_model_hears_what_its_scripts_did_and_tries_again(tmp_path):
     ("from pkg.calc import mean\ntry:\n    r = mean(1)\nexcept TypeError:\n    r = 0\nr", "catches exceptions"), ("from pkg.calc import Box\nBox(1)._grow(8)", "uses a private name"), ("from pkg.calc import _hidden\n_hidden(1)", "uses a private name"),
     ("from pkg.calc import Box\nb = Box(1)\nb.n = 5\nb.grow(9)", None), ("from pkg.calc import Box\nclass Mine(Box):\n    def _own(self): return 1\nMine(1)._own()", None)])
 def test_scripts_that_force_a_difference_are_noticed(script, why): assert b.unfair(b.cases_from(f"```python\n{script}\n```")[-1]) == why
+
+
+def test_a_usage_limit_is_not_an_empty_answer(monkeypatch):
+    class Said: stdout = '{"type": "step_start", "part": {}}\n{"type": "error", "error": {"type": "provider.free-limit", "status": 429, "retryAfterMs": 90000}}\n'
+    monkeypatch.setattr(b.subprocess, "run", lambda *a, **k: Said)
+    with pytest.raises(b.Limited) as e: b.ask("some/model", "hi")
+    assert e.value.seconds == 90

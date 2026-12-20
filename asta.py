@@ -479,6 +479,11 @@ def ask(model, prompt):
     return ask_server(model, prompt, 1)[0] if re.match(r"https?://", model) else ask_opencode(model, prompt)
 
 
+class Limited(Exception):
+    """The provider wants a break. Not the same as a model with nothing to say."""
+    def __init__(self, seconds): super().__init__(f"the model's usage limit is reached, try again in {seconds // 60 + 1:.0f} minutes"); self.seconds = seconds
+
+
 def ask_opencode(model, prompt):
     """One answer from a model in opencode. Started in an empty folder, so the prompt is all it sees."""
     with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
@@ -488,6 +493,9 @@ def ask_opencode(model, prompt):
     for l in r.stdout.splitlines():
         try: parts.append(json.loads(l))
         except ValueError: pass
+    for p in parts:
+        e = p.get("error") if isinstance(p, dict) and p.get("type") == "error" else None
+        if e and (e.get("status") == 429 or "limit" in str(e.get("type"))): raise Limited((e.get("retryAfterMs") or 600000) / 1000)
     return "".join(p["part"]["text"] for p in parts if isinstance(p, dict) and p.get("type") == "text")
 
 
@@ -848,14 +856,18 @@ def main():
             try: parse(new / f)
             except SyntaxError as e: sys.exit(f"{f}:{e.lineno} doesn't parse: {e.msg}")
         todo, rest = changes(old, new, files); pair = Pair(old, new, python); quiet, tidy, quick, done = [], [], [], set()
+        def say(prompt):
+            if not a.model: return ""
+            try: return ask(a.model, prompt)
+            except Limited as e: print(f"Going on without the model: {e}\n"); a.model = None; return ""
         print(f"{len(todo)} changed functions in {len(files)} files\n")
-        for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [ask(a.model, claim_prompt(ch, c["text"], new)) for ch in meant(todo, c)[0][:1]] if a.model else ()), pair, done, i)
+        for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [say(claim_prompt(ch, c["text"], new)) for ch in meant(todo, c)[0][:1]] if a.model else ()), pair, done, i)
         for i, ch in enumerate(todo):
             if ch["name"] in done: continue
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
-            if (not hit or hit.get("odd")) and a.model and "broken" not in stats: hit = dig(pair, ch, new, lambda p: ask(a.model, p), stats=(tried := {})) or hit; stats["runs"] += tried["runs"]
+            if (not hit or hit.get("odd")) and a.model and "broken" not in stats: hit = dig(pair, ch, new, say, stats=(tried := {})) or hit; stats["runs"] += tried["runs"]
             if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
-            if a.faster and not hit and (src := next((r for t in [ask(a.model, rewrite_prompt(ch, new))] if (r := rewritten(ch, t))), None)):
+            if a.faster and not hit and (src := next((r for t in [say(rewrite_prompt(ch, new))] if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
