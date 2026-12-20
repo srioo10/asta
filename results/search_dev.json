@@ -1,0 +1,4032 @@
+[
+ {
+  "kind": "fix",
+  "sha": "5a5360a0e55913935aaa93d9a3cbf4272b40b51f",
+  "title": "simplify(fu): fix TR16 calling TR15 on odd cos powers (#31796)",
+  "date": "2026-12-17",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "TR15",
+    "file": "sympy/simplify/fu.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.elementary.trigonometric import sin\nfrom sympy.simplify.fu import TR15\nfrom sympy.abc import x",
+        "code": "result = TR15(1 - 2 / sin(x) ** 3, 1 - 0 / sin(x) ** 3)",
+        "pkg": "sympy.simplify.tests"
+       },
+       "old": "Add: 1 - 2/sin(x)**3",
+       "new": "Add: 1 - 2*(cot(x)**2 + 1)/sin(x)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 42.1
+     }
+    }
+   },
+   {
+    "name": "TR16",
+    "file": "sympy/simplify/fu.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.elementary.trigonometric import cos\nfrom sympy.simplify.fu import TR16\nfrom sympy.abc import x",
+        "code": "result = TR16(1 - 1 / cos(x) ** 3)",
+        "pkg": "sympy.simplify.tests"
+       },
+       "old": "Add: 1 - (tan(x)**2 + 1)/cos(x)",
+       "new": "Add: 1 - 1/cos(x)**3",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 8.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "181b216260760a59fb5e54d653ff5806ee4383fc",
+  "title": "algebras: fix Quaternion.from_rotation_matrix for 180-degree rotations",
+  "date": "2026-11-16",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Quaternion.from_rotation_matrix",
+    "file": "sympy/algebras/quaternion.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 336,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "7282d9a5e38fdd40452638a8c4c79cc5289eaa2f",
+  "title": "Fix reshape validation for empty templates (#30952)",
+  "date": "2026-11-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "reshape",
+    "file": "sympy/utilities/iterables.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.utilities.iterables import reshape",
+        "code": "result = reshape(list(range(3, 9)), (0, [0]))",
+        "pkg": "sympy.utilities.tests"
+       },
+       "old": "ValueError: template must contain nonnegative counts with a positive sum that divides the sequence length",
+       "new": "ZeroDivisionError: integer division or modulo by zero",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 35.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "18ea603fd60690c0409e90a78fe2f65388121329",
+  "title": "ntheory: fix crt() returning wrong residue and modulus for non-coprime moduli (#31181)",
+  "date": "2026-11-19",
+  "ruff": [
+   "B905 `zip()` without an explicit `strict=` parameter"
+  ],
+  "review": {},
+  "functions": [
+   {
+    "name": "crt",
+    "file": "sympy/ntheory/modular.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.ntheory.modular import crt",
+        "code": "result = crt([0, 0, 95], [])",
+        "pkg": ""
+       },
+       "old": "UnboundLocalError: cannot access local variable 'n' where it is not associated with a value",
+       "new": "ZeroDivisionError: integer modulo by zero",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 15.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "62106cfc0e544ab7cd2d055eb65a6662656aa058",
+  "title": "physics.control: Fix bug in Series.doit()",
+  "date": "2025-08-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Series.doit",
+    "file": "sympy/physics/control/lti.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 400,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 64.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1fdc9112629e0da6945e2dca6c62c7c299901561",
+  "title": "Fix casus irreducibilis crash. (#29085)",
+  "date": "2026-02-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "function_range",
+    "file": "sympy/calculus/util.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 312,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.7
+     }
+    }
+   },
+   {
+    "name": "_solve_as_poly",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 9,
+       "runs": 144,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 71.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "476d2e720a6c3948ee01b79e0b3085bd61d81b52",
+  "title": "fix(core): fix is_integer when dividing by even integer",
+  "date": "2025-10-01",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Mul._eval_is_integer",
+    "file": "sympy/core/mul.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\ne = Symbol('e', even=True)",
+        "code": "result = (e / 10).is_integer",
+        "pkg": "sympy.core.tests"
+       },
+       "old": "NoneType: None",
+       "new": "bool: True",
+       "odd": false
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 40.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "65afd23be76f2037a4de216602dd0934888c538f",
+  "title": "reversed load fix",
+  "date": "2025-06-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Beam.apply_load",
+    "file": "sympy/physics/continuum_mechanics/beam.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.physics.continuum_mechanics.beam import Beam\nE = Symbol('E')\nI = Symbol('I')\nb3 = Beam(9, E, I, 2)",
+        "code": "it = b3\nit.apply_load(value=-2, start=2, order=2, end=0)\nresult = vars(it)",
+        "pkg": "sympy.physics.continuum_mechanics.tests"
+       },
+       "old": "dict: {'_length': 9, '_elastic_modulus': E, '_cross_section': None, '_second_moment': I, '_variable': x, 'ild_variable': a, '_base_char': 'C', '_boundary_conditions': {'deflection': [], 'slope': [], 'bending_moment': [], 'shear_force': []}, '_load': 8*SingularityFunction(x, 0, 0) - 8*SingularityFunction(x, 0, 1) + 2*SingularityFunction(x, 0, 2) - 2*SingularityFunction(x, 2, 2), '_area': 2, '_applied_supports': [], '_applied_support_symbols': [], '_applied_rotation_hinges': [], '_applied_sliding_hinges': [], '_rotation_hinge_symbols': [], '_sliding_hinge_symbols': [], '_support_as_loads': [], '_applied_loads': [(-2, 2, 2, 0)], '_reaction_loads': {}, '_ild_reactions': {}, '_ild_shear': 0, '_ild_moment': 0, '_original_load': 8*SingularityFunction(x, 0, 0) - 8*SingularityFunction(x, 0, 1) + 2*SingularityFunction(x, 0, 2) - 2*SingularityFunction(x, 2, 2), '_joined_beam': False}",
+       "new": "dict: {'_length': 9, '_elastic_modulus': E, '_cross_section': None, '_second_moment': I, '_variable': x, 'ild_variable': a, '_base_char': 'C', '_boundary_conditions': {'deflection': [], 'slope': [], 'bending_moment': [], 'shear_force': []}, '_load': -2*SingularityFunction(x, 2, 2), '_area': 2, '_applied_supports': [], '_applied_support_symbols': [], '_applied_rotation_hinges': [], '_applied_sliding_hinges': [], '_rotation_hinge_symbols': [], '_sliding_hinge_symbols': [], '_support_as_loads': [], '_applied_loads': [(-2, 2, 2, 0)], '_reaction_loads': {}, '_ild_reactions': {}, '_ild_shear': 0, '_ild_moment': 0, '_original_load': -2*SingularityFunction(x, 2, 2), '_joined_beam': False}",
+       "odd": false
+      },
+      "stats": {
+       "tests": 8,
+       "runs": 120,
+       "reached": true,
+       "touched": true,
+       "timed": 2
+      },
+      "first": 0,
+      "seconds": 60.6
+     }
+    }
+   },
+   {
+    "name": "Beam.remove_load",
+    "file": "sympy/physics/continuum_mechanics/beam.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.physics.continuum_mechanics.beam import Beam\nE = Symbol('E')\nI = Symbol('I')\nb = Beam(4, E, I)",
+        "code": "result = b.remove_load(-3, 1, b)",
+        "pkg": "sympy.physics.continuum_mechanics.tests"
+       },
+       "old": "ValueError: No such load distribution exists on the beam object.",
+       "new": "SympifyError: SympifyError: \"cannot sympify object of type <class 'sympy.physics.continuum_mechanics.beam.Beam'>\"",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 216,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.6
+     }
+    }
+   },
+   {
+    "name": "Beam._handle_end",
+    "file": "sympy/physics/continuum_mechanics/beam.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.physics.continuum_mechanics.beam import Beam\nE = Symbol('E')\nI = Symbol('I')",
+        "code": "result = (Beam(1, E, I))._handle_end()",
+        "pkg": "sympy.physics.continuum_mechanics.tests"
+       },
+       "old": "AttributeError: 'Beam' object has no attribute '_handle_end'",
+       "new": "TypeError: Beam._handle_end() missing 6 required positional arguments: 'x', 'value', 'start', 'order', 'end', and 'type'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 47.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "77fc56bc697d643f561572ecf47887e48ab372f2",
+  "title": "Fixed two small errors.",
+  "date": "2026-11-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_laplace_build_rules",
+    "file": "sympy/integrals/laplace.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 168,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 63.3
+     }
+    }
+   },
+   {
+    "name": "_laplace_rule_heaviside",
+    "file": "sympy/integrals/laplace.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 285,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 63.2
+     }
+    }
+   },
+   {
+    "name": "_laplace_rule_delta",
+    "file": "sympy/integrals/laplace.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 264,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 61.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "08c86a752cb65ba56e8a3c249c11f8773a8b715a",
+  "title": "Fix bug where OrdinalZero could take args",
+  "date": "2026-05-07",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "OrdinalZero.__new__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 1906,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "89ca05a32822d0c320aa3e01fcb3e65446453250",
+  "title": "\ud83e\udd16 Fix wrong solveset results for modular powers with a non-coprime base (#31016)",
+  "date": "2026-11-11",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_invert_modular",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.mod import Mod\nfrom sympy.core.singleton import S\nfrom sympy.abc import x\nfrom sympy.solvers.solveset import _invert_modular as invert_modular",
+        "code": "result = invert_modular(Mod(x + x ** 2, 7), S(5), 5, -x)",
+        "pkg": "sympy.solvers.tests"
+       },
+       "old": "tuple: (0, Mod(-x**2 - x + 5, 7))",
+       "new": "ValueError: not enough values to unpack (expected 2, got 0)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 46.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ae570415fd0f9f12132009cd3f611edf89a190f6",
+  "title": "fix(matrices): use ceiling instead of floor in MatrixSlice.shape (#30984)",
+  "date": "2026-11-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MatrixSlice.shape",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import m, n\nX = MatrixSymbol('X', n, m)",
+        "code": "result = X[::2, ::2].shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (ceiling(n/2), ceiling(m/2))",
+       "new": "tuple: (floor(n/2), floor(m/2))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 38.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ee053c66194e56e8cbc6b8ca41edd420e8531adc",
+  "title": "geometry: fix Plane.distance() for parallel Segment3D and Ray3D (#30779)",
+  "date": "2026-10-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Plane.distance",
+    "file": "sympy/geometry/plane.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "417aae431e957e169ce2191f05d01ebf0be79542",
+  "title": "fix conjugate of MatrixUnit",
+  "date": "2025-11-01",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MatrixUnit._eval_transpose",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import MatrixUnit",
+        "code": "result = MatrixUnit(1, 2, (6, 3)).transpose()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "MatrixUnit: MatrixUnit(2, 1, (3, 6))",
+       "new": "MatrixUnit: MatrixUnit(2, 1, (6, 3))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 32.5
+     }
+    }
+   },
+   {
+    "name": "MatrixUnit._eval_conjugate",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import MatrixUnit",
+        "code": "result = (MatrixUnit(1, 2, (3, 3))).conjugate()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "MatrixUnit: MatrixUnit(1, 2, (3, 3))",
+       "new": "MatrixUnit: MatrixUnit(2, 1, (3, 3))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 22.0
+     }
+    }
+   },
+   {
+    "name": "MatrixUnit._eval_adjoint",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import MatrixUnit",
+        "code": "result = MatrixUnit(0, 0, (2, 3)).adjoint()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "MatrixUnit: MatrixUnit(0, 0, (3, 2))",
+       "new": "MatrixUnit: MatrixUnit(0, 0, (2, 3))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 22.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1fc784dc864a9b7c838f62a8773be6cdebac5071",
+  "title": "Fix infinite recursion in FracField.from_expr with EXRAW domain",
+  "date": "2026-05-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "FracField._rebuild_expr",
+    "file": "sympy/polys/fields.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1056,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "06fd39bc20924ea07b2a3308978a0a40b549b577",
+  "title": "fix(core): consistent ordering for nan vs -oo (#30993)",
+  "date": "2026-11-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "NaN.sort_key",
+    "file": "sympy/core/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.singleton import S",
+        "code": "result = (S.NaN).sort_key()",
+        "pkg": "sympy.core.tests"
+       },
+       "old": "tuple: ((1, 0, 'NaN'), (0, ()), (), -oo)",
+       "new": "tuple: ((1, 0, 'Number'), (0, ()), (), -oo)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "da154bb111b75b04010162aa4eaa83333cf7e8ad",
+  "title": "fix crash in latex/pretty when array has a zero dimension",
+  "date": "2026-11-17",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LatexPrinter._print_NDimArray",
+    "file": "sympy/printing/latex.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy import Array\nfrom sympy.printing.latex import latex",
+        "code": "result = latex(Array(range(12), (2, 2, 0)), mat_str='\\\\right]')",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "str: '\\\\left[\\\\begin{\\\\right]}\\\\end{\\\\right]}\\\\right]'",
+       "new": "IndexError: list index out of range",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.2
+     }
+    }
+   },
+   {
+    "name": "PrettyPrinter._print_NDimArray",
+    "file": "sympy/printing/pretty/pretty.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 711,
+       "reached": true,
+       "touched": false,
+       "dry": 21
+      },
+      "first": 0,
+      "seconds": 50.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c63b1509d8af32b3a46a1d508effe78e495c1320",
+  "title": "Fix branch cut error in sqrt_quadratic_reduction_rule",
+  "date": "2026-01-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "sqrt_quadratic_rule",
+    "file": "sympy/integrals/manualintegrate.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 111,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 69.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "76869de47a2dc5cb527e4e5cc360be72cba6f322",
+  "title": "fix(matrices): use self.H instead of self.T in SparseMatrix.solve_least_squares",
+  "date": "2026-11-20",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "SparseRepMatrix.solve_least_squares",
+    "file": "sympy/matrices/sparse.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy import SparseMatrix",
+        "code": "result = SparseMatrix([[1, 2, 3], [[1], 2], [0]]).solve_least_squares(SparseMatrix([[1, 2, 3], [1, 2], [1]])).solve_least_squares(-SparseMatrix([[1, 2, 3], [1, 2], [1]]).solve_least_squares(SparseMatrix([[1, 2, 3], [1, 2], [1]])))",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'list' object has no attribute 'adjoint'",
+       "new": "TypeError: can't multiply sequence by non-int of type 'list'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 32.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "73f05cf8f0078e66cc79f51c66590d944d6f8226",
+  "title": "matrices: fix determinant and inverse evaluation for 0x0 ZeroMatrix and OneMatrix",
+  "date": "2026-11-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "ZeroMatrix._eval_power",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.matrices import MatPow\nfrom sympy.matrices.expressions.special import ZeroMatrix",
+        "code": "result = MatPow(ZeroMatrix(0, 0), 4).doit()._eval_power(-1)",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "ZeroMatrix: 0",
+       "new": "NonInvertibleMatrixError: Matrix det == 0; not invertible",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 1416,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 63.3
+     }
+    }
+   },
+   {
+    "name": "ZeroMatrix._eval_determinant",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.matrices.expressions.matadd import MatAdd",
+        "code": "result = (MatAdd())._eval_determinant()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "TypeError: GenericZeroMatrix does not have a specified shape",
+       "new": "Zero: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 815,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 51.4
+     }
+    }
+   },
+   {
+    "name": "ZeroMatrix._eval_inverse",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1294,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.6
+     }
+    }
+   },
+   {
+    "name": "OneMatrix._eval_power",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import OneMatrix",
+        "code": "result = (OneMatrix(0, 0))._eval_power(OneMatrix(2, 2))",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "OneMatrix: 1",
+       "new": "TypeError: Invalid comparison of non-real 1",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 528,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 41.5
+     }
+    }
+   },
+   {
+    "name": "OneMatrix._eval_determinant",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import OneMatrix",
+        "code": "result = (OneMatrix(0, 0))._eval_determinant()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "One: 1",
+       "new": "Zero: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 384,
+       "reached": true,
+       "touched": true,
+       "timed": 1
+      },
+      "first": 0,
+      "seconds": 45.2
+     }
+    }
+   },
+   {
+    "name": "OneMatrix._eval_inverse",
+    "file": "sympy/matrices/expressions/special.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.matrices.expressions.special import OneMatrix",
+        "code": "result = (OneMatrix(0, 0)).inverse()",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "OneMatrix: 1",
+       "new": "NonInvertibleMatrixError: Matrix det == 0; not invertible.",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 41.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "892b6d131413acf11a0498ce652803633e80cf82",
+  "title": "fix(printing/rust): Correct precedence for implicit TypeCast",
+  "date": "2025-10-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "TypeCast.__init__",
+    "file": "sympy/printing/rust.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core import symbols\nfrom sympy.printing.codeprinter import rust_code\nx, y, z = symbols('x,y,z', integer=False, real=True)",
+        "code": "result = rust_code((x + y) / ---y)",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "str: '-y.recip()*(x + y)'",
+       "new": "str: '-y.recip()*x + y'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "e743b723bd3715eb013c9428b09bbf438455f2a8",
+  "title": "printing: fix LaTeX of Feedback with Series and non-unity feedback",
+  "date": "2026-10-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LatexPrinter._print_Feedback",
+    "file": "sympy/printing/latex.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.physics.control.lti import TransferFunction, Feedback\nfrom sympy.printing.latex import latex\nx, y, z, t, w, a, b, c, s, p = symbols('x y z t w a b c s p')\ntf1 = TransferFunction(p, p + x, p)\ntf2 = TransferFunction(-s + p, p + s, p)",
+        "code": "result = latex(Feedback(tf1 * tf2, TransferFunction(1, 2, p)))",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "str: '\\\\frac{\\\\left(\\\\frac{p}{p + x}\\\\right) \\\\left(\\\\frac{p - s}{p + s}\\\\right)}{\\\\frac{1}{1} + \\\\left(\\\\frac{p}{p + x}\\\\right) \\\\left(\\\\frac{p - s}{p + s}\\\\right) \\\\left(\\\\frac{1}{2}\\\\right)}'",
+       "new": "str: '\\\\frac{\\\\left(\\\\frac{p}{p + x}\\\\right) \\\\left(\\\\frac{p - s}{p + s}\\\\right)}{\\\\frac{1}{1} + \\\\left( \\\\frac{1}{1}, \\\\  \\\\left(\\\\frac{p}{p + x}\\\\right) \\\\left(\\\\frac{p - s}{p + s}\\\\right) \\\\left(\\\\frac{1}{2}\\\\right)\\\\right)}'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 53.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "597e4865c754aa5a6d892ee2a6b8e2be60729b0b",
+  "title": "Fix denominator restrictions in nonlinsolve (#30540)",
+  "date": "2026-09-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_return_conditionset",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 324,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   },
+   {
+    "name": "substitution",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy import symbols, substitution\nx, y = symbols('x, y', real=True)",
+        "code": "result = substitution([x + y], [x], [{y: y}], [y], set([x - 1]), [y, x])",
+        "pkg": ""
+       },
+       "old": "FiniteSet: FiniteSet((Complement({y}, {-1}), -y))",
+       "new": "FiniteSet: {(y, -y)}",
+       "odd": false
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 48,
+       "reached": true,
+       "touched": true,
+       "timed": 2
+      },
+      "first": 0,
+      "seconds": 62.8
+     }
+    }
+   },
+   {
+    "name": "nonlinsolve",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.functions.elementary.trigonometric import sin\nfrom sympy.solvers.solveset import nonlinsolve\nfrom sympy.abc import x",
+        "code": "result = nonlinsolve([x ** sin(x) - x], sin(x))",
+        "pkg": "sympy.solvers.tests"
+       },
+       "old": "FiniteSet: {(ConditionSet(_X0, Eq(-x + x**_X0, 0), Complexes),)}",
+       "new": "ValueError: `sin(x)` is not symbol-like",
+       "odd": false
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 44.9
+     }
+    }
+   },
+   {
+    "name": "_process_exclusions_for_branch",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 63.1
+     }
+    }
+   },
+   {
+    "name": "_branch_as_conditionset",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 612,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "736d3156145e956e00b8f49ed15b895af00326b2",
+  "title": "polys: fix swinnerton_dyer_poly x-sympification and n validation",
+  "date": "2026-10-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "swinnerton_dyer_poly",
+    "file": "sympy/polys/specialpolys.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.polys.specialpolys import swinnerton_dyer_poly",
+        "code": "result = swinnerton_dyer_poly(4, polys=True)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "PurePoly: PurePoly(_x**16 - 136*_x**14 + 6476*_x**12 - 141912*_x**10 + 1513334*_x**8 - 7453176*_x**6 + 13950764*_x**4 - 5596840*_x**2 + 46225, _x, domain='ZZ')",
+       "new": "Poly: Poly(_x**16 - 136*_x**14 + 6476*_x**12 - 141912*_x**10 + 1513334*_x**8 - 7453176*_x**6 + 13950764*_x**4 - 5596840*_x**2 + 46225, _x, domain='QQ')",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 22.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a1021ffb1f40f860960119e70e6329cd5937862c",
+  "title": "fix(evalf): do not truncate the term ratio to an integer in hypsum (#30591)",
+  "date": "2026-09-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "hypsum",
+    "file": "sympy/core/evalf.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.concrete.summations import Sum\nfrom sympy.core.numbers import oo\nfrom sympy.functions.combinatorial.factorials import factorial\nfrom sympy.abc import n",
+        "code": "result = Sum(4 ** (-n) * n / factorial(n), (n, 5, oo)).evalf()",
+        "pkg": "sympy.core.tests"
+       },
+       "old": "Float: 4.28125052687044e-5",
+       "new": "Float: 4.28125052687043e-5",
+       "odd": true
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 288,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 63.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "79389816140fac1f61083577d4eb544d400a1be9",
+  "title": "ArrayTensorProduct: normalize scalar factors, fix Mul argument shapes",
+  "date": "2026-08-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "ArrayTensorProduct.__new__",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.tensor.indexed import IndexedBase\nfrom sympy.tensor.array.expressions.array_expressions import ArrayTensorProduct\nA, B = symbols('A B', cls=IndexedBase)",
+        "code": "result = ArrayTensorProduct(-A, B)",
+        "pkg": "sympy.tensor.array.expressions.tests"
+       },
+       "old": "ArrayTensorProduct: ArrayTensorProduct(-1, A, B)",
+       "new": "ArrayTensorProduct: ArrayTensorProduct(-A, B)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 26.4
+     }
+    }
+   },
+   {
+    "name": "ArrayTensorProduct._canonicalize",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.tensor.array.expressions.array_expressions import ArraySymbol, ArrayTensorProduct\ni, j, k, l, m, n = symbols('i j k l m n')\nM = ArraySymbol('M', (k, k))\nN = ArraySymbol('N', (k, k))\nP = ArraySymbol('P', (k, k))",
+        "code": "result = ArrayTensorProduct(N, -M, P)._canonicalize()",
+        "pkg": "sympy.tensor.array.expressions.tests"
+       },
+       "old": "ArrayTensorProduct: ArrayTensorProduct(-1, N, M, P)",
+       "new": "ArrayTensorProduct: ArrayTensorProduct(N, -M, P)",
+       "odd": true
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 16.5
+     }
+    }
+   },
+   {
+    "name": "_split_scalar_coefficient",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.tensor.array.arrayop import tensorproduct\nfrom sympy.tensor.array.expressions.array_expressions import ArraySymbol\ni, j, k, l, m, n = symbols('i j k l m n')\nA = ArraySymbol('A', (k, k))\nA = ArraySymbol('A', (2,))",
+        "code": "result = tensorproduct(-A, tensorproduct(A, A))",
+        "pkg": "sympy.tensor.array.expressions.tests"
+       },
+       "old": "ArrayTensorProduct: ArrayTensorProduct(-1, A, ArrayTensorProduct(A, A))",
+       "new": "ArrayTensorProduct: ArrayTensorProduct(-A, ArrayTensorProduct(A, A))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 420,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 19.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "6e676c87adc241e28d45ad320ea44e95b89197b3",
+  "title": "Fix handling of identity generators in PermutationGroup with dups=False",
+  "date": "2026-01-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PermutationGroup.__new__",
+    "file": "sympy/combinatorics/perm_groups.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 20,
+       "runs": 1291,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "94f14043f5195c6c58d2c21dcc2beccd9d476aa4",
+  "title": "fix(acot, acoth): do not extract a minus sign at a possible branch point (#30590)",
+  "date": "2026-09-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "acoth.eval",
+    "file": "sympy/functions/elementary/hyperbolic.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.functions.elementary.hyperbolic import acoth\nx = Symbol('x')",
+        "code": "result = --acoth(-x)",
+        "pkg": "sympy.functions.elementary.tests"
+       },
+       "old": "acoth: acoth(-x)",
+       "new": "Mul: -acoth(x)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 144,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 71.0
+     }
+    }
+   },
+   {
+    "name": "acot.eval",
+    "file": "sympy/functions/elementary/trigonometric.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.numbers import I\nfrom sympy.core.symbol import symbols\nfrom sympy.functions.elementary.trigonometric import acot\nx, y, z = symbols('x y z')",
+        "code": "result = (acot(x - I)).eval(-(acot(x - I)))",
+        "pkg": "sympy.functions.elementary.tests"
+       },
+       "old": "NoneType: None",
+       "new": "Mul: -acot(acot(x - I))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 144,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 49.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "adfdae0bc8022800849193c30590246a07208c7a",
+  "title": "fix(matrices): implement scalar derivative for Inverse and safe dispatch in Trace",
+  "date": "2026-11-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Inverse._eval_derivative",
+    "file": "sympy/matrices/expressions/inverse.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.matrices.expressions.inverse import Inverse\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\ni, j, k = symbols('i j k')\nX = MatrixSymbol('X', k, k)",
+        "code": "result = (Inverse(X))._eval_derivative(Inverse(X))",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "NoneType: None",
+       "new": "AssertionError: ",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 528,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 45.3
+     }
+    }
+   },
+   {
+    "name": "Trace._eval_derivative",
+    "file": "sympy/matrices/expressions/trace.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.matrices.expressions.trace import Trace\ni, j, k = symbols('i j k')\nX = MatrixSymbol('X', k, k)",
+        "code": "result = Trace(X)._eval_derivative(X)",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "NoneType: None",
+       "new": "TypeError: input to Trace, PermuteDims(ArrayTensorProduct(I, I), (3)(1 2)), is not a matrix",
+       "odd": true
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 768,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 56.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "b9d3e05785735c48a0725d78f1876aeb7168e1bc",
+  "title": "printing: fix crash in `pretty(Add(S.NaN, x, evaluate=False))`",
+  "date": "2026-08-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PrettyPrinter._print_Add",
+    "file": "sympy/printing/pretty/pretty.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 13,
+       "runs": 1087,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a2b101be9365ea63dc82cf9f4bb10df2cf5f39ff",
+  "title": "Fixed that `PermutationGroup.is_normal` always returned true for abelian subgroup.",
+  "date": "2026-03-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PermutationGroup.is_normal",
+    "file": "sympy/combinatorics/perm_groups.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 1052,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "7de10299ab3e62b5d8e4bb5ca47bb1fb73d3446f",
+  "title": "Fix rischDE() dropping the weak normalizer substitution",
+  "date": "2026-07-30",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "rischDE",
+    "file": "sympy/integrals/rde.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.polys.polytools import Poly\nfrom sympy.integrals.risch import DifferentialExtension\nfrom sympy.integrals.rde import rischDE\nfrom sympy.abc import x, t\nDE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(t, t)]})",
+        "code": "result = rischDE(Poly(-2 * x, x), Poly(1, x), --2 * x, Poly(1, x), DE)",
+        "pkg": "sympy.integrals.tests"
+       },
+       "old": "UnificationFailed: Cannot unify ZZ[x] with ZZ, given (t, x) generators",
+       "new": "NonElementaryIntegralException: ",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 432,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c3882307f7f31d977cfbf5c385ec8b02110d383f",
+  "title": "Fix algebraicity of negative powers of zero",
+  "date": "2026-09-16",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Pow._eval_is_algebraic",
+    "file": "sympy/core/power.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.abc import x\nfrom sympy.core.power import Pow",
+        "code": "result = Pow(0, x, evaluate=False)._eval_is_algebraic()",
+        "pkg": "sympy.assumptions.tests"
+       },
+       "old": "NoneType: None",
+       "new": "bool: True",
+       "odd": true
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 744,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "de06b948bd78245559aa355081c1b85feec67f03",
+  "title": "Fix convolution empty input (#31022)",
+  "date": "2026-11-11",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "convolution",
+    "file": "sympy/discrete/convolutions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.discrete.convolutions import convolution",
+        "code": "result = convolution([], [Rational(1, 2)])",
+        "pkg": "sympy.discrete.tests"
+       },
+       "old": "list: []",
+       "new": "ValueError: max() iterable argument is empty",
+       "odd": false
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 168,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 34.4
+     }
+    }
+   },
+   {
+    "name": "convolution_fft",
+    "file": "sympy/discrete/convolutions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.discrete.convolutions import convolution_fft\nfrom sympy.abc import x, y",
+        "code": "result = all((convolution_fft([], x, dps=y) == [] for x in ([], [1, 1]) for y in (None, 3)))",
+        "pkg": "sympy.discrete.tests"
+       },
+       "old": "bool: True",
+       "new": "bool: False",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 27.2
+     }
+    }
+   },
+   {
+    "name": "convolution_ntt",
+    "file": "sympy/discrete/convolutions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.discrete.convolutions import convolution",
+        "code": "result = convolution([], [9, 5, 5, 4, 3, 2], prime=19 * 2 ** 10 + 1)",
+        "pkg": "sympy.discrete.tests"
+       },
+       "old": "list: []",
+       "new": "list: [0, 0, 0, 0, 0]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 11.4
+     }
+    }
+   },
+   {
+    "name": "convolution_int",
+    "file": "sympy/discrete/convolutions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.discrete.convolutions import convolution",
+        "code": "result = convolution([1, 2, 3, 3], [], cycle=0)",
+        "pkg": "sympy.discrete.tests"
+       },
+       "old": "list: []",
+       "new": "ValueError: max() iterable argument is empty",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 14.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ca1d613d21c10f567e3253f6a3ff3f7eb6331eca",
+  "title": "fix: preserve Fibonacci continuation in closed-form rewrites (#31563)",
+  "date": "2026-12-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "fibonacci._eval_rewrite_as_sqrt",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Dummy\nfrom sympy.functions import lucas, sqrt\nn = Dummy('n')",
+        "code": "result = lucas(n).rewrite(sqrt)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "Mul: ((sqrt(5) - 1)**_n*cos(_n*pi) + (sqrt(5) + 1)**_n)/2**_n",
+       "new": "Mul: ((1 - sqrt(5))**_n + (sqrt(5) + 1)**_n)/2**_n",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 40.0
+     }
+    }
+   },
+   {
+    "name": "fibonacci._eval_rewrite_as_GoldenRatio",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Dummy\nfrom sympy.functions import lucas, sqrt\nn = Dummy('n')",
+        "code": "result = lucas(n).rewrite(sqrt)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "Mul: ((sqrt(5) - 1)**_n*cos(_n*pi) + (sqrt(5) + 1)**_n)/2**_n",
+       "new": "Mul: ((1 - sqrt(5))**_n + (sqrt(5) + 1)**_n)/2**_n",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 18.3
+     }
+    }
+   },
+   {
+    "name": "lucas._eval_rewrite_as_sqrt",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Dummy\nfrom sympy.functions import lucas, sqrt\nn = Dummy('n')",
+        "code": "result = lucas(n).rewrite(sqrt)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "Mul: ((sqrt(5) - 1)**_n*cos(_n*pi) + (sqrt(5) + 1)**_n)/2**_n",
+       "new": "Mul: ((1 - sqrt(5))**_n + (sqrt(5) + 1)**_n)/2**_n",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 16.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d9c4af96d4cea4a6fc3e1ef06eb91719e45e0ffd",
+  "title": "Fix asech derivative for x < -1",
+  "date": "2026-09-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "asech.fdiff",
+    "file": "sympy/functions/elementary/hyperbolic.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.elementary.hyperbolic import asech",
+        "code": "result = (asech(-3)).fdiff()",
+        "pkg": "sympy.functions.elementary.tests"
+       },
+       "old": "Mul: sqrt(2)*I/12",
+       "new": "Mul: -sqrt(2)*I/12",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 57.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "fd5d037a88634b39ac4ba1ad1a66dffa3aa24669",
+  "title": "fix(core): don't differentiate non-commutative powers (#28893)",
+  "date": "2026-01-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Pow._eval_derivative",
+    "file": "sympy/core/power.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 1080,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "9d7e5b8f20b09f942cad97eb77910d4aa32f799c",
+  "title": "matrices: fix PermutationMatrix._eval_power for non-integer and symbolic exponents",
+  "date": "2026-11-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PermutationMatrix._eval_power",
+    "file": "sympy/matrices/expressions/permutation.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.combinatorics import Permutation\nfrom sympy.matrices.expressions.permutation import PermutationMatrix\np1 = Permutation([1, 2, 0])\nP1 = PermutationMatrix(p1)",
+        "code": "result = P1 ** P1 ** 2",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "MatPow: PermutationMatrix((0 1 2))**PermutationMatrix((0 2 1))",
+       "new": "TypeError: Cannot convert symbols to int",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 406,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 44.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f892f57a8afa8aae17517c7eb505c61f4768f9bc",
+  "title": "Fix TypeError in Limit.doit() due to missing cdir parameter",
+  "date": "2025-11-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "mrv_leadterm",
+    "file": "sympy/series/gruntz.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 8,
+       "runs": 168,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "638dfa48a48adc6a0147a4ec720fecc000c567de",
+  "title": "Fix UnboundLocalError in centroid() for mixed geometry types",
+  "date": "2026-02-02",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "centroid",
+    "file": "sympy/geometry/util.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.geometry import Polygon, centroid\np = Polygon((0, 0), (10, 0), (10, 10))\nq = p.translate(0, 20)",
+        "code": "result = centroid(centroid(q, q), q)",
+        "pkg": "sympy.geometry.tests"
+       },
+       "old": "NoneType: None",
+       "new": "UnboundLocalError: cannot access local variable 'c' where it is not associated with a value",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "687d78fc60ac244be1578ed434369f62d9180001",
+  "title": "fix issue with derivative of MatPow",
+  "date": "2025-11-01",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MatPow._eval_derivative",
+    "file": "sympy/matrices/expressions/matpow.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core import symbols\nfrom sympy.matrices import MatrixSymbol\nfrom sympy.matrices.expressions import MatPow\nn, m, l, k = symbols('n m l k', integer=True)\nC = MatrixSymbol('C', n, n)",
+        "code": "result = MatPow(C, 0)._eval_derivative(n)",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "TypeError: GenericIdentity does not have a specified shape",
+       "new": "ZeroMatrix: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 1024,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 52.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "2b0fbb6baadb53e68ca8e070c1c3bb19ad661af0",
+  "title": "Fix nonlinsolve KeyError with trivially true equations",
+  "date": "2025-12-07",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "nonlinsolve",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.solvers.solveset import nonlinsolve\nfrom sympy.abc import x, y",
+        "code": "result = nonlinsolve([0], [x, -y])",
+        "pkg": "sympy.solvers.tests"
+       },
+       "old": "FiniteSet: {(x, -y)}",
+       "new": "KeyError: x",
+       "odd": false
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 71.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "55cd3dd899d517f3e3657a3add38aa1ae2284dcd",
+  "title": " Fix IPython printing of modular integers (#31229)",
+  "date": "2026-11-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_init_ipython_printing",
+    "file": "sympy/interactive/printing.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 72,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 79.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d50ee3a3b83019a23b043782cc64f999e0951169",
+  "title": "fix diophantine() KeyError (#29272)",
+  "date": "2026-12-11",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "diophantine",
+    "file": "sympy/solvers/diophantine/diophantine.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.solvers.diophantine import diophantine\na, b, c, d, p, q, x, y, z, w, t, u, v, X, Y, Z = symbols('a, b, c, d, p, q, x, y, z, w, t, u, v, X, Y, Z', integer=True)",
+        "code": "result = diophantine(y ** 0 + x ** 4 - 2 ** 4 - 3 ** 4, syms=(x, y), permute=False)",
+        "pkg": "sympy.solvers.diophantine.tests"
+       },
+       "old": "ValueError: syms must be a permutation of the free symbols",
+       "new": "set: set[]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 11,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "301aa35b33dcfeee83387c7026b414a73a1c1109",
+  "title": "z3_satisfiable: Fix ignored negated predicate bug",
+  "date": "2026-06-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "encoded_cnf_to_z3_solver",
+    "file": "sympy/logic/algorithms/z3_wrapper.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 0,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 3.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "eb0842453631e7ffb1e9927200a74df94b2c66bb",
+  "title": "Fix invert method to handle identity element in homomorphism",
+  "date": "2026-04-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "GroupHomomorphism.invert",
+    "file": "sympy/combinatorics/homomorphisms.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "0b082ac7eba0af97c6bad18c2c85cd98ea7da91f",
+  "title": "Fix hash inconsistency for immutable matrices",
+  "date": "2026-11-25",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "ImmutableRepMatrix.__hash__",
+    "file": "sympy/matrices/immutable.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 240,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d4f08f8a21b78e55c0bb32cd68813170bf592897",
+  "title": "Fix how cyclic operations of FreeGroupElement treat identity",
+  "date": "2026-01-30",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "FreeGroupElement.cyclic_subword",
+    "file": "sympy/combinatorics/free_groups.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.combinatorics.free_groups import free_group\nF, x, y, z = free_group('x, y, z')\n_, x, y = free_group('x y')\nw = x * y * x ** (-1)",
+        "code": "result = (w.cyclic_subword(1, len(w) + len(w)).cyclic_subword(-1, 0)).cyclic_subword(2, 2)",
+        "pkg": "sympy.combinatorics.tests"
+       },
+       "old": "FreeGroupElement: <identity>",
+       "new": "ZeroDivisionError: division by zero",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 17.9
+     }
+    }
+   },
+   {
+    "name": "FreeGroupElement.cyclic_conjugates",
+    "file": "sympy/combinatorics/free_groups.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.combinatorics.free_groups import free_group\nG, a, b, c = free_group('a, b, c')",
+        "code": "result = (a ** 0).cyclic_conjugates()",
+        "pkg": "sympy.combinatorics.tests"
+       },
+       "old": "set: set['<identity>']",
+       "new": "set: set[]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 14.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f1b4be1bf83baee7e9ac116e81cdae1f30c5d1cd",
+  "title": "Fix inner Mod square bug (#28744)",
+  "date": "2025-12-12",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Mod.eval",
+    "file": "sympy/core/mod.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 672,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "66eeab008e07122a11f5e41fc32211fa16db1761",
+  "title": "functions: fix conjugate of spherical Hankel functions (#31529)",
+  "date": "2026-12-04",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "hn1._eval_conjugate",
+    "file": "sympy/functions/special/bessel.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.special.bessel import hn1\nfrom sympy.abc import x",
+        "code": "result = (hn1(6, 7 * x ** 3 + 4)).conjugate()",
+        "pkg": "sympy.functions.special.tests"
+       },
+       "old": "hn2: hn2(6, 7*conjugate(x)**3 + 4)",
+       "new": "conjugate: conjugate(hn1(6, 7*x**3 + 4))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.5
+     }
+    }
+   },
+   {
+    "name": "hn2._eval_conjugate",
+    "file": "sympy/functions/special/bessel.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.special.bessel import hn2\nfrom sympy.abc import x",
+        "code": "result = (hn2(3, 2 * x)).conjugate()",
+        "pkg": "sympy.functions.special.tests"
+       },
+       "old": "hn1: hn1(3, 2*conjugate(x))",
+       "new": "conjugate: conjugate(hn2(3, 2*x))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 37.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "42869fd021e987c27eb5ad87ec500d4ed31d8ab0",
+  "title": "Fix nP to raise ValueError for negative k (#29119)",
+  "date": "2026-02-07",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "nP",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.functions.combinatorial.numbers import nP",
+        "code": "result = nP(nP('aabc', 5), -5)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "ValueError: k cannot be negative",
+       "new": "One: 1",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 35.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "9e16721c7fb8ec57da54d4e019bbef8ca6d9aa84",
+  "title": "many more Mathematica parsing issues fixed",
+  "date": "2026-07-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_literal_character_ranges",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import MathematicaParser\nfrom sympy.parsing.mathematica import MathematicaParser",
+        "code": "result = MathematicaParser._literal",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "str: '[$A-Za-z\u00aa\u00b5\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02c1\u02c6-\u02d1\u02e0-\u02e4\u02ec\u02ee\u0370-\u0374\u0376\u0377\u037b-\u037d\u037f\u0386\u0388-\u038a\u038c\u038e-\u03a1\u03a3-\u03f5\u03f7-\u0481\u048a-\u052f\u0531-\u0556\u0559\u0560-\u0588\u05d0-\u05ea\u05ef-\u05f2\u0620-\u064a\u066e\u066f\u0671-\u06d3\u06d5\u06e5\u06e6\u06ee\u06ef\u06fa-\u06fc\u06ff\u0710\u0712-\u072f\u074d-\u07a5\u07b1\u07ca-\u07ea\u07f4\u07f5\u07fa\u0800-\u0815\u081a\u0824\u0828\u0840-\u0858\u0860-\u086a\u0870-\u0887\u0889-\u088e\u08a0-\u08c9\u0904-\u0939\u093d\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098c\u098f\u0990\u0993-\u09a8\u09aa-\u09b0\u09b2\u09b6-\u09b9\u09bd\u09ce\u09dc\u09dd\u09df-\u09e1\u09f0\u09f1\u09fc\u0a05-\u0a0a\u0a0f\u0a10\u0a13-\u0a28\u0a2a-\u0a30\u0a32\u0a33\u0a35\u0a36\u0a38\u0a39\u0a59-\u0a5c\u0a5e\u0a72-\u0a74\u0a85-\u0a8d\u0a8f-\u0a91\u0a93-\u0aa8\u0aaa-\u0ab0\u0ab2\u0ab3\u0ab5-\u0ab9\u0abd\u0ad0\u0ae0\u0ae1\u0af9\u0b05-\u0b0c\u0b0f\u0b10\u0b13-\u0b28\u0b2a-\u0b30\u0b32\u0b33\u0b35-\u0b39\u0b3d\u0b5c\u0b5d\u0b5f-\u0b61\u0b71\u0b83\u0b85-\u0b8a\u0b8e-\u0b90\u0b92-\u0b95\u0b99\u0b9a\u0b9c\u0b9e\u0b9f\u0ba3\u0ba4\u0ba8-\u0baa\u0bae-\u0bb9\u0bd0\u0c05-\u0c0c\u0c0e-\u0c10\u0c12-\u0c28\u0c2a-\u0c39\u0c3d\u0c58-\u0c5a\u0c5d\u0c60\u0c61\u0c80\u0c85-\u0c8c\u0c8e-\u0c90\u0c92-\u0ca8\u0caa-\u0cb3\u0cb5-\u0cb9\u0cbd\u0cdd\u0cde\u0ce0\u0ce1\u0cf1\u0cf2\u0d04-\u0d0c\u0d0e-\u0d10\u0d12-\u0d3a\u0d3d\u0d4e\u0d54-\u0d56\u0d5f-\u0d61\u0d7a-\u0d7f\u0d85-\u0d96\u0d9a-\u0db1\u0db3-\u0dbb\u0dbd\u0dc0-\u0dc6\u0e01-\u0e30\u0e32\u0e40-\u0e46\u0e81\u0e82\u0e84\u0e86-\u0e8a\u0e8c-\u0ea3\u0ea5\u0ea7-\u0eb0\u0eb2\u0ebd\u0ec0-\u0ec4\u0ec6\u0edc-\u0edf\u0f00\u0f40-\u0f47\u0f49-\u0f6c\u0f88-\u0f8c\u1000-\u102a\u103f\u1050-\u1055\u105a-\u105d\u1061\u1065\u1066\u106e-\u1070\u1075-\u1081\u108e\u10a0-\u10c5\u10c7\u10cd\u10d0-\u10fa\u10fc-\u1248\u124a-\u124d\u1250-\u1256\u1258\u125a-\u125d\u1260-\u1288\u128a-\u128d\u1290-\u12b0\u12b2-\u12b5\u12b8-\u12be\u12c0\u12c2-\u12c5\u12c8-\u12d6\u12d8-\u1310\u1312-\u1315\u1318-\u135a\u1380-\u138f\u13a0-\u13f5\u13f8-\u13fd\u1401-\u166c\u166f-\u167f\u1681-\u169a\u16a0-\u16ea\u16ee-\u16f8\u1700-\u1711\u171f-\u1731\u1740-\u1751\u1760-\u176c\u176e-\u1770\u1780-\u17b3\u17d7\u17dc\u1820-\u1878\u1880-\u18a8\u18aa\u18b0-\u18f5\u1900-\u191e\u1950-\u196d\u1970-\u1974\u1980-\u19ab\u19b0-\u19c9\u1a00-\u1a16\u1a20-\u1a54\u1aa7\u1b05-\u1b33\u1b45-\u1b4c\u1b83-\u1ba0\u1bae\u1baf\u1bba-\u1be5\u1c00-\u1c23\u1c4d-\u1c4f\u1c5a-\u1c7d\u1c80-\u1c88\u1c90-\u1cba\u1cbd-\u1cbf\u1ce9-\u1cec\u1cee-\u1cf3\u1cf5\u1cf6\u1cfa\u1d00-\u1dbf\u1e00-\u1f15\u1f18-\u1f1d\u1f20-\u1f45\u1f48-\u1f4d\u1f50-\u1f57\u1f59\u1f5b\u1f5d\u1f5f-\u1f7d\u1f80-\u1fb4\u1fb6-\u1fbc\u1fbe\u1fc2-\u1fc4\u1fc6-\u1fcc\u1fd0-\u1fd3\u1fd6-\u1fdb\u1fe0-\u1fec\u1ff2-\u1ff4\u1ff6-\u1ffc\u2071\u207f\u2090-\u209c\u2102\u2107\u210a-\u2113\u2115\u2118-\u211d\u2124\u2126\u2128\u212a-\u2139\u213c-\u213f\u2145-\u2149\u214e\u2160-\u2188\u2c00-\u2ce4\u2ceb-\u2cee\u2cf2\u2cf3\u2d00-\u2d25\u2d27\u2d2d\u2d30-\u2d67\u2d6f\u2d80-\u2d96\u2da0-\u2da6\u2da8-\u2dae\u2db0-\u2db6\u2db8-\u2dbe\u2dc0-\u2dc6\u2dc8-\u2dce\u2dd0-\u2dd6\u2dd8-\u2dde\u3005-\u3007\u3021-\u3029\u3031-\u3035\u3038-\u303c\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\ua48c\ua4d0-\ua4fd\ua500-\ua60c\ua610-\ua61f\ua62a\ua62b\ua640-\ua66e\ua67f-\ua69d\ua6a0-\ua6ef\ua717-\ua71f\ua722-\ua788\ua78b-\ua7ca\ua7d0\ua7d1\ua7d3\ua7d5-\ua7d9\ua7f2-\ua801\ua803-\ua805\ua807-\ua80a\ua80c-\ua822\ua840-\ua873\ua882-\ua8b3\ua8f2-\ua8f7\ua8fb\ua8fd\ua8fe\ua90a-\ua925\ua930-\ua946\ua960-\ua97c\ua984-\ua9b2\ua9cf\ua9e0-\ua9e4\ua9e6-\ua9ef\ua9fa-\ua9fe\uaa00-\uaa28\uaa40-\uaa42\uaa44-\uaa4b\uaa60-\uaa76\uaa7a\uaa7e-\uaaaf\uaab1\uaab5\uaab6\uaab9-\uaabd\uaac0\uaac2\uaadb-\uaadd\uaae0-\uaaea\uaaf2-\uaaf4\uab01-\uab06\uab09-\uab0e\uab11-\uab16\uab20-\uab26\uab28-\uab2e\uab30-\uab5a\uab5c-\uab69\uab70-\uabe2\uac00-\ud7a3\ud7b0-\ud7c6\ud7cb-\ud7fb\uf900-\ufa6d\ufa70-\ufad9\ufb00-\ufb06\ufb13-\ufb17\ufb1d\ufb1f-\ufb28\ufb2a-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufbb1\ufbd3-\ufc5d\ufc64-\ufd3d\ufd50-\ufd8f\ufd92-\ufdc7\ufdf0-\ufdf9\ufe71\ufe73\ufe77\ufe79\ufe7b\ufe7d\ufe7f-\ufefc\uff21-\uff3a\uff41-\uff5a\uff66-\uff9d\uffa0-\uffbe\uffc2-\uffc7\uffca-\uffcf\uffd2-\uffd7\uffda-\uffdc\ud800\udc00-\ud800\udc0b\ud800\udc0d-\ud800\udc26\ud800\udc28-\ud800\udc3a\ud800\udc3c\ud800\udc3d\ud800\udc3f-\ud800\udc4d\ud800\udc50-\ud800\udc5d\ud800\udc80-\ud800\udcfa\ud800\udd40-\ud800\udd74\ud800\ude80-\ud800\ude9c\ud800\udea0-\ud800\uded0\ud800\udf00-\ud800\udf1f\ud800\udf2d-\ud800\udf4a\ud800\udf50-\ud800\udf75\ud800\udf80-\ud800\udf9d\ud800\udfa0-\ud800\udfc3\ud800\udfc8-\ud800\udfcf\ud800\udfd1-\ud800\udfd5\ud801\udc00-\ud801\udc9d\ud801\udcb0-\ud801\udcd3\ud801\udcd8-\ud801\udcfb\ud801\udd00-\ud801\udd27\ud801\udd30-\ud801\udd63\ud801\udd70-\ud801\udd7a\ud801\udd7c-\ud801\udd8a\ud801\udd8c-\ud801\udd92\ud801\udd94\ud801\udd95\ud801\udd97-\ud801\udda1\ud801\udda3-\ud801\uddb1\ud801\uddb3-\ud801\uddb9\ud801\uddbb\ud801\uddbc\ud801\ude00-\ud801\udf36\ud801\udf40-\ud801\udf55\ud801\udf60-\ud801\udf67\ud801\udf80-\ud801\udf85\ud801\udf87-\ud801\udfb0\ud801\udfb2-\ud801\udfba\ud802\udc00-\ud802\udc05\ud802\udc08\ud802\udc0a-\ud802\udc35\ud802\udc37\ud802\udc38\ud802\udc3c\ud802\udc3f-\ud802\udc55\ud802\udc60-\ud802\udc76\ud802\udc80-\ud802\udc9e\ud802\udce0-\ud802\udcf2\ud802\udcf4\ud802\udcf5\ud802\udd00-\ud802\udd15\ud802\udd20-\ud802\udd39\ud802\udd80-\ud802\uddb7\ud802\uddbe\ud802\uddbf\ud802\ude00\ud802\ude10-\ud802\ude13\ud802\ude15-\ud802\ude17\ud802\ude19-\ud802\ude35\ud802\ude60-\ud802\ude7c\ud802\ude80-\ud802\ude9c\ud802\udec0-\ud802\udec7\ud802\udec9-\ud802\udee4\ud802\udf00-\ud802\udf35\ud802\udf40-\ud802\udf55\ud802\udf60-\ud802\udf72\ud802\udf80-\ud802\udf91\ud803\udc00-\ud803\udc48\ud803\udc80-\ud803\udcb2\ud803\udcc0-\ud803\udcf2\ud803\udd00-\ud803\udd23\ud803\ude80-\ud803\udea9\ud803\udeb0\ud803\udeb1\ud803\udf00-\ud803\udf1c\ud803\udf27\ud803\udf30-\ud803\udf45\ud803\udf70-\ud803\udf81\ud803\udfb0-\ud803\udfc4\ud803\udfe0-\ud803\udff6\ud804\udc03-\ud804\udc37\ud804\udc71\ud804\udc72\ud804\udc75\ud804\udc83-\ud804\udcaf\ud804\udcd0-\ud804\udce8\ud804\udd03-\ud804\udd26\ud804\udd44\ud804\udd47\ud804\udd50-\ud804\udd72\ud804\udd76\ud804\udd83-\ud804\uddb2\ud804\uddc1-\ud804\uddc4\ud804\uddda\ud804\udddc\ud804\ude00-\ud804\ude11\ud804\ude13-\ud804\ude2b\ud804\ude3f\ud804\ude40\ud804\ude80-\ud804\ude86\ud804\ude88\ud804\ude8a-\ud804\ude8d\ud804\ude8f-\ud804\ude9d\ud804\ude9f-\ud804\udea8\ud804\udeb0-\ud804\udede\ud804\udf05-\ud804\udf0c\ud804\udf0f\ud804\udf10\ud804\udf13-\ud804\udf28\ud804\udf2a-\ud804\udf30\ud804\udf32\ud804\udf33\ud804\udf35-\ud804\udf39\ud804\udf3d\ud804\udf50\ud804\udf5d-\ud804\udf61\ud805\udc00-\ud805\udc34\ud805\udc47-\ud805\udc4a\ud805\udc5f-\ud805\udc61\ud805\udc80-\ud805\udcaf\ud805\udcc4\ud805\udcc5\ud805\udcc7\ud805\udd80-\ud805\uddae\ud805\uddd8-\ud805\udddb\ud805\ude00-\ud805\ude2f\ud805\ude44\ud805\ude80-\ud805\udeaa\ud805\udeb8\ud805\udf00-\ud805\udf1a\ud805\udf40-\ud805\udf46\ud806\udc00-\ud806\udc2b\ud806\udca0-\ud806\udcdf\ud806\udcff-\ud806\udd06\ud806\udd09\ud806\udd0c-\ud806\udd13\ud806\udd15\ud806\udd16\ud806\udd18-\ud806\udd2f\ud806\udd3f\ud806\udd41\ud806\udda0-\ud806\udda7\ud806\uddaa-\ud806\uddd0\ud806\udde1\ud806\udde3\ud806\ude00\ud806\ude0b-\ud806\ude32\ud806\ude3a\ud806\ude50\ud806\ude5c-\ud806\ude89\ud806\ude9d\ud806\udeb0-\ud806\udef8\ud807\udc00-\ud807\udc08\ud807\udc0a-\ud807\udc2e\ud807\udc40\ud807\udc72-\ud807\udc8f\ud807\udd00-\ud807\udd06\ud807\udd08\ud807\udd09\ud807\udd0b-\ud807\udd30\ud807\udd46\ud807\udd60-\ud807\udd65\ud807\udd67\ud807\udd68\ud807\udd6a-\ud807\udd89\ud807\udd98\ud807\udee0-\ud807\udef2\ud807\udf02\ud807\udf04-\ud807\udf10\ud807\udf12-\ud807\udf33\ud807\udfb0\ud808\udc00-\ud808\udf99\ud809\udc00-\ud809\udc6e\ud809\udc80-\ud809\udd43\ud80b\udf90-\ud80b\udff0\ud80c\udc00-\ud80d\udc2f\ud80d\udc41-\ud80d\udc46\ud811\udc00-\ud811\ude46\ud81a\udc00-\ud81a\ude38\ud81a\ude40-\ud81a\ude5e\ud81a\ude70-\ud81a\udebe\ud81a\uded0-\ud81a\udeed\ud81a\udf00-\ud81a\udf2f\ud81a\udf40-\ud81a\udf43\ud81a\udf63-\ud81a\udf77\ud81a\udf7d-\ud81a\udf8f\ud81b\ude40-\ud81b\ude7f\ud81b\udf00-\ud81b\udf4a\ud81b\udf50\ud81b\udf93-\ud81b\udf9f\ud81b\udfe0\ud81b\udfe1\ud81b\udfe3\ud81c\udc00-\ud821\udff7\ud822\udc00-\ud823\udcd5\ud823\udd00-\ud823\udd08\ud82b\udff0-\ud82b\udff3\ud82b\udff5-\ud82b\udffb\ud82b\udffd\ud82b\udffe\ud82c\udc00-\ud82c\udd22\ud82c\udd32\ud82c\udd50-\ud82c\udd52\ud82c\udd55\ud82c\udd64-\ud82c\udd67\ud82c\udd70-\ud82c\udefb\ud82f\udc00-\ud82f\udc6a\ud82f\udc70-\ud82f\udc7c\ud82f\udc80-\ud82f\udc88\ud82f\udc90-\ud82f\udc99\ud835\udc00-\ud835\udc54\ud835\udc56-\ud835\udc9c\ud835\udc9e\ud835\udc9f\ud835\udca2\ud835\udca5\ud835\udca6\ud835\udca9-\ud835\udcac\ud835\udcae-\ud835\udcb9\ud835\udcbb\ud835\udcbd-\ud835\udcc3\ud835\udcc5-\ud835\udd05\ud835\udd07-\ud835\udd0a\ud835\udd0d-\ud835\udd14\ud835\udd16-\ud835\udd1c\ud835\udd1e-\ud835\udd39\ud835\udd3b-\ud835\udd3e\ud835\udd40-\ud835\udd44\ud835\udd46\ud835\udd4a-\ud835\udd50\ud835\udd52-\ud835\udea5\ud835\udea8-\ud835\udec0\ud835\udec2-\ud835\udeda\ud835\udedc-\ud835\udefa\ud835\udefc-\ud835\udf14\ud835\udf16-\ud835\udf34\ud835\udf36-\ud835\udf4e\ud835\udf50-\ud835\udf6e\ud835\udf70-\ud835\udf88\ud835\udf8a-\ud835\udfa8\ud835\udfaa-\ud835\udfc2\ud835\udfc4-\ud835\udfcb\ud837\udf00-\ud837\udf1e\ud837\udf25-\ud837\udf2a\ud838\udc30-\ud838\udc6d\ud838\udd00-\ud838\udd2c\ud838\udd37-\ud838\udd3d\ud838\udd4e\ud838\ude90-\ud838\udead\ud838\udec0-\ud838\udeeb\ud839\udcd0-\ud839\udceb\ud839\udfe0-\ud839\udfe6\ud839\udfe8-\ud839\udfeb\ud839\udfed\ud839\udfee\ud839\udff0-\ud839\udffe\ud83a\udc00-\ud83a\udcc4\ud83a\udd00-\ud83a\udd43\ud83a\udd4b\ud83b\ude00-\ud83b\ude03\ud83b\ude05-\ud83b\ude1f\ud83b\ude21\ud83b\ude22\ud83b\ude24\ud83b\ude27\ud83b\ude29-\ud83b\ude32\ud83b\ude34-\ud83b\ude37\ud83b\ude39\ud83b\ude3b\ud83b\ude42\ud83b\ude47\ud83b\ude49\ud83b\ude4b\ud83b\ude4d-\ud83b\ude4f\ud83b\ude51\ud83b\ude52\ud83b\ude54\ud83b\ude57\ud83b\ude59\ud83b\ude5b\ud83b\ude5d\ud83b\ude5f\ud83b\ude61\ud83b\ude62\ud83b\ude64\ud83b\ude67-\ud83b\ude6a\ud83b\ude6c-\ud83b\ude72\ud83b\ude74-\ud83b\ude77\ud83b\ude79-\ud83b\ude7c\ud83b\ude7e\ud83b\ude80-\ud83b\ude89\ud83b\ude8b-\ud83b\ude9b\ud83b\udea1-\ud83b\udea3\ud83b\udea5-\ud83b\udea9\ud83b\udeab-\ud83b\udebb\ud840\udc00-\ud869\udedf\ud869\udf00-\ud86d\udf39\ud86d\udf40-\ud86e\udc1d\ud86e\udc20-\ud873\udea1\ud873\udeb0-\ud87a\udfe0\ud87a\udff0-\ud87b\ude5d\ud87e\udc00-\ud87e\ude1d\ud880\udc00-\ud884\udf4a\ud884\udf50-\ud888\udfaf][$0-9A-Z`-z\u00aa\u00b5\u00b7\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02c1\u02c6-\u02d1\u02e0-\u02e4\u02ec\u02ee\u0300-\u0374\u0376\u0377\u037b-\u037d\u037f\u0386-\u038a\u038c\u038e-\u03a1\u03a3-\u03f5\u03f7-\u0481\u0483-\u0487\u048a-\u052f\u0531-\u0556\u0559\u0560-\u0588\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u05d0-\u05ea\u05ef-\u05f2\u0610-\u061a\u0620-\u0669\u066e-\u06d3\u06d5-\u06dc\u06df-\u06e8\u06ea-\u06fc\u06ff\u0710-\u074a\u074d-\u07b1\u07c0-\u07f5\u07fa\u07fd\u0800-\u082d\u0840-\u085b\u0860-\u086a\u0870-\u0887\u0889-\u088e\u0898-\u08e1\u08e3-\u0963\u0966-\u096f\u0971-\u0983\u0985-\u098c\u098f\u0990\u0993-\u09a8\u09aa-\u09b0\u09b2\u09b6-\u09b9\u09bc-\u09c4\u09c7\u09c8\u09cb-\u09ce\u09d7\u09dc\u09dd\u09df-\u09e3\u09e6-\u09f1\u09fc\u09fe\u0a01-\u0a03\u0a05-\u0a0a\u0a0f\u0a10\u0a13-\u0a28\u0a2a-\u0a30\u0a32\u0a33\u0a35\u0a36\u0a38\u0a39\u0a3c\u0a3e-\u0a42\u0a47\u0a48\u0a4b-\u0a4d\u0a51\u0a59-\u0a5c\u0a5e\u0a66-\u0a75\u0a81-\u0a83\u0a85-\u0a8d\u0a8f-\u0a91\u0a93-\u0aa8\u0aaa-\u0ab0\u0ab2\u0ab3\u0ab5-\u0ab9\u0abc-\u0ac5\u0ac7-\u0ac9\u0acb-\u0acd\u0ad0\u0ae0-\u0ae3\u0ae6-\u0aef\u0af9-\u0aff\u0b01-\u0b03\u0b05-\u0b0c\u0b0f\u0b10\u0b13-\u0b28\u0b2a-\u0b30\u0b32\u0b33\u0b35-\u0b39\u0b3c-\u0b44\u0b47\u0b48\u0b4b-\u0b4d\u0b55-\u0b57\u0b5c\u0b5d\u0b5f-\u0b63\u0b66-\u0b6f\u0b71\u0b82\u0b83\u0b85-\u0b8a\u0b8e-\u0b90\u0b92-\u0b95\u0b99\u0b9a\u0b9c\u0b9e\u0b9f\u0ba3\u0ba4\u0ba8-\u0baa\u0bae-\u0bb9\u0bbe-\u0bc2\u0bc6-\u0bc8\u0bca-\u0bcd\u0bd0\u0bd7\u0be6-\u0bef\u0c00-\u0c0c\u0c0e-\u0c10\u0c12-\u0c28\u0c2a-\u0c39\u0c3c-\u0c44\u0c46-\u0c48\u0c4a-\u0c4d\u0c55\u0c56\u0c58-\u0c5a\u0c5d\u0c60-\u0c63\u0c66-\u0c6f\u0c80-\u0c83\u0c85-\u0c8c\u0c8e-\u0c90\u0c92-\u0ca8\u0caa-\u0cb3\u0cb5-\u0cb9\u0cbc-\u0cc4\u0cc6-\u0cc8\u0cca-\u0ccd\u0cd5\u0cd6\u0cdd\u0cde\u0ce0-\u0ce3\u0ce6-\u0cef\u0cf1-\u0cf3\u0d00-\u0d0c\u0d0e-\u0d10\u0d12-\u0d44\u0d46-\u0d48\u0d4a-\u0d4e\u0d54-\u0d57\u0d5f-\u0d63\u0d66-\u0d6f\u0d7a-\u0d7f\u0d81-\u0d83\u0d85-\u0d96\u0d9a-\u0db1\u0db3-\u0dbb\u0dbd\u0dc0-\u0dc6\u0dca\u0dcf-\u0dd4\u0dd6\u0dd8-\u0ddf\u0de6-\u0def\u0df2\u0df3\u0e01-\u0e3a\u0e40-\u0e4e\u0e50-\u0e59\u0e81\u0e82\u0e84\u0e86-\u0e8a\u0e8c-\u0ea3\u0ea5\u0ea7-\u0ebd\u0ec0-\u0ec4\u0ec6\u0ec8-\u0ece\u0ed0-\u0ed9\u0edc-\u0edf\u0f00\u0f18\u0f19\u0f20-\u0f29\u0f35\u0f37\u0f39\u0f3e-\u0f47\u0f49-\u0f6c\u0f71-\u0f84\u0f86-\u0f97\u0f99-\u0fbc\u0fc6\u1000-\u1049\u1050-\u109d\u10a0-\u10c5\u10c7\u10cd\u10d0-\u10fa\u10fc-\u1248\u124a-\u124d\u1250-\u1256\u1258\u125a-\u125d\u1260-\u1288\u128a-\u128d\u1290-\u12b0\u12b2-\u12b5\u12b8-\u12be\u12c0\u12c2-\u12c5\u12c8-\u12d6\u12d8-\u1310\u1312-\u1315\u1318-\u135a\u135d-\u135f\u1369-\u1371\u1380-\u138f\u13a0-\u13f5\u13f8-\u13fd\u1401-\u166c\u166f-\u167f\u1681-\u169a\u16a0-\u16ea\u16ee-\u16f8\u1700-\u1715\u171f-\u1734\u1740-\u1753\u1760-\u176c\u176e-\u1770\u1772\u1773\u1780-\u17d3\u17d7\u17dc\u17dd\u17e0-\u17e9\u180b-\u180d\u180f-\u1819\u1820-\u1878\u1880-\u18aa\u18b0-\u18f5\u1900-\u191e\u1920-\u192b\u1930-\u193b\u1946-\u196d\u1970-\u1974\u1980-\u19ab\u19b0-\u19c9\u19d0-\u19da\u1a00-\u1a1b\u1a20-\u1a5e\u1a60-\u1a7c\u1a7f-\u1a89\u1a90-\u1a99\u1aa7\u1ab0-\u1abd\u1abf-\u1ace\u1b00-\u1b4c\u1b50-\u1b59\u1b6b-\u1b73\u1b80-\u1bf3\u1c00-\u1c37\u1c40-\u1c49\u1c4d-\u1c7d\u1c80-\u1c88\u1c90-\u1cba\u1cbd-\u1cbf\u1cd0-\u1cd2\u1cd4-\u1cfa\u1d00-\u1f15\u1f18-\u1f1d\u1f20-\u1f45\u1f48-\u1f4d\u1f50-\u1f57\u1f59\u1f5b\u1f5d\u1f5f-\u1f7d\u1f80-\u1fb4\u1fb6-\u1fbc\u1fbe\u1fc2-\u1fc4\u1fc6-\u1fcc\u1fd0-\u1fd3\u1fd6-\u1fdb\u1fe0-\u1fec\u1ff2-\u1ff4\u1ff6-\u1ffc\\u200c\\u200d\u203f\u2040\u2054\u2071\u207f\u2090-\u209c\u20d0-\u20dc\u20e1\u20e5-\u20f0\u2102\u2107\u210a-\u2113\u2115\u2118-\u211d\u2124\u2126\u2128\u212a-\u2139\u213c-\u213f\u2145-\u2149\u214e\u2160-\u2188\u2c00-\u2ce4\u2ceb-\u2cf3\u2d00-\u2d25\u2d27\u2d2d\u2d30-\u2d67\u2d6f\u2d7f-\u2d96\u2da0-\u2da6\u2da8-\u2dae\u2db0-\u2db6\u2db8-\u2dbe\u2dc0-\u2dc6\u2dc8-\u2dce\u2dd0-\u2dd6\u2dd8-\u2dde\u2de0-\u2dff\u3005-\u3007\u3021-\u302f\u3031-\u3035\u3038-\u303c\u3041-\u3096\u3099\u309a\u309d-\u309f\u30a1-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\ua48c\ua4d0-\ua4fd\ua500-\ua60c\ua610-\ua62b\ua640-\ua66f\ua674-\ua67d\ua67f-\ua6f1\ua717-\ua71f\ua722-\ua788\ua78b-\ua7ca\ua7d0\ua7d1\ua7d3\ua7d5-\ua7d9\ua7f2-\ua827\ua82c\ua840-\ua873\ua880-\ua8c5\ua8d0-\ua8d9\ua8e0-\ua8f7\ua8fb\ua8fd-\ua92d\ua930-\ua953\ua960-\ua97c\ua980-\ua9c0\ua9cf-\ua9d9\ua9e0-\ua9fe\uaa00-\uaa36\uaa40-\uaa4d\uaa50-\uaa59\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uaae0-\uaaef\uaaf2-\uaaf6\uab01-\uab06\uab09-\uab0e\uab11-\uab16\uab20-\uab26\uab28-\uab2e\uab30-\uab5a\uab5c-\uab69\uab70-\uabea\uabec\uabed\uabf0-\uabf9\uac00-\ud7a3\ud7b0-\ud7c6\ud7cb-\ud7fb\uf900-\ufa6d\ufa70-\ufad9\ufb00-\ufb06\ufb13-\ufb17\ufb1d-\ufb28\ufb2a-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufbb1\ufbd3-\ufc5d\ufc64-\ufd3d\ufd50-\ufd8f\ufd92-\ufdc7\ufdf0-\ufdf9\ufe00-\ufe0f\ufe20-\ufe2f\ufe33\ufe34\ufe4d-\ufe4f\ufe71\ufe73\ufe77\ufe79\ufe7b\ufe7d\ufe7f-\ufefc\uff10-\uff19\uff21-\uff3a\uff3f\uff41-\uff5a\uff65-\uffbe\uffc2-\uffc7\uffca-\uffcf\uffd2-\uffd7\uffda-\uffdc\ud800\udc00-\ud800\udc0b\ud800\udc0d-\ud800\udc26\ud800\udc28-\ud800\udc3a\ud800\udc3c\ud800\udc3d\ud800\udc3f-\ud800\udc4d\ud800\udc50-\ud800\udc5d\ud800\udc80-\ud800\udcfa\ud800\udd40-\ud800\udd74\ud800\uddfd\ud800\ude80-\ud800\ude9c\ud800\udea0-\ud800\uded0\ud800\udee0\ud800\udf00-\ud800\udf1f\ud800\udf2d-\ud800\udf4a\ud800\udf50-\ud800\udf7a\ud800\udf80-\ud800\udf9d\ud800\udfa0-\ud800\udfc3\ud800\udfc8-\ud800\udfcf\ud800\udfd1-\ud800\udfd5\ud801\udc00-\ud801\udc9d\ud801\udca0-\ud801\udca9\ud801\udcb0-\ud801\udcd3\ud801\udcd8-\ud801\udcfb\ud801\udd00-\ud801\udd27\ud801\udd30-\ud801\udd63\ud801\udd70-\ud801\udd7a\ud801\udd7c-\ud801\udd8a\ud801\udd8c-\ud801\udd92\ud801\udd94\ud801\udd95\ud801\udd97-\ud801\udda1\ud801\udda3-\ud801\uddb1\ud801\uddb3-\ud801\uddb9\ud801\uddbb\ud801\uddbc\ud801\ude00-\ud801\udf36\ud801\udf40-\ud801\udf55\ud801\udf60-\ud801\udf67\ud801\udf80-\ud801\udf85\ud801\udf87-\ud801\udfb0\ud801\udfb2-\ud801\udfba\ud802\udc00-\ud802\udc05\ud802\udc08\ud802\udc0a-\ud802\udc35\ud802\udc37\ud802\udc38\ud802\udc3c\ud802\udc3f-\ud802\udc55\ud802\udc60-\ud802\udc76\ud802\udc80-\ud802\udc9e\ud802\udce0-\ud802\udcf2\ud802\udcf4\ud802\udcf5\ud802\udd00-\ud802\udd15\ud802\udd20-\ud802\udd39\ud802\udd80-\ud802\uddb7\ud802\uddbe\ud802\uddbf\ud802\ude00-\ud802\ude03\ud802\ude05\ud802\ude06\ud802\ude0c-\ud802\ude13\ud802\ude15-\ud802\ude17\ud802\ude19-\ud802\ude35\ud802\ude38-\ud802\ude3a\ud802\ude3f\ud802\ude60-\ud802\ude7c\ud802\ude80-\ud802\ude9c\ud802\udec0-\ud802\udec7\ud802\udec9-\ud802\udee6\ud802\udf00-\ud802\udf35\ud802\udf40-\ud802\udf55\ud802\udf60-\ud802\udf72\ud802\udf80-\ud802\udf91\ud803\udc00-\ud803\udc48\ud803\udc80-\ud803\udcb2\ud803\udcc0-\ud803\udcf2\ud803\udd00-\ud803\udd27\ud803\udd30-\ud803\udd39\ud803\ude80-",
+       "new": "str: '[A-Za-z\u00aa\u00b5\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02c1\u02c6-\u02d1\u02e0-\u02e4\u02ec\u02ee\u0370-\u0374\u0376\u0377\u037b-\u037d\u037f\u0386\u0388-\u038a\u038c\u038e-\u03a1\u03a3-\u03f5\u03f7-\u0481\u048a-\u052f\u0531-\u0556\u0559\u0560-\u0588\u05d0-\u05ea\u05ef-\u05f2\u0620-\u064a\u066e\u066f\u0671-\u06d3\u06d5\u06e5\u06e6\u06ee\u06ef\u06fa-\u06fc\u06ff\u0710\u0712-\u072f\u074d-\u07a5\u07b1\u07ca-\u07ea\u07f4\u07f5\u07fa\u0800-\u0815\u081a\u0824\u0828\u0840-\u0858\u0860-\u086a\u0870-\u0887\u0889-\u088e\u08a0-\u08c9\u0904-\u0939\u093d\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098c\u098f\u0990\u0993-\u09a8\u09aa-\u09b0\u09b2\u09b6-\u09b9\u09bd\u09ce\u09dc\u09dd\u09df-\u09e1\u09f0\u09f1\u09fc\u0a05-\u0a0a\u0a0f\u0a10\u0a13-\u0a28\u0a2a-\u0a30\u0a32\u0a33\u0a35\u0a36\u0a38\u0a39\u0a59-\u0a5c\u0a5e\u0a72-\u0a74\u0a85-\u0a8d\u0a8f-\u0a91\u0a93-\u0aa8\u0aaa-\u0ab0\u0ab2\u0ab3\u0ab5-\u0ab9\u0abd\u0ad0\u0ae0\u0ae1\u0af9\u0b05-\u0b0c\u0b0f\u0b10\u0b13-\u0b28\u0b2a-\u0b30\u0b32\u0b33\u0b35-\u0b39\u0b3d\u0b5c\u0b5d\u0b5f-\u0b61\u0b71\u0b83\u0b85-\u0b8a\u0b8e-\u0b90\u0b92-\u0b95\u0b99\u0b9a\u0b9c\u0b9e\u0b9f\u0ba3\u0ba4\u0ba8-\u0baa\u0bae-\u0bb9\u0bd0\u0c05-\u0c0c\u0c0e-\u0c10\u0c12-\u0c28\u0c2a-\u0c39\u0c3d\u0c58-\u0c5a\u0c5d\u0c60\u0c61\u0c80\u0c85-\u0c8c\u0c8e-\u0c90\u0c92-\u0ca8\u0caa-\u0cb3\u0cb5-\u0cb9\u0cbd\u0cdd\u0cde\u0ce0\u0ce1\u0cf1\u0cf2\u0d04-\u0d0c\u0d0e-\u0d10\u0d12-\u0d3a\u0d3d\u0d4e\u0d54-\u0d56\u0d5f-\u0d61\u0d7a-\u0d7f\u0d85-\u0d96\u0d9a-\u0db1\u0db3-\u0dbb\u0dbd\u0dc0-\u0dc6\u0e01-\u0e30\u0e32\u0e40-\u0e46\u0e81\u0e82\u0e84\u0e86-\u0e8a\u0e8c-\u0ea3\u0ea5\u0ea7-\u0eb0\u0eb2\u0ebd\u0ec0-\u0ec4\u0ec6\u0edc-\u0edf\u0f00\u0f40-\u0f47\u0f49-\u0f6c\u0f88-\u0f8c\u1000-\u102a\u103f\u1050-\u1055\u105a-\u105d\u1061\u1065\u1066\u106e-\u1070\u1075-\u1081\u108e\u10a0-\u10c5\u10c7\u10cd\u10d0-\u10fa\u10fc-\u1248\u124a-\u124d\u1250-\u1256\u1258\u125a-\u125d\u1260-\u1288\u128a-\u128d\u1290-\u12b0\u12b2-\u12b5\u12b8-\u12be\u12c0\u12c2-\u12c5\u12c8-\u12d6\u12d8-\u1310\u1312-\u1315\u1318-\u135a\u1380-\u138f\u13a0-\u13f5\u13f8-\u13fd\u1401-\u166c\u166f-\u167f\u1681-\u169a\u16a0-\u16ea\u16ee-\u16f8\u1700-\u1711\u171f-\u1731\u1740-\u1751\u1760-\u176c\u176e-\u1770\u1780-\u17b3\u17d7\u17dc\u1820-\u1878\u1880-\u18a8\u18aa\u18b0-\u18f5\u1900-\u191e\u1950-\u196d\u1970-\u1974\u1980-\u19ab\u19b0-\u19c9\u1a00-\u1a16\u1a20-\u1a54\u1aa7\u1b05-\u1b33\u1b45-\u1b4c\u1b83-\u1ba0\u1bae\u1baf\u1bba-\u1be5\u1c00-\u1c23\u1c4d-\u1c4f\u1c5a-\u1c7d\u1c80-\u1c88\u1c90-\u1cba\u1cbd-\u1cbf\u1ce9-\u1cec\u1cee-\u1cf3\u1cf5\u1cf6\u1cfa\u1d00-\u1dbf\u1e00-\u1f15\u1f18-\u1f1d\u1f20-\u1f45\u1f48-\u1f4d\u1f50-\u1f57\u1f59\u1f5b\u1f5d\u1f5f-\u1f7d\u1f80-\u1fb4\u1fb6-\u1fbc\u1fbe\u1fc2-\u1fc4\u1fc6-\u1fcc\u1fd0-\u1fd3\u1fd6-\u1fdb\u1fe0-\u1fec\u1ff2-\u1ff4\u1ff6-\u1ffc\u2071\u207f\u2090-\u209c\u2102\u2107\u210a-\u2113\u2115\u2118-\u211d\u2124\u2126\u2128\u212a-\u2139\u213c-\u213f\u2145-\u2149\u214e\u2160-\u2188\u2c00-\u2ce4\u2ceb-\u2cee\u2cf2\u2cf3\u2d00-\u2d25\u2d27\u2d2d\u2d30-\u2d67\u2d6f\u2d80-\u2d96\u2da0-\u2da6\u2da8-\u2dae\u2db0-\u2db6\u2db8-\u2dbe\u2dc0-\u2dc6\u2dc8-\u2dce\u2dd0-\u2dd6\u2dd8-\u2dde\u3005-\u3007\u3021-\u3029\u3031-\u3035\u3038-\u303c\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\ua48c\ua4d0-\ua4fd\ua500-\ua60c\ua610-\ua61f\ua62a\ua62b\ua640-\ua66e\ua67f-\ua69d\ua6a0-\ua6ef\ua717-\ua71f\ua722-\ua788\ua78b-\ua7ca\ua7d0\ua7d1\ua7d3\ua7d5-\ua7d9\ua7f2-\ua801\ua803-\ua805\ua807-\ua80a\ua80c-\ua822\ua840-\ua873\ua882-\ua8b3\ua8f2-\ua8f7\ua8fb\ua8fd\ua8fe\ua90a-\ua925\ua930-\ua946\ua960-\ua97c\ua984-\ua9b2\ua9cf\ua9e0-\ua9e4\ua9e6-\ua9ef\ua9fa-\ua9fe\uaa00-\uaa28\uaa40-\uaa42\uaa44-\uaa4b\uaa60-\uaa76\uaa7a\uaa7e-\uaaaf\uaab1\uaab5\uaab6\uaab9-\uaabd\uaac0\uaac2\uaadb-\uaadd\uaae0-\uaaea\uaaf2-\uaaf4\uab01-\uab06\uab09-\uab0e\uab11-\uab16\uab20-\uab26\uab28-\uab2e\uab30-\uab5a\uab5c-\uab69\uab70-\uabe2\uac00-\ud7a3\ud7b0-\ud7c6\ud7cb-\ud7fb\uf900-\ufa6d\ufa70-\ufad9\ufb00-\ufb06\ufb13-\ufb17\ufb1d\ufb1f-\ufb28\ufb2a-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufbb1\ufbd3-\ufc5d\ufc64-\ufd3d\ufd50-\ufd8f\ufd92-\ufdc7\ufdf0-\ufdf9\ufe71\ufe73\ufe77\ufe79\ufe7b\ufe7d\ufe7f-\ufefc\uff21-\uff3a\uff41-\uff5a\uff66-\uff9d\uffa0-\uffbe\uffc2-\uffc7\uffca-\uffcf\uffd2-\uffd7\uffda-\uffdc\ud800\udc00-\ud800\udc0b\ud800\udc0d-\ud800\udc26\ud800\udc28-\ud800\udc3a\ud800\udc3c\ud800\udc3d\ud800\udc3f-\ud800\udc4d\ud800\udc50-\ud800\udc5d\ud800\udc80-\ud800\udcfa\ud800\udd40-\ud800\udd74\ud800\ude80-\ud800\ude9c\ud800\udea0-\ud800\uded0\ud800\udf00-\ud800\udf1f\ud800\udf2d-\ud800\udf4a\ud800\udf50-\ud800\udf75\ud800\udf80-\ud800\udf9d\ud800\udfa0-\ud800\udfc3\ud800\udfc8-\ud800\udfcf\ud800\udfd1-\ud800\udfd5\ud801\udc00-\ud801\udc9d\ud801\udcb0-\ud801\udcd3\ud801\udcd8-\ud801\udcfb\ud801\udd00-\ud801\udd27\ud801\udd30-\ud801\udd63\ud801\udd70-\ud801\udd7a\ud801\udd7c-\ud801\udd8a\ud801\udd8c-\ud801\udd92\ud801\udd94\ud801\udd95\ud801\udd97-\ud801\udda1\ud801\udda3-\ud801\uddb1\ud801\uddb3-\ud801\uddb9\ud801\uddbb\ud801\uddbc\ud801\ude00-\ud801\udf36\ud801\udf40-\ud801\udf55\ud801\udf60-\ud801\udf67\ud801\udf80-\ud801\udf85\ud801\udf87-\ud801\udfb0\ud801\udfb2-\ud801\udfba\ud802\udc00-\ud802\udc05\ud802\udc08\ud802\udc0a-\ud802\udc35\ud802\udc37\ud802\udc38\ud802\udc3c\ud802\udc3f-\ud802\udc55\ud802\udc60-\ud802\udc76\ud802\udc80-\ud802\udc9e\ud802\udce0-\ud802\udcf2\ud802\udcf4\ud802\udcf5\ud802\udd00-\ud802\udd15\ud802\udd20-\ud802\udd39\ud802\udd80-\ud802\uddb7\ud802\uddbe\ud802\uddbf\ud802\ude00\ud802\ude10-\ud802\ude13\ud802\ude15-\ud802\ude17\ud802\ude19-\ud802\ude35\ud802\ude60-\ud802\ude7c\ud802\ude80-\ud802\ude9c\ud802\udec0-\ud802\udec7\ud802\udec9-\ud802\udee4\ud802\udf00-\ud802\udf35\ud802\udf40-\ud802\udf55\ud802\udf60-\ud802\udf72\ud802\udf80-\ud802\udf91\ud803\udc00-\ud803\udc48\ud803\udc80-\ud803\udcb2\ud803\udcc0-\ud803\udcf2\ud803\udd00-\ud803\udd23\ud803\ude80-\ud803\udea9\ud803\udeb0\ud803\udeb1\ud803\udf00-\ud803\udf1c\ud803\udf27\ud803\udf30-\ud803\udf45\ud803\udf70-\ud803\udf81\ud803\udfb0-\ud803\udfc4\ud803\udfe0-\ud803\udff6\ud804\udc03-\ud804\udc37\ud804\udc71\ud804\udc72\ud804\udc75\ud804\udc83-\ud804\udcaf\ud804\udcd0-\ud804\udce8\ud804\udd03-\ud804\udd26\ud804\udd44\ud804\udd47\ud804\udd50-\ud804\udd72\ud804\udd76\ud804\udd83-\ud804\uddb2\ud804\uddc1-\ud804\uddc4\ud804\uddda\ud804\udddc\ud804\ude00-\ud804\ude11\ud804\ude13-\ud804\ude2b\ud804\ude3f\ud804\ude40\ud804\ude80-\ud804\ude86\ud804\ude88\ud804\ude8a-\ud804\ude8d\ud804\ude8f-\ud804\ude9d\ud804\ude9f-\ud804\udea8\ud804\udeb0-\ud804\udede\ud804\udf05-\ud804\udf0c\ud804\udf0f\ud804\udf10\ud804\udf13-\ud804\udf28\ud804\udf2a-\ud804\udf30\ud804\udf32\ud804\udf33\ud804\udf35-\ud804\udf39\ud804\udf3d\ud804\udf50\ud804\udf5d-\ud804\udf61\ud805\udc00-\ud805\udc34\ud805\udc47-\ud805\udc4a\ud805\udc5f-\ud805\udc61\ud805\udc80-\ud805\udcaf\ud805\udcc4\ud805\udcc5\ud805\udcc7\ud805\udd80-\ud805\uddae\ud805\uddd8-\ud805\udddb\ud805\ude00-\ud805\ude2f\ud805\ude44\ud805\ude80-\ud805\udeaa\ud805\udeb8\ud805\udf00-\ud805\udf1a\ud805\udf40-\ud805\udf46\ud806\udc00-\ud806\udc2b\ud806\udca0-\ud806\udcdf\ud806\udcff-\ud806\udd06\ud806\udd09\ud806\udd0c-\ud806\udd13\ud806\udd15\ud806\udd16\ud806\udd18-\ud806\udd2f\ud806\udd3f\ud806\udd41\ud806\udda0-\ud806\udda7\ud806\uddaa-\ud806\uddd0\ud806\udde1\ud806\udde3\ud806\ude00\ud806\ude0b-\ud806\ude32\ud806\ude3a\ud806\ude50\ud806\ude5c-\ud806\ude89\ud806\ude9d\ud806\udeb0-\ud806\udef8\ud807\udc00-\ud807\udc08\ud807\udc0a-\ud807\udc2e\ud807\udc40\ud807\udc72-\ud807\udc8f\ud807\udd00-\ud807\udd06\ud807\udd08\ud807\udd09\ud807\udd0b-\ud807\udd30\ud807\udd46\ud807\udd60-\ud807\udd65\ud807\udd67\ud807\udd68\ud807\udd6a-\ud807\udd89\ud807\udd98\ud807\udee0-\ud807\udef2\ud807\udf02\ud807\udf04-\ud807\udf10\ud807\udf12-\ud807\udf33\ud807\udfb0\ud808\udc00-\ud808\udf99\ud809\udc00-\ud809\udc6e\ud809\udc80-\ud809\udd43\ud80b\udf90-\ud80b\udff0\ud80c\udc00-\ud80d\udc2f\ud80d\udc41-\ud80d\udc46\ud811\udc00-\ud811\ude46\ud81a\udc00-\ud81a\ude38\ud81a\ude40-\ud81a\ude5e\ud81a\ude70-\ud81a\udebe\ud81a\uded0-\ud81a\udeed\ud81a\udf00-\ud81a\udf2f\ud81a\udf40-\ud81a\udf43\ud81a\udf63-\ud81a\udf77\ud81a\udf7d-\ud81a\udf8f\ud81b\ude40-\ud81b\ude7f\ud81b\udf00-\ud81b\udf4a\ud81b\udf50\ud81b\udf93-\ud81b\udf9f\ud81b\udfe0\ud81b\udfe1\ud81b\udfe3\ud81c\udc00-\ud821\udff7\ud822\udc00-\ud823\udcd5\ud823\udd00-\ud823\udd08\ud82b\udff0-\ud82b\udff3\ud82b\udff5-\ud82b\udffb\ud82b\udffd\ud82b\udffe\ud82c\udc00-\ud82c\udd22\ud82c\udd32\ud82c\udd50-\ud82c\udd52\ud82c\udd55\ud82c\udd64-\ud82c\udd67\ud82c\udd70-\ud82c\udefb\ud82f\udc00-\ud82f\udc6a\ud82f\udc70-\ud82f\udc7c\ud82f\udc80-\ud82f\udc88\ud82f\udc90-\ud82f\udc99\ud835\udc00-\ud835\udc54\ud835\udc56-\ud835\udc9c\ud835\udc9e\ud835\udc9f\ud835\udca2\ud835\udca5\ud835\udca6\ud835\udca9-\ud835\udcac\ud835\udcae-\ud835\udcb9\ud835\udcbb\ud835\udcbd-\ud835\udcc3\ud835\udcc5-\ud835\udd05\ud835\udd07-\ud835\udd0a\ud835\udd0d-\ud835\udd14\ud835\udd16-\ud835\udd1c\ud835\udd1e-\ud835\udd39\ud835\udd3b-\ud835\udd3e\ud835\udd40-\ud835\udd44\ud835\udd46\ud835\udd4a-\ud835\udd50\ud835\udd52-\ud835\udea5\ud835\udea8-\ud835\udec0\ud835\udec2-\ud835\udeda\ud835\udedc-\ud835\udefa\ud835\udefc-\ud835\udf14\ud835\udf16-\ud835\udf34\ud835\udf36-\ud835\udf4e\ud835\udf50-\ud835\udf6e\ud835\udf70-\ud835\udf88\ud835\udf8a-\ud835\udfa8\ud835\udfaa-\ud835\udfc2\ud835\udfc4-\ud835\udfcb\ud837\udf00-\ud837\udf1e\ud837\udf25-\ud837\udf2a\ud838\udc30-\ud838\udc6d\ud838\udd00-\ud838\udd2c\ud838\udd37-\ud838\udd3d\ud838\udd4e\ud838\ude90-\ud838\udead\ud838\udec0-\ud838\udeeb\ud839\udcd0-\ud839\udceb\ud839\udfe0-\ud839\udfe6\ud839\udfe8-\ud839\udfeb\ud839\udfed\ud839\udfee\ud839\udff0-\ud839\udffe\ud83a\udc00-\ud83a\udcc4\ud83a\udd00-\ud83a\udd43\ud83a\udd4b\ud83b\ude00-\ud83b\ude03\ud83b\ude05-\ud83b\ude1f\ud83b\ude21\ud83b\ude22\ud83b\ude24\ud83b\ude27\ud83b\ude29-\ud83b\ude32\ud83b\ude34-\ud83b\ude37\ud83b\ude39\ud83b\ude3b\ud83b\ude42\ud83b\ude47\ud83b\ude49\ud83b\ude4b\ud83b\ude4d-\ud83b\ude4f\ud83b\ude51\ud83b\ude52\ud83b\ude54\ud83b\ude57\ud83b\ude59\ud83b\ude5b\ud83b\ude5d\ud83b\ude5f\ud83b\ude61\ud83b\ude62\ud83b\ude64\ud83b\ude67-\ud83b\ude6a\ud83b\ude6c-\ud83b\ude72\ud83b\ude74-\ud83b\ude77\ud83b\ude79-\ud83b\ude7c\ud83b\ude7e\ud83b\ude80-\ud83b\ude89\ud83b\ude8b-\ud83b\ude9b\ud83b\udea1-\ud83b\udea3\ud83b\udea5-\ud83b\udea9\ud83b\udeab-\ud83b\udebb\ud840\udc00-\ud869\udedf\ud869\udf00-\ud86d\udf39\ud86d\udf40-\ud86e\udc1d\ud86e\udc20-\ud873\udea1\ud873\udeb0-\ud87a\udfe0\ud87a\udff0-\ud87b\ude5d\ud87e\udc00-\ud87e\ude1d\ud880\udc00-\ud884\udf4a\ud884\udf50-\ud888\udfaf][0-9A-Za-z\u00aa\u00b5\u00b7\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02c1\u02c6-\u02d1\u02e0-\u02e4\u02ec\u02ee\u0300-\u0374\u0376\u0377\u037b-\u037d\u037f\u0386-\u038a\u038c\u038e-\u03a1\u03a3-\u03f5\u03f7-\u0481\u0483-\u0487\u048a-\u052f\u0531-\u0556\u0559\u0560-\u0588\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u05d0-\u05ea\u05ef-\u05f2\u0610-\u061a\u0620-\u0669\u066e-\u06d3\u06d5-\u06dc\u06df-\u06e8\u06ea-\u06fc\u06ff\u0710-\u074a\u074d-\u07b1\u07c0-\u07f5\u07fa\u07fd\u0800-\u082d\u0840-\u085b\u0860-\u086a\u0870-\u0887\u0889-\u088e\u0898-\u08e1\u08e3-\u0963\u0966-\u096f\u0971-\u0983\u0985-\u098c\u098f\u0990\u0993-\u09a8\u09aa-\u09b0\u09b2\u09b6-\u09b9\u09bc-\u09c4\u09c7\u09c8\u09cb-\u09ce\u09d7\u09dc\u09dd\u09df-\u09e3\u09e6-\u09f1\u09fc\u09fe\u0a01-\u0a03\u0a05-\u0a0a\u0a0f\u0a10\u0a13-\u0a28\u0a2a-\u0a30\u0a32\u0a33\u0a35\u0a36\u0a38\u0a39\u0a3c\u0a3e-\u0a42\u0a47\u0a48\u0a4b-\u0a4d\u0a51\u0a59-\u0a5c\u0a5e\u0a66-\u0a75\u0a81-\u0a83\u0a85-\u0a8d\u0a8f-\u0a91\u0a93-\u0aa8\u0aaa-\u0ab0\u0ab2\u0ab3\u0ab5-\u0ab9\u0abc-\u0ac5\u0ac7-\u0ac9\u0acb-\u0acd\u0ad0\u0ae0-\u0ae3\u0ae6-\u0aef\u0af9-\u0aff\u0b01-\u0b03\u0b05-\u0b0c\u0b0f\u0b10\u0b13-\u0b28\u0b2a-\u0b30\u0b32\u0b33\u0b35-\u0b39\u0b3c-\u0b44\u0b47\u0b48\u0b4b-\u0b4d\u0b55-\u0b57\u0b5c\u0b5d\u0b5f-\u0b63\u0b66-\u0b6f\u0b71\u0b82\u0b83\u0b85-\u0b8a\u0b8e-\u0b90\u0b92-\u0b95\u0b99\u0b9a\u0b9c\u0b9e\u0b9f\u0ba3\u0ba4\u0ba8-\u0baa\u0bae-\u0bb9\u0bbe-\u0bc2\u0bc6-\u0bc8\u0bca-\u0bcd\u0bd0\u0bd7\u0be6-\u0bef\u0c00-\u0c0c\u0c0e-\u0c10\u0c12-\u0c28\u0c2a-\u0c39\u0c3c-\u0c44\u0c46-\u0c48\u0c4a-\u0c4d\u0c55\u0c56\u0c58-\u0c5a\u0c5d\u0c60-\u0c63\u0c66-\u0c6f\u0c80-\u0c83\u0c85-\u0c8c\u0c8e-\u0c90\u0c92-\u0ca8\u0caa-\u0cb3\u0cb5-\u0cb9\u0cbc-\u0cc4\u0cc6-\u0cc8\u0cca-\u0ccd\u0cd5\u0cd6\u0cdd\u0cde\u0ce0-\u0ce3\u0ce6-\u0cef\u0cf1-\u0cf3\u0d00-\u0d0c\u0d0e-\u0d10\u0d12-\u0d44\u0d46-\u0d48\u0d4a-\u0d4e\u0d54-\u0d57\u0d5f-\u0d63\u0d66-\u0d6f\u0d7a-\u0d7f\u0d81-\u0d83\u0d85-\u0d96\u0d9a-\u0db1\u0db3-\u0dbb\u0dbd\u0dc0-\u0dc6\u0dca\u0dcf-\u0dd4\u0dd6\u0dd8-\u0ddf\u0de6-\u0def\u0df2\u0df3\u0e01-\u0e3a\u0e40-\u0e4e\u0e50-\u0e59\u0e81\u0e82\u0e84\u0e86-\u0e8a\u0e8c-\u0ea3\u0ea5\u0ea7-\u0ebd\u0ec0-\u0ec4\u0ec6\u0ec8-\u0ece\u0ed0-\u0ed9\u0edc-\u0edf\u0f00\u0f18\u0f19\u0f20-\u0f29\u0f35\u0f37\u0f39\u0f3e-\u0f47\u0f49-\u0f6c\u0f71-\u0f84\u0f86-\u0f97\u0f99-\u0fbc\u0fc6\u1000-\u1049\u1050-\u109d\u10a0-\u10c5\u10c7\u10cd\u10d0-\u10fa\u10fc-\u1248\u124a-\u124d\u1250-\u1256\u1258\u125a-\u125d\u1260-\u1288\u128a-\u128d\u1290-\u12b0\u12b2-\u12b5\u12b8-\u12be\u12c0\u12c2-\u12c5\u12c8-\u12d6\u12d8-\u1310\u1312-\u1315\u1318-\u135a\u135d-\u135f\u1369-\u1371\u1380-\u138f\u13a0-\u13f5\u13f8-\u13fd\u1401-\u166c\u166f-\u167f\u1681-\u169a\u16a0-\u16ea\u16ee-\u16f8\u1700-\u1715\u171f-\u1734\u1740-\u1753\u1760-\u176c\u176e-\u1770\u1772\u1773\u1780-\u17d3\u17d7\u17dc\u17dd\u17e0-\u17e9\u180b-\u180d\u180f-\u1819\u1820-\u1878\u1880-\u18aa\u18b0-\u18f5\u1900-\u191e\u1920-\u192b\u1930-\u193b\u1946-\u196d\u1970-\u1974\u1980-\u19ab\u19b0-\u19c9\u19d0-\u19da\u1a00-\u1a1b\u1a20-\u1a5e\u1a60-\u1a7c\u1a7f-\u1a89\u1a90-\u1a99\u1aa7\u1ab0-\u1abd\u1abf-\u1ace\u1b00-\u1b4c\u1b50-\u1b59\u1b6b-\u1b73\u1b80-\u1bf3\u1c00-\u1c37\u1c40-\u1c49\u1c4d-\u1c7d\u1c80-\u1c88\u1c90-\u1cba\u1cbd-\u1cbf\u1cd0-\u1cd2\u1cd4-\u1cfa\u1d00-\u1f15\u1f18-\u1f1d\u1f20-\u1f45\u1f48-\u1f4d\u1f50-\u1f57\u1f59\u1f5b\u1f5d\u1f5f-\u1f7d\u1f80-\u1fb4\u1fb6-\u1fbc\u1fbe\u1fc2-\u1fc4\u1fc6-\u1fcc\u1fd0-\u1fd3\u1fd6-\u1fdb\u1fe0-\u1fec\u1ff2-\u1ff4\u1ff6-\u1ffc\\u200c\\u200d\u203f\u2040\u2054\u2071\u207f\u2090-\u209c\u20d0-\u20dc\u20e1\u20e5-\u20f0\u2102\u2107\u210a-\u2113\u2115\u2118-\u211d\u2124\u2126\u2128\u212a-\u2139\u213c-\u213f\u2145-\u2149\u214e\u2160-\u2188\u2c00-\u2ce4\u2ceb-\u2cf3\u2d00-\u2d25\u2d27\u2d2d\u2d30-\u2d67\u2d6f\u2d7f-\u2d96\u2da0-\u2da6\u2da8-\u2dae\u2db0-\u2db6\u2db8-\u2dbe\u2dc0-\u2dc6\u2dc8-\u2dce\u2dd0-\u2dd6\u2dd8-\u2dde\u2de0-\u2dff\u3005-\u3007\u3021-\u302f\u3031-\u3035\u3038-\u303c\u3041-\u3096\u3099\u309a\u309d-\u309f\u30a1-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\ua48c\ua4d0-\ua4fd\ua500-\ua60c\ua610-\ua62b\ua640-\ua66f\ua674-\ua67d\ua67f-\ua6f1\ua717-\ua71f\ua722-\ua788\ua78b-\ua7ca\ua7d0\ua7d1\ua7d3\ua7d5-\ua7d9\ua7f2-\ua827\ua82c\ua840-\ua873\ua880-\ua8c5\ua8d0-\ua8d9\ua8e0-\ua8f7\ua8fb\ua8fd-\ua92d\ua930-\ua953\ua960-\ua97c\ua980-\ua9c0\ua9cf-\ua9d9\ua9e0-\ua9fe\uaa00-\uaa36\uaa40-\uaa4d\uaa50-\uaa59\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uaae0-\uaaef\uaaf2-\uaaf6\uab01-\uab06\uab09-\uab0e\uab11-\uab16\uab20-\uab26\uab28-\uab2e\uab30-\uab5a\uab5c-\uab69\uab70-\uabea\uabec\uabed\uabf0-\uabf9\uac00-\ud7a3\ud7b0-\ud7c6\ud7cb-\ud7fb\uf900-\ufa6d\ufa70-\ufad9\ufb00-\ufb06\ufb13-\ufb17\ufb1d-\ufb28\ufb2a-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufbb1\ufbd3-\ufc5d\ufc64-\ufd3d\ufd50-\ufd8f\ufd92-\ufdc7\ufdf0-\ufdf9\ufe00-\ufe0f\ufe20-\ufe2f\ufe33\ufe34\ufe4d-\ufe4f\ufe71\ufe73\ufe77\ufe79\ufe7b\ufe7d\ufe7f-\ufefc\uff10-\uff19\uff21-\uff3a\uff3f\uff41-\uff5a\uff65-\uffbe\uffc2-\uffc7\uffca-\uffcf\uffd2-\uffd7\uffda-\uffdc\ud800\udc00-\ud800\udc0b\ud800\udc0d-\ud800\udc26\ud800\udc28-\ud800\udc3a\ud800\udc3c\ud800\udc3d\ud800\udc3f-\ud800\udc4d\ud800\udc50-\ud800\udc5d\ud800\udc80-\ud800\udcfa\ud800\udd40-\ud800\udd74\ud800\uddfd\ud800\ude80-\ud800\ude9c\ud800\udea0-\ud800\uded0\ud800\udee0\ud800\udf00-\ud800\udf1f\ud800\udf2d-\ud800\udf4a\ud800\udf50-\ud800\udf7a\ud800\udf80-\ud800\udf9d\ud800\udfa0-\ud800\udfc3\ud800\udfc8-\ud800\udfcf\ud800\udfd1-\ud800\udfd5\ud801\udc00-\ud801\udc9d\ud801\udca0-\ud801\udca9\ud801\udcb0-\ud801\udcd3\ud801\udcd8-\ud801\udcfb\ud801\udd00-\ud801\udd27\ud801\udd30-\ud801\udd63\ud801\udd70-\ud801\udd7a\ud801\udd7c-\ud801\udd8a\ud801\udd8c-\ud801\udd92\ud801\udd94\ud801\udd95\ud801\udd97-\ud801\udda1\ud801\udda3-\ud801\uddb1\ud801\uddb3-\ud801\uddb9\ud801\uddbb\ud801\uddbc\ud801\ude00-\ud801\udf36\ud801\udf40-\ud801\udf55\ud801\udf60-\ud801\udf67\ud801\udf80-\ud801\udf85\ud801\udf87-\ud801\udfb0\ud801\udfb2-\ud801\udfba\ud802\udc00-\ud802\udc05\ud802\udc08\ud802\udc0a-\ud802\udc35\ud802\udc37\ud802\udc38\ud802\udc3c\ud802\udc3f-\ud802\udc55\ud802\udc60-\ud802\udc76\ud802\udc80-\ud802\udc9e\ud802\udce0-\ud802\udcf2\ud802\udcf4\ud802\udcf5\ud802\udd00-\ud802\udd15\ud802\udd20-\ud802\udd39\ud802\udd80-\ud802\uddb7\ud802\uddbe\ud802\uddbf\ud802\ude00-\ud802\ude03\ud802\ude05\ud802\ude06\ud802\ude0c-\ud802\ude13\ud802\ude15-\ud802\ude17\ud802\ude19-\ud802\ude35\ud802\ude38-\ud802\ude3a\ud802\ude3f\ud802\ude60-\ud802\ude7c\ud802\ude80-\ud802\ude9c\ud802\udec0-\ud802\udec7\ud802\udec9-\ud802\udee6\ud802\udf00-\ud802\udf35\ud802\udf40-\ud802\udf55\ud802\udf60-\ud802\udf72\ud802\udf80-\ud802\udf91\ud803\udc00-\ud803\udc48\ud803\udc80-\ud803\udcb2\ud803\udcc0-\ud803\udcf2\ud803\udd00-\ud803\udd27\ud803\udd30-\ud803\udd39\ud803\ude80-\ud803\udea9\ud803\udeab",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 372,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 45.6
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._complete_left_operand",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 873,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._from_mathematica_to_tokens",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('_Str')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Blank', 'Str']",
+       "new": "list: ['Times', ['Blank'], 'Str']",
+       "odd": false
+      },
+      "stats": {
+       "tests": 10,
+       "runs": 264,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 24.3
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._is_symbol",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('___y')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['BlankNullSequence', 'y']",
+       "new": "list: ['Times', ['BlankNullSequence'], 'y']",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 21.4
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._parse_after_braces",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica",
+        "code": "result = parse_mathematica('_Str')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "Blank: Blank(Str)",
+       "new": "Mul: Str*Blank()",
+       "odd": false
+      },
+      "stats": {
+       "tests": 10,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 16.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "abc9076687c674008c243caa130facf8d7cbd448",
+  "title": "Implement latex printing of FreeGroupElements, fix #29079",
+  "date": "2026-02-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LatexPrinter._print_FreeGroupElement",
+    "file": "sympy/printing/latex.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.printing.latex import LatexPrinter",
+        "code": "result = (LatexPrinter())._print_FreeGroupElement()",
+        "pkg": "sympy.physics.biomechanics.tests"
+       },
+       "old": "TypeError: LatexPrinter._print_FreeGroupElement() missing 1 required positional argument: 'elm'",
+       "new": "AttributeError: 'LatexPrinter' object has no attribute '_print_FreeGroupElement'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 382,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3e8d2c3c7f92181556b2b040a71cc014400def7b",
+  "title": "fix: improve kernel computation for surjective homomorphisms",
+  "date": "2026-02-05",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "GroupHomomorphism._compute_kernel",
+    "file": "sympy/combinatorics/homomorphisms.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.combinatorics.homomorphisms import homomorphism\nfrom sympy.combinatorics.free_groups import free_group\nfrom sympy.combinatorics.fp_groups import FpGroup\nF, a, b = free_group('a, b')\nG = FpGroup(F, [a ** 2])\nH = FpGroup(F, [a ** 2, b ** 3, (a * b) ** 2])\nT = homomorphism(G, H, G.generators, H.generators)",
+        "code": "result = T.kernel()",
+        "pkg": "sympy.combinatorics.tests"
+       },
+       "old": "FpSubgroup: <fp subgroup on the generators [a**-1*b*a**-1*b, a**2, a**-2, b**3]>",
+       "new": "FpSubgroup: <fp subgroup on the generators [a**-1*b*a**-1*b, b**3]>",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 36.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1d66a549775161d2d18a2d71f5117f7f978900a7",
+  "title": "BUG: Fix a case in P + (-P) for Elliptic curves.",
+  "date": "2026-06-12",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "EllipticCurvePoint.__add__",
+    "file": "sympy/ntheory/elliptic_curve.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.ntheory.elliptic_curve import EllipticCurve\ne2 = EllipticCurve(-2, 0, 0, 1, 1)\np = e2(-1, 1)\nq = e2(0, -1)",
+        "code": "result = (p - q).__add__(p - q)",
+        "pkg": ""
+       },
+       "old": "EllipticCurvePoint: (6, -16)",
+       "new": "EllipticCurvePoint: O",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 50.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "bcd3a171919e08f940d5e97b165b5191f37ed901",
+  "title": "Fix finite binomial sum with symbolic integer parameter (#30716)",
+  "date": "2026-10-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "hyper.radius_of_convergence",
+    "file": "sympy/functions/special/hyper.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 312,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ceceb8b88ce56b5d1c80bb2add1a1689bceec23f",
+  "title": "fixes dup_series_mul, dup_series_compose",
+  "date": "2025-07-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "dup_series_mul",
+    "file": "sympy/polys/densearith.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.polys.densearith import dup_series_mul\nfrom sympy.polys.domains import ZZ",
+        "code": "result = dup_series_mul([ZZ(1), ZZ(2), ZZ(3)], [ZZ(4), ZZ(5)], 3, ZZ)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "list: [13, 22, 15]",
+       "new": "list: [4, 13, 22]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 16.9
+     }
+    }
+   },
+   {
+    "name": "_dup_series_compose",
+    "file": "sympy/polys/densetools.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 2754,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f14b5cd2d13c0145521eccec991c315794952117",
+  "title": "Fix function_range for composed functions (#30515)",
+  "date": "2026-09-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "function_range",
+    "file": "sympy/calculus/util.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 288,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "2c89c30012477411849aa590861dfcae7d1e11f4",
+  "title": "Fix convolution() falling back to FFT for sympy.Integer inputs (#29504)",
+  "date": "2026-10-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "convolution",
+    "file": "sympy/discrete/convolutions.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 696,
+       "reached": true,
+       "touched": true,
+       "timed": 1,
+       "slower": {
+        "case": {
+         "setup": "from sympy.core.numbers import Rational\nfrom sympy.discrete.convolutions import convolution",
+         "code": "result = convolution([9, 5, 5, 4, 3, 2], [-1, Rational(5, 3), Rational(7, 1)])",
+         "pkg": "sympy.discrete.tests"
+        },
+        "old": 0.00183,
+        "new": 0.0593
+       }
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "41cd04802e61a70c1a9feba45781c70d9a88f12b",
+  "title": "sets: fix index bounds for finite and right-infinite ranges in Range.__getitem__ (#31334)",
+  "date": "2026-11-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Range.__getitem__",
+    "file": "sympy/sets/fancysets.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.sets.fancysets import Range",
+        "code": "result = Range(1, 2).__getitem__(1)",
+        "pkg": "sympy.sets.tests"
+       },
+       "old": "IndexError: Range index out of range",
+       "new": "Integer: 2",
+       "odd": false
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 57.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "7711be1bfca74a06ba0361b8ba9de9ab9909f5e3",
+  "title": "ENH: refactor check()",
+  "date": "2026-07-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.logic.boolalg import And\nfrom sympy.abc import x, y\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.external import import_module\nfrom sympy.logic.algorithms.lra_theory import LRASolver, LRARational\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef check_if_satisfiable_with_z3(constraints):\n    from sympy.external.importtools import import_module\n    from sympy.printing.smtlib import smtlib_code\n    from sympy.logic.boolalg import And\n    boolean_formula = And(*constraints)\n    z3 = import_module('z3')\n    if z3:\n        smtlib_string = smtlib_code(boolean_formula)\n        s = z3.Solver()\n        s.from_string(smtlib_string)\n        res = str(s.check())\n        if res == 'sat':\n            return True\n        elif res == 'unsat':\n            return False\n        else:\n            raise ValueError(f'z3 was not able to check the satisfiability of {boolean_formula}')\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc",
+        "code": "def test_example_from_paper():\n    enc = EncodedCNF()\n    cons = [x <= -4, x >= -8, -x + y <= 1, x + y >= -3]\n    for con in cons:\n        enc.add_prop(con)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    var_x = next((v for v in lra.all_var if str(v.var) == 'x'))\n    _s1 = lra.s_subs[-x + y]\n    _s2 = lra.s_subs[-x - y]\n    var_s1 = next((v for v in lra.all_var if v.var == _s1))\n    var_s2 = next((v for v in lra.all_var if v.var == _s2))\n    assert var_x.assign == LRARational(0, 0)\n    assert var_s1.assign == LRARational(0, 0)\n    assert var_s2.assign == LRARational(0, 0)\n    lra.assert_lit(1)\n    is_sat, _ = lra.check()\n    assert is_sat is True\n    assert var_x.upper == LRARational(-4, 0)\n    assert var_x.assign == LRARational(-4, 0)\n    assert var_s1.assign == LRARational(0, 0)\n    assert var_s2.assign == LRARational(8, 0)\n    lra.assert_lit(2)\n    is_sat, _ = lra.check()\n    assert is_sat is True\n    assert var_x.lower == LRARational(-8, 0)\n    assert var_x.upper == LRARational(-4, 0)\n    assert var_x.assign == LRARational(-4, 0)\n    assert var_s1.assign == LRARational(0, 0)\n    assert var_s2.assign == LRARational(8, 0)\n    lra.assert_lit(3)\n    is_sat, _ = lra.check()\n    assert is_sat is True\n    assert var_s1.upper == LRARational(1, 0)\n    assert var_x.lower == LRARational(-8, 0)\n    assert var_x.upper == LRARational(-4, 0)\n    assert var_x.assign == LRARational(-4, 0)\n    assert var_s1.assign == LRARational(0, 0)\n    assert var_s2.assign == LRARational(8, 0)\n    res = lra.assert_lit(4)\n    assert res is None\n    is_sat, _ = lra.check()\n    assert is_sat is False\n    lra.backtrack()\n    is_sat, _ = lra.check()\n    assert is_sat is True\n    assert var_s1.upper == LRARational(1, 0)\n    assert var_x.lower == LRARational(-8, 0)\n    assert var_x.upper == LRARational(-4, 0)\n    assert var_x.assign == LRARational(-4, 0)\n    assert var_s1.assign == LRARational(0, 0)\n    assert var_s2.assign == LRARational(8, 0)\ntest_example_from_paper()\nresult = None",
+        "pkg": "sympy.logic.tests",
+        "test": "sympy/logic/tests/test_lra_theory.py::test_example_from_paper"
+       },
+       "old": "TypeError: LRASolver._pivot_and_update() takes 5 positional arguments but 7 were given",
+       "new": "the test passes",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 212,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 66.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "cf37403735d1453fe731210abd219d6479f7341b",
+  "title": "added type hints for sets.ordinals",
+  "date": "2026-03-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "OmegaPower.__eq__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.sets.ordinals import OmegaPower",
+        "code": "result = (OmegaPower(0, 1)).__eq__(0)",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "NotImplementedType: NotImplemented",
+       "new": "TypeError: multiplicity must be a positive integer",
+       "odd": true
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 39.6
+     }
+    }
+   },
+   {
+    "name": "Ordinal.__eq__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.sets.ordinals import Ordinal, OmegaPower",
+        "code": "result = (Ordinal(OmegaPower(2, 1), OmegaPower(1, 2))).__eq__(-1)",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "NotImplementedType: NotImplemented",
+       "new": "TypeError: multiplicity must be a positive integer",
+       "odd": true
+      },
+      "stats": {
+       "tests": 10,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 18.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "91a541a58acf379b4c2caeaca74421816b569c5b",
+  "title": "LaTeX parsing: undo PR str.lower() logic, but improve error and add future typing note",
+  "date": "2025-09-07",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "parse_latex",
+    "file": "sympy/parsing/latex/__init__.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.parsing.latex import parse_latex",
+        "code": "result = parse_latex('1 + 1', 1, '1 + 1')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "NotImplementedError: Using the '1 + 1' backend in the LaTeX parser is not supported, backend must be one of ['antlr', 'lark']",
+       "new": "ValueError: Using the '1 + 1' backend in the LaTeX parser is not supported, backend must be one of ('antlr', 'lark')",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 66,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 42.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "9ea69a61b9ef499211129f1f550ec2bc20961d7d",
+  "title": "typ(simplify): annotate nsimplify",
+  "date": "2026-11-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "nsimplify",
+    "file": "sympy/simplify/simplify.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 288,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "3f826950b77bd930592889a2df7299f9415cf664",
+  "title": "Merge pull request #29880 from mmythen/add-typing-generators.py",
+  "date": "2026-07-03",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "rubik",
+    "file": "sympy/combinatorics/generators.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 534,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "718302a0c156ffa3400003905019bfb7a0be04ff",
+  "title": "Refactor",
+  "date": "2026-02-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PermutationGroup.molien_series",
+    "file": "sympy/combinatorics/perm_groups.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.combinatorics.perm_groups import PermutationGroup\nG = PermutationGroup()",
+        "code": "result = G.molien_series(1)",
+        "pkg": "sympy.combinatorics.tests"
+       },
+       "old": "FormalPowerSeries: FormalPowerSeries(1, 1, 0, 1, (SeqFormula(Coeff(1, 1, _k), (_k, 1, oo)), SeqFormula(1, (_k, 0, oo)), 0))",
+       "new": "FormalPowerSeries: FormalPowerSeries(0*1 + 1, 1, 0, 1, (SeqFormula(Coeff(0*1 + 1, 1, _k), (_k, 1, oo)), SeqFormula(1, (_k, 0, oo)), 1))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 38.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "5cbd89e135d316d9607b4a4f9f7520c720146b80",
+  "title": "logic: refactor dpll2 to call `check()` only after full assignment",
+  "date": "2026-06-17",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "SATSolver._find_model",
+    "file": "sympy/logic/algorithms/dpll2.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 2106,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "3ea99495088bfe443e58c877331beadfa0b15bdc",
+  "title": "Annotate Expr.coeff.",
+  "date": "2026-11-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Expr.coeff",
+    "file": "sympy/core/expr.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 912,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "eb7e27572f71410bd1bccbc494f1eeb00ed05a74",
+  "title": "ENH: refactor the bland's rule",
+  "date": "2026-07-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 298,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "da0a81e1b84f7821909e164301aa8501706375d8",
+  "title": "assumptions: Cleanup _ask_recursive",
+  "date": "2026-06-22",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_ask_recursive",
+    "file": "sympy/assumptions/assume.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 12,
+       "runs": 1673,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "f2cb4acc1a7f2f073fc6b23011bfa2c14d6a8476",
+  "title": "Annotate Basic.replace parameters",
+  "date": "2026-11-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Basic.replace",
+    "file": "sympy/core/basic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 744,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "2c06e38b7be6274a0407b2c40b3652de62b0cd06",
+  "title": "refactor(lra_theory): Add type hints to method sig",
+  "date": "2026-05-15",
+  "ruff": [
+   "F821 Undefined name `EncodedCNF`"
+  ],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver._update",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1169,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   },
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "LRASolver._pivot_and_update",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 2354,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   },
+   {
+    "name": "Boundary.__eq__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.logic.algorithms.lra_theory import LRAVariable, Boundary\nfrom sympy.abc import x\nv = LRAVariable(x)\nb = Boundary(v, 10, upper=False, strict=False)",
+        "code": "result = b == -(v.lower_source == b)",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'int' object has no attribute 'var'",
+       "new": "bool: False",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 600,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 47.8
+     }
+    }
+   },
+   {
+    "name": "LRARational.__eq__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.logic.algorithms.lra_theory import LRARational",
+        "code": "result = (LRARational(0, 0)).__eq__(1)",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AttributeError: 'int' object has no attribute 'value'",
+       "new": "NotImplementedType: NotImplemented",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "59691877b1f502ad3b616d295678e584e16416c3",
+  "title": "refactor(lra_theory): Make variable plural",
+  "date": "2026-05-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver.__init__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.assumptions.ask import Q\nfrom sympy.abc import x, y\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.logic.algorithms.lra_theory import LRASolver, HANDLE_NEGATION\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc",
+        "code": "def test_negation():\n    assert HANDLE_NEGATION is True\n    bf = Q.gt(x, 1) & ~Q.gt(x, 0)\n    enc = boolean_formula_to_encoded_cnf(bf)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    for clause in enc.data:\n        for lit in clause:\n            lra.assert_lit(lit)\n    assert len(lra.atom_id_to_boundary) == 2\n    assert lra.check()[0] == False\n    assert sorted(lra.check()[1]) in [[-1, 2], [-2, 1]]\n    bf = ~Q.gt(x, 1) & ~Q.lt(x, 0)\n    enc = boolean_formula_to_encoded_cnf(bf)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    for clause in enc.data:\n        for lit in clause:\n            lra.assert_lit(lit)\n    assert len(lra.atom_id_to_boundary) == 2\n    assert lra.check()[0] == True\n    bf = ~Q.gt(x, 0) & ~Q.lt(x, 1)\n    enc = boolean_formula_to_encoded_cnf(bf)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    for clause in enc.data:\n        for lit in clause:\n            lra.assert_lit(lit)\n    assert len(lra.atom_id_to_boundary) == 2\n    assert lra.check()[0] == False\n    bf = ~Q.gt(x, 0) & ~Q.le(x, 0)\n    enc = boolean_formula_to_encoded_cnf(bf)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    for clause in enc.data:\n        for lit in clause:\n            lra.assert_lit(lit)\n    assert len(lra.atom_id_to_boundary) == 2\n    assert lra.check()[0] == False\n    bf = ~Q.le(x + y, 2) & ~Q.ge(x - y, 2) & ~Q.ge(y, 0)\n    enc = boolean_formula_to_encoded_cnf(bf)\n    lra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)\n    for clause in enc.data:\n        for lit in clause:\n            lra.assert_lit(lit)\n    assert len(lra.atom_id_to_boundary) == 3\n    assert lra.check()[0] == False\n    assert len(lra.check()[1]) == 3\n    assert all((i > 0 for i in lra.check()[1]))\ntest_negation()\nresult = None",
+        "pkg": "sympy.logic.tests",
+        "test": "sympy/logic/tests/test_lra_theory.py::test_negation"
+       },
+       "old": "the test passes",
+       "new": "AttributeError: 'LRASolver' object has no attribute 'atom_id_to_boundary'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 41.0
+     }
+    }
+   },
+   {
+    "name": "LRASolver.assert_lit",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.abc import x\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.assumptions.cnf import EncodedCNF\nenc = EncodedCNF()\nlra, _ = LRASolver.from_encoded_cnf(enc)",
+        "code": "it = lra\nit.assert_lit(3)\nresult = vars(it)",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "dict: {'run_checks': False, 's_subs': {}, 'atom_id_to_boundary': {}, 'A': Matrix(0, 0, []), 'slack': [], 'nonslack': [], 'all_var': [], 'slack_set': set(), 'is_sat': True, 'result': None}",
+       "new": "dict: {'run_checks': False, 's_subs': {}, 'atom_id_to_boundaries': {}, 'A': Matrix(0, 0, []), 'slack': [], 'nonslack': [], 'all_var': [], 'slack_set': set(), 'is_sat': True, 'result': None}",
+       "odd": false
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 6.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "f49906eccdcdee8a63c68d0207e6d3f601e28318",
+  "title": "refactor(matrices): simplify Inverse._eval_derivative to single expression",
+  "date": "2026-11-12",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Inverse._eval_derivative",
+    "file": "sympy/matrices/expressions/inverse.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy import MatrixSymbol, Inverse\nA = MatrixSymbol('A', 3, 3)",
+        "code": "result = (Inverse(A))._eval_derivative(Inverse(A))",
+        "pkg": ""
+       },
+       "old": "NoneType: None",
+       "new": "ValueError: \nCan't calculate derivative wrt A**(-1).",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 50.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "50ba74301eb4da8b02c9f4052595d4efda8c816e",
+  "title": "ENH: Clean up the function",
+  "date": "2026-06-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_reduce_matrix",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 12,
+       "runs": 888,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "6b294e0c7028548a31fa9892be4a33b3ba06aa29",
+  "title": "refactor(lra_theory): Make _assert_bound readable",
+  "date": "2026-05-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1312,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "762e0ba4676916c68447fa6eec28666b37956cf1",
+  "title": "Annotate fraction, numer, and denom",
+  "date": "2026-11-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "fraction",
+    "file": "sympy/simplify/radsimp.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "e7d93a6be74ae28f2802f75aa8e5619dcc6b2251",
+  "title": "sympy/ntheory/factor_.py: Add type annotations to functions",
+  "date": "2026-02-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "divisor_count",
+    "file": "sympy/ntheory/factor_.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.ntheory import divisor_count",
+        "code": "result = divisor_count(1)",
+        "pkg": "sympy.ntheory.tests"
+       },
+       "old": "One: 1",
+       "new": "int: 1",
+       "odd": true
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 47.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "19e82a49a4d25343a0805f247e0917ff22a98110",
+  "title": "typ(sets): Add some type annotations for PowerSet",
+  "date": "2025-12-30",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PowerSet._eval_is_subset",
+    "file": "sympy/sets/powerset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1534,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "aa66b54b38bcdf9f039ab3069b23407397a03067",
+  "title": "DOC: rename some vars",
+  "date": "2026-07-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_reduce_matrix",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 12,
+       "runs": 931,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "dc101dd21f2a6c7cccdd40fc6390fd3aa1deec43",
+  "title": "refactor imports",
+  "date": "2026-03-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "OmegaPower.__lt__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 1512,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "2b7ec6210f04b2b2d62dd0a84ed7ee3f2890c3ee",
+  "title": "DOC: Rename variables",
+  "date": "2026-07-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_reduce_matrix",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 12,
+       "runs": 912,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "5b8e43b22377228e180a560216f3d04f36d1de7a",
+  "title": "fix typing issues",
+  "date": "2026-11-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "OmegaPower.__lt__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.sets.ordinals import OmegaPower",
+        "code": "result = (OmegaPower(1, 2)).__lt__(OmegaPower(1, 3))",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "BooleanTrue: True",
+       "new": "bool: True",
+       "odd": true
+      },
+      "stats": {
+       "tests": 7,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 42.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "4f3e824d490b62164e347db15e6e61e311f0d156",
+  "title": "Add type annotation to is_sequence in sympy.utilities.iterables (#28915)",
+  "date": "2026-01-12",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "is_sequence",
+    "file": "sympy/utilities/iterables.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.utilities.iterables import is_sequence\ngenerator = (c for c in 'abc')",
+        "code": "result = is_sequence(generator, is_sequence(generator))",
+        "pkg": ""
+       },
+       "old": "bool: False",
+       "new": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union",
+       "odd": true
+      },
+      "stats": {
+       "tests": 10,
+       "runs": 624,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 39.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "4750d4fcd0f368d7daee0b4224a6c947104cde5e",
+  "title": "DOC: Add more information and rename the changed variable.",
+  "date": "2026-07-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_reduce_matrix",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.abc import x, y, z\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc\nphi = (x >= 0) & ((x + y <= 2) | (x + 2 * y - z >= 6)) & (Eq(x + y, 2) | (x + 2 * y - z > 4))\nenc = boolean_formula_to_encoded_cnf(phi)",
+        "code": "result = LRASolver.from_encoded_cnf(enc, testing_mode=True)",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "NameError: name 'elim' is not defined",
+       "new": "tuple: (<sympy.logic.algorithms.lra_theory.LRASolver object at 0x>, [])",
+       "odd": false
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 27.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "660c0255db0198c9b35d7eafa7c1732f6fbb4e04",
+  "title": "refactor(matrices): express orthogonal and unitary assumptions disjunction via | in refine_MatMul",
+  "date": "2026-11-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "refine_MatMul",
+    "file": "sympy/matrices/expressions/matmul.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1320,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "770553d07ab233a3f2a4197662d3e59bf43d1061",
+  "title": "type annotated evaluate and subs",
+  "date": "2025-08-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PolyElement._subs",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 1608,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "585f3c293a042afbc609c883f91920fe05ba83a5",
+  "title": "refactor(lra_theory): use .q, .d LRAVar properties",
+  "date": "2026-05-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1073,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   },
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 386,
+       "reached": true,
+       "touched": false,
+       "dry": 14
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   },
+   {
+    "name": "LRAVariable._build_active_boundary",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 2346,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "21ec57dc9e133d102bf53f05f305cc2ac52193fa",
+  "title": "add type annotations to sympy/calculus/singularities.py (#28942)",
+  "date": "2026-01-17",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "singularities",
+    "file": "sympy/calculus/singularities.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy import singularities, Symbol\nx = Symbol('x', real=True)",
+        "code": "result = singularities(1, x)",
+        "pkg": ""
+       },
+       "old": "AttributeError: 'int' object has no attribute 'rewrite'",
+       "new": "EmptySet: EmptySet",
+       "odd": true
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 336,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "63cf93611298e4c89e6a0674e0ff47ce3bb329c6",
+  "title": "add type hints to fuzzy logic",
+  "date": "2026-11-20",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_torf",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 2617,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   },
+   {
+    "name": "_fuzzy_group",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 4085,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "fuzzy_bool",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 3448,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "fuzzy_and",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 12,
+       "runs": 2813,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   },
+   {
+    "name": "fuzzy_or",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 3489,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   },
+   {
+    "name": "fuzzy_xor",
+    "file": "sympy/core/logic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 4287,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ }
+]
