@@ -1,7 +1,7 @@
 """Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by asta.py.
 Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process;
 cases with the same setup share one that has already run it."""
-import gc, io, itertools, json, os, re, resource, selectors, signal, sys, time, traceback
+import gc, io, itertools, json, os, re, resource, select, selectors, signal, sys, time, traceback
 
 ROOT, LIMIT, JOBS = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]; sys.dont_write_bytecode = True; os.chdir(ROOT)
@@ -56,13 +56,22 @@ def forked(work):
     """Runs work() in a child and gives back its process id and the end to read from."""
     r, w = os.pipe(); pid = os.fork()
     if pid: os.close(w); return pid, r
-    try: os.close(r); work(w)
-    finally: os._exit(0)
+    try: os.setpgid(0, 0); os.close(r); work(w)
+    finally: os.killpg(0, signal.SIGKILL)                       # takes along anything the case left running, or it would keep the pipe open forever
 
 
-def drain(r):
-    raw = b""
-    while b := os.read(r, 65536): raw += b
+def wipe(pid):
+    try: os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError): pass
+
+
+def drain(r, pid, limit):
+    """Everything the child wrote. If the pipe is still open after its time is up, something it started is holding it."""
+    raw, end = b"", time.monotonic() + limit + 1
+    while True:
+        if not select.select([r], [], [], max(0, end - time.monotonic()))[0]: wipe(pid); break
+        if not (b := os.read(r, 65536)): break
+        raw += b
     os.close(r); return raw
 
 
@@ -72,13 +81,14 @@ def group(todo, file, names, limit):
         signal.signal(signal.SIGALRM, signal.SIG_DFL); resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30)); signal.setitimer(signal.ITIMER_REAL, LIMIT); ns = ready(todo[0][1]); signal.setitimer(signal.ITIMER_REAL, 0)
         for i, c in todo:
             def one(w2): signal.setitimer(signal.ITIMER_REAL, limit); raw = json.dumps(case(c, ns, file, names)).encode(); [os.write(w2, raw[k:k + 60000]) for k in range(0, len(raw), 60000)]
-            pid, r = forked(one); raw = drain(r); os.waitpid(pid, 0); raw = (raw or b'{"timeout": true, "lines": []}') + b"\n"; os.write(w, str(i).encode() + b" " + raw)
+            pid, r = forked(one); raw = drain(r, pid, limit); os.waitpid(pid, 0); raw = (raw or b'{"timeout": true, "lines": []}') + b"\n"; os.write(w, str(i).encode() + b" " + raw)
     return forked(work)
 
 
 def main():
     real = os.fdopen(os.dup(1), "w"); null = os.open(os.devnull, os.O_WRONLY); os.dup2(null, 1); os.dup2(null, 2)
-    for line in sys.stdin:
+    jobs = os.fdopen(os.dup(0)); os.dup2(os.open(os.devnull, os.O_RDONLY), 0)      # a case that reads the keyboard must not eat the next job
+    for line in jobs:
         job = json.loads(line); base, mod = job.get("home") or ("src", job["file"].removeprefix("src/")[:-3].replace("/", ".").removesuffix(".__init__")); base = os.path.join(ROOT, base) if base != "." else ROOT
         if base not in sys.path: sys.path.insert(0, base)
         try: __import__(mod)                                    # once, so every fork starts with it loaded

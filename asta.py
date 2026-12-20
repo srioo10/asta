@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Proves bugs in Python changes. Give it a reviewer's comments, or let it search: it runs the old and new code on the same inputs and shows one that differs."""
-import argparse, ast, builtins, copy, difflib, doctest, json, os, random, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import argparse, ast, builtins, copy, difflib, doctest, json, os, random, re, shutil, select, subprocess, sys, tempfile, time, urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -351,8 +351,9 @@ class Side:
         self.tree = tree
         pre = box(python, tree) + ["--setenv", "PYTHONHASHSEED", str(seed)] if sandbox else []; env = None if sandbox else {**os.environ, "PYTHONHASHSEED": str(seed)}
         self.p = subprocess.Popen([*pre, python, str(HERE / "runner.py"), str(tree), str(LIMIT), str(jobs)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "home": home(self.tree, ch["file"]), "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush()
+    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "home": home(self.tree, ch["file"]), "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush(); self.wait = 120 + len(cases) * (limit + 2)
     def get(self):
+        if not select.select([self.p.stdout], [], [], self.wait)[0]: raise RuntimeError("the runner got stuck")
         line = self.p.stdout.readline()
         if not line: raise RuntimeError("the runner stopped")
         return json.loads(line)

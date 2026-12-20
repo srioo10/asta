@@ -255,3 +255,13 @@ def test_names_a_model_forgot_are_filled_in(tmp_path):
     try: assert train.judge(pair, ch, "```python\nadd(seven)\n```\n```python\nadd(nowhere)\n```")[0] == ["win", "miss"]
     finally: pair.close()
     assert b.filled([{"setup": "", "code": "from other import add\nresult = add(1)", "pkg": ""}], new, ch)[0]["setup"] == ""
+
+
+@pytest.mark.parametrize("body", ["if x and not os.fork(): time.sleep(60); os._exit(0)", "if x and not os.fork(): time.sleep(60); os._exit(0)\n    while x: pass", "if x: sys.stdin.readline()"])
+def test_a_case_cant_freeze_the_runner(tmp_path, body):
+    import time
+    for side in "12": d = tmp_path / side / "pkg"; d.mkdir(parents=True); (d / "__init__.py").write_text(""); (d / "a.py").write_text(f"import os, sys, time\ndef f(x):\n    {body}\n    return {side}\n")
+    ch = b.changes(tmp_path / "1", tmp_path / "2", ["pkg/a.py"])[0][0]; pair = b.Pair(tmp_path / "1", tmp_path / "2", jobs=1); pair.sides[0].wait = 20; t0 = time.time()
+    try: pair.run(ch, [{"setup": "from pkg.a import f", "code": "result = f(1)", "pkg": ""}]); got = pair.run(ch, [{"setup": "from pkg.a import f", "code": "result = f(0)", "pkg": ""}])
+    finally: pair.close()
+    assert [s[0]["ok"] for s in got] == ["int: 1", "int: 2"] and time.time() - t0 < 20
