@@ -703,6 +703,20 @@ def cleanups(ch, root):
     return out
 
 
+def lint(old, new, files, python=sys.executable):
+    """Ruff warnings this change adds, or None without Ruff. Old ones aren't this change's business."""
+    ruff = [shutil.which("ruff")] if shutil.which("ruff") else [python, "-m", "ruff"]; seen = []
+    for side in (old, new):
+        r = subprocess.run([*ruff, "check", "--isolated", "--no-cache", "--select", "F,E9,B,PLE", "--output-format", "json", *files], cwd=side, capture_output=True, text=True)
+        if r.returncode > 1 or not r.stdout: return None
+        seen.append([(Path(x["filename"]).relative_to(Path(side).resolve()).as_posix(), x["code"] or "", x["message"], x["location"]["row"]) for x in json.loads(r.stdout)])
+    had, out = Counter(x[:3] for x in seen[0]), []
+    for f, code, text, row in seen[1]:
+        if had[f, code, text] > 0: had[f, code, text] -= 1
+        else: out.append(f"{f}:{row} {code} {text}")
+    return out
+
+
 # ---------- the command ----------
 
 def as_test(hit, ch, i):
@@ -750,7 +764,7 @@ def main():
     if not shutil.which("bwrap"): sys.exit("needs bwrap (bubblewrap), so the code it runs can't touch your files")
     repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip()); venv = repo / ".venv/bin/python"; python = a.python or (str(venv) if venv.exists() else sys.executable)
     files = [f for f in git(repo, "diff", "--name-only", "--diff-filter=M", a.old, *([a.new] if a.new else []), "--", "*.py").splitlines() if not re.search(r"(^|/)(tests?/|test_|conftest)|_test\.py$", f)]
-    with tempfile.TemporaryDirectory(prefix="bugproof-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="asta-") as tmp:
         old, new = Path(tmp, "old"), Path(tmp, "new"); export(repo, a.old, old); export(repo, a.new, new); built(repo, old, new)
         for f in files:
             try: parse(new / f)
@@ -773,7 +787,8 @@ def main():
                 print()
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
         pair.close()
-    for title, lines in (("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, not checked", rest)):
+    warn = lint(old, new, files) if files else []
+    for title, lines in (("New lint warnings", ["Ruff isn't installed, so this was skipped"] if warn is None else warn), ("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, not checked", rest)):
         if lines: print(title); print("\n".join("  " + l for l in lines) + "\n")
     print(f"{len(done)} changed function{'s' * (len(done) != 1)} shown to behave differently. Each one is real, but only you know if it was intended."); sys.exit(bool(done))
 

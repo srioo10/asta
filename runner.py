@@ -1,4 +1,4 @@
-"""Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by bugproof.py.
+"""Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by asta.py.
 Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process;
 cases with the same setup share one that has already run it."""
 import gc, io, itertools, json, os, re, resource, selectors, signal, sys, time, traceback
@@ -14,7 +14,7 @@ def show(x, deep=True):
     return clean(text)
 
 
-def clean(text): return re.sub(r"0x[0-9a-f]+", "0x", text).replace(ROOT, "")
+def clean(text): return re.sub(r"<(bound method|function) (?:[\w<>]+\.)+(\w+)", r"<\1 \2", re.sub(r"0x[0-9a-f]+", "0x", text)).replace(ROOT, "")      # which class a method comes from isn't behaviour
 
 
 def watch(path, names, lines):
@@ -25,7 +25,7 @@ def watch(path, names, lines):
         if code.co_filename == path and any(q == n or q.startswith(n + ".<locals>") for n in names): lines.add(code.co_firstlineno); mon.set_local_events(tool, code, mon.events.LINE)
         return mon.DISABLE
     def line(_, n): lines.add(n); return mon.DISABLE
-    mon.use_tool_id(tool, "bugproof"); mon.register_callback(tool, mon.events.PY_START, enter); mon.register_callback(tool, mon.events.LINE, line); mon.set_events(tool, mon.events.PY_START)
+    mon.use_tool_id(tool, "asta"); mon.register_callback(tool, mon.events.PY_START, enter); mon.register_callback(tool, mon.events.LINE, line); mon.set_events(tool, mon.events.PY_START)
 
 
 def ready(c):

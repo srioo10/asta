@@ -16,7 +16,7 @@ SIZE = {"dev": (60, 30, 0), "final": (60, 30, 1)}; MODELS = ["Qwen/Qwen3-4B-Inst
 
 
 def load(part, work):
-    import bugproof as b
+    import asta as b
     repo = work / "sympy"
     if not repo.exists(): subprocess.run(["git", "clone", "-q", "https://github.com/sympy/sympy.git", str(repo)], check=True)
     out = []
@@ -39,7 +39,7 @@ def review_prompt(c): return f"You are reviewing a change to SymPy.\n\n```diff\n
 
 
 def gen(part, g, only_claims=False):
-    import torch, bugproof as b
+    import torch, asta as b
     from transformers import AutoModelForCausalLM, AutoTokenizer
     work = Path(f"/tmp/w{g}"); work.mkdir(); cases = load(part, work); name = MODELS[g]; jobs = []
     for i, c in enumerate(cases):
@@ -60,21 +60,12 @@ def gen(part, g, only_claims=False):
         print(name, "sure" if sure else "sampled", len(out), round(time.time() - t0), flush=True)
 
 
-def ruff(c):
-    """Warnings the change adds."""
-    from collections import Counter
-    def look(side):
-        r = subprocess.run([sys.executable, "-m", "ruff", "check", "--isolated", "--select", "F,E9,B,PLE", "--output-format", "json", *c["files"]], cwd=Path(c["dir"], side), capture_output=True, text=True)
-        return Counter((x["code"], x["message"]) for x in json.loads(r.stdout or "[]"))
-    return [f"{k[0]} {k[1]}" for k in look("new") - look("old")]
-
-
 def search(part):
-    import bugproof as b
+    import asta as b
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ruff", "mpmath"], check=True); work = Path("/tmp/w"); work.mkdir(); cases = load(part, work); print(len(cases), "cases", flush=True)
     said = [json.loads(p.read_text()) for p in sorted(Path("/kaggle/input").rglob("replies*.json"))]; res = []; print([s["model"] for s in said], flush=True)
     def one(c):
-        t0 = time.time(); new = Path(c["dir"], "new"); r = {k: c[k] for k in ("kind", "sha", "title", "date")} | {"ruff": ruff(c), "review": {s["model"]: s["replies"].get(c["sha"] + " review") for s in said}, "functions": []}
+        t0 = time.time(); new = Path(c["dir"], "new"); r = {k: c[k] for k in ("kind", "sha", "title", "date")} | {"ruff": b.lint(Path(c["dir"], "old"), new, c["files"]), "review": {s["model"]: s["replies"].get(c["sha"] + " review") for s in said}, "functions": []}
         pair = b.Pair(Path(c["dir"], "old"), new, sandbox=False, jobs=1)        # a throwaway Kaggle machine, there's nothing to protect
         try:
             for j, ch in enumerate(c["todo"]):
@@ -92,7 +83,7 @@ def search(part):
 
 
 def prove(part):
-    import bugproof as b
+    import asta as b
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mpmath"], check=True); work = Path("/tmp/w"); work.mkdir(); cases = [c for c in load(part, work) if COMMENTS.get(c["sha"])]; res = []; said = [json.loads(p.read_text()) for p in sorted(Path("/kaggle/input").rglob("replies*.json"))]; print([s["model"] for s in said], flush=True)
     def one(c):
         pair = b.Pair(Path(c["dir"], "old"), Path(c["dir"], "new"), sandbox=False, jobs=1)
@@ -108,7 +99,7 @@ def prove(part):
 
 
 def faster(part):
-    import torch, bugproof as b
+    import torch, asta as b
     from transformers import AutoModelForCausalLM, AutoTokenizer
     work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:40]
     tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
@@ -126,12 +117,12 @@ def faster(part):
 
 
 def build(mode, part, out):
-    here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/bugproof-{mode}-{part}"
-    files = {f: (here / f).read_text() for f in ("bugproof.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text()); said = json.loads((here / f"results/comments_{part}.json").read_text()) if mode in ("prove", "claims") or mode == "gen" and part == "final" else {}
+    here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{part}"
+    files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text()); said = json.loads((here / f"results/comments_{part}.json").read_text()) if mode in ("prove", "claims") or mode == "gen" and part == "final" else {}
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nCOMMENTS = {said!r}\n" + Path(__file__).read_text().split("\ndef build(")[0].replace('"""Bench', 'r"""Bench', 1)
     code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]), {mode == "claims"})\n' + (f'else: {dict(prove="prove", faster="faster").get(mode, "search")}({part!r})\n' if mode not in ("gen", "claims") else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("gen", "claims", "faster")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/bugproof-gen-{part}"] if mode == "ideas" or mode == "prove" and part == "final" else [f"srioocode/bugproof-claims-{part}"] if mode == "prove" else []}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("gen", "claims", "faster")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/asta-gen-{part}"] if mode == "ideas" or mode == "prove" and part == "final" else [f"srioocode/asta-claims-{part}"] if mode == "prove" else []}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
-import bugproof as b
+import asta as b
 
 OLD = '''
 def mean(xs, skip=0):
@@ -175,3 +175,13 @@ def test_command_with_a_reviewers_comments(tmp_path):
     said = "calc.py:4 `mean([])` now divides by zero\ncalc.py:13 `Box(4).grow(3)` returns the wrong size\nother.py:1 x should be 2\n"
     x = subprocess.run([sys.executable, str(Path(b.__file__)), str(r), "--seconds", "6", "--claims", "-"], input=said, capture_output=True, text=True); print(x.stdout, x.stderr)
     assert x.returncode == 1 and "PROVEN  calc.py:4" in x.stdout and "def test_mean_claim0" in x.stdout and "NO PROOF  calc.py:13" in x.stdout and "NOT CHECKED  other.py:1" in x.stdout
+
+
+def test_which_class_a_method_comes_from_is_not_a_change(go):
+    assert go(OLD.replace("    def _grow(self, k): return self.n + k if k > 7 else self.n\n    def grow", "    def grow").replace("class Box:", "class Base:\n    def _grow(self, k): return self.n + k if k > 7 else self.n\n\nclass Box(Base):"),
+              tests=TESTS.replace("Box(4).grow(3) == 4", "[Box(4)._grow]"), seconds=5).get("Box._grow") is None
+
+
+def test_only_new_lint_warnings_are_reported(tmp_path):
+    for side, src in (("old", "import os\n"), ("new", "import os\ndef f(x=[]):\n    return y\n")): (tmp_path / side).mkdir(); (tmp_path / side / "a.py").write_text(src)
+    assert [w.split()[:2] for w in b.lint(tmp_path / "old", tmp_path / "new", ["a.py"])] == [["a.py:2", "B006"], ["a.py:3", "F821"]]

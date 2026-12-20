@@ -15,7 +15,7 @@ def git(d, *a): subprocess.run(["git", "-C", str(d), "-c", "user.name=bench", "-
 
 def counts(repo, old, new, files):
     """How many functions a change touches, from the changed files alone."""
-    import bugproof as b
+    import asta as b
     with tempfile.TemporaryDirectory() as t:
         for side, ref in (("old", old), ("new", new)):
             for f in files:
@@ -25,7 +25,7 @@ def counts(repo, old, new, files):
 
 
 def prepare(work, part):
-    import bugproof as b
+    import asta as b
     out = []; repo = work / "sympy"
     for kind, want in TAKE.items():
         n = 0; skip = bench.SIZE[part][kind != "fix"] * bench.SIZE[part][2]
