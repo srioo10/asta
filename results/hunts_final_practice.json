@@ -1,0 +1,536 @@
+{
+ "deepseek": {
+  "20e9f8390af80c3c411220a0f326aa4888744d59": {
+   "title": "printing: fix Heaviside, DiracDelta, and elliptic_f in Mathematica printer",
+   "functions": [
+    {
+     "name": "MCodePrinter._print_Heaviside",
+     "hit": {
+      "kind": "now crashes",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Heaviside, symbols\nfrom sympy.printing.mathematica import MCodePrinter\nx = symbols('x')\nresult = MCodePrinter().doprint(Heaviside(x) + Heaviside(x, 1))",
+       "pkg": ""
+      },
+      "old": "str: 'HeavisideTheta[x] + HeavisideTheta[x, 1]'",
+      "new": "TypeError: <lambda>() takes 1 positional argument but 2 were given",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "668d5d5e147e4a299a8d5f0329dc7e3a484a01cf": {
+   "title": "fix(printing): handle python printing of piecewise with \"assign_to\"",
+   "functions": [
+    {
+     "name": "PythonCodePrinter._print_Assignment",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Piecewise, symbols\nfrom sympy.codegen.ast import Assignment\nfrom sympy.printing.pycode import PythonCodePrinter\nx = symbols('x')\nresult = PythonCodePrinter().doprint(Assignment(x, Piecewise((x ** 2, x < 0))))",
+       "pkg": ""
+      },
+      "old": "str: 'x = ((x**2) if (x < 0) else None)'",
+      "new": "str: '((x = x**2) if (x < 0) else None)'",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "1f818f624d2bfd88aadc68298039b616649ed1a4": {
+   "title": "Fixed (bug) func:is_eq returned True when x = neg_infinite and y = extended_nonpositive (#30642)",
+   "functions": [
+    {
+     "name": "is_eq",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Q, Symbol, oo\nfrom sympy.core.relational import is_eq\nx = Symbol('x')\nresult = is_eq(oo, x, assumptions=Q.extended_real(x) & Q.extended_positive(x))",
+       "pkg": ""
+      },
+      "old": "NoneType: None",
+      "new": "bool: True",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "f8a84525bee62c98909543dbd30a34ff3ebeeba1": {
+   "title": "fix(core): Make int(expr) more robust",
+   "functions": [
+    {
+     "name": "Expr.__int__",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import pi\nx = -113 * pi\nresult = int(x)",
+       "pkg": ""
+      },
+      "old": "int: -354",
+      "new": "int: -355",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "7eec848ac9ad1ce90e3a4151e1ed2cc8224d1b0e": {
+   "title": "Remove unuseful comment and fix conversion between domains",
+   "functions": [
+    {
+     "name": "dup_routh_hurwitz",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Poly, symbols\nfrom sympy.polys.domains import GF\nx = symbols('x')\nresult = Poly(x ** 3 + 4 * x ** 2 + 4 * x + 4, x, domain=GF(5)).rep.hurwitz_conditions()",
+       "pkg": ""
+      },
+      "old": "list: [SymmetricModularIntegerMod5(4)]",
+      "new": "list: [-1]",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "5d5c2469c6cdfb96e0b47aabb26e2c3fcf1ab45f": {
+   "title": "fix(lambdify): use scipy sparse arrays",
+   "functions": [
+    {
+     "name": "SciPyPrinter._print_SparseRepMatrix",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import SparseMatrix\nfrom sympy.printing.numpy import SciPyPrinter\np = SciPyPrinter()\nexpr = SparseMatrix([1, 2])\nresult = p.doprint(expr)",
+       "pkg": ""
+      },
+      "old": "str: 'scipy.sparse.coo_array(([1, 2], ([0, 1], [0, 0])), shape=(2, 1))'",
+      "new": "str: 'scipy.sparse.coo_matrix(([1, 2], ([0, 1], [0, 0])), shape=(2, 1))'",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "4f24dff4e7a2f3fa77289a23d9944625874aa325": {
+   "title": "fix: preserve excluded points in rational solveset (#30744)",
+   "functions": [
+    {
+     "name": "_solve_as_rational",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import symbols, S, solveset\nx = symbols('x')\nf = 1 / (x ** 2 - 9) + 1 / (9 - x ** 2)\nresult = solveset(f, x, S.Reals)\nresult = result",
+       "pkg": ""
+      },
+      "old": "Union: Union(Interval.open(-oo, -3), Interval.open(-3, 3), Interval.open(3, oo))",
+      "new": "EmptySet: EmptySet",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "5c5ec9b873a29b2fdc8dc6759bb9a56f6b3d69c4": {
+   "title": "Fix solve returning points outside the domain of a denominator (e.g. x/log(x)) (#30567)",
+   "functions": [
+    {
+     "name": "_solve",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import log, solve, symbols\nx = symbols('x')\nresult = solve(x / log(x), x)",
+       "pkg": ""
+      },
+      "old": "list: []",
+      "new": "list: [0]",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "d01b971a178aa7696ba0e52c0b5d9293664e755a": {
+   "title": "core: fix evalf Abs recursion with evaluate(False) (#30950)",
+   "functions": [
+    {
+     "name": "get_abs",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import I\nfrom sympy.core.evalf import get_abs\nexpr = 1 + I\nresult = get_abs(expr, 15, {})",
+       "pkg": ""
+      },
+      "old": "tuple: ((0, 11585, -13, 14), None, 15, None)",
+      "new": "tuple: ((0, 101904826760412361, -56, 57), None, 17, None)",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "3b8ed81aaea6a8ed9c406358557acf0b9e0bdfcf": {
+   "title": "Fix nonlinsolve to raise NotImplementedError for Abs equations",
+   "functions": [
+    {
+     "name": "substitution",
+     "hit": {
+      "kind": "used to raise an error, now returns",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Abs, symbols, substitution\nx = symbols('x')\nresult = substitution([Abs(x) - 1], [x])",
+       "pkg": ""
+      },
+      "old": "NotImplementedError: nonlinsolve cannot solve equations with Abs in the complex domain",
+      "new": "FiniteSet: {(-1,), (1,)}",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "261788f30bab8b7a54fa842302ded528cddbc5b1": {
+   "title": "simplify: fix product_simplify dropping factors when merging three or more Products (#31333)",
+   "functions": [
+    {
+     "name": "product_simplify",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Product, symbols, simplify\na, b, c, i, n = symbols('a b c i n')\nexpr = Product(a, (i, 1, n)) * Product(b, (i, 1, n)) * Product(c, (i, 1, n))\nresult = simplify(expr)",
+       "pkg": ""
+      },
+      "old": "Pow: (a*b*c)**n",
+      "new": "Pow: (a*c)**n",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "3de2294ddce790c550e4439ec7a61b4a0c094bfd": {
+   "title": "fix DNF conversion of negated Xor (#31765)",
+   "functions": [
+    {
+     "name": "Not.to_nnf",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import symbols\nfrom sympy.logic.boolalg import Not, Xor\nA, B = symbols('A B')\nresult = Not(Xor(A, B)).to_nnf(form='dnf')",
+       "pkg": ""
+      },
+      "old": "Or: (A & B) | (~A & ~B)",
+      "new": "And: (A | ~B) & (B | ~A)",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "584f16faae19d9e58443197ded0c4d7fc192b416": {
+   "title": "parsing.mathematica: Fix KeyError for '!'.",
+   "functions": [
+    {
+     "name": "MathematicaParser._parse_after_braces",
+     "hit": {
+      "kind": "now crashes",
+      "case": {
+       "setup": "",
+       "code": "from sympy.parsing.mathematica import parse_mathematica\nexpr = '!x'\nresult = parse_mathematica(expr)",
+       "pkg": ""
+      },
+      "old": "Not: ~x",
+      "new": "KeyError: '!'",
+      "odd": false
+     }
+    }
+   ]
+  }
+ },
+ "luna": {
+  "ac12dc2c8c44b5d4ff9a9753d09b96716d457476": {
+   "title": "fix: vendor mpmath's old repr_dps",
+   "functions": [
+    {
+     "name": "repr_dps",
+     "hit": null
+    }
+   ]
+  },
+  "3d83c5082fa7c5789009af0a01b0cdd691856b31": {
+   "title": "solvers: fix solve_linear to accept plain Python ints",
+   "functions": [
+    {
+     "name": "solve_linear",
+     "hit": {
+      "kind": "now crashes",
+      "case": {
+       "setup": "",
+       "code": "from sympy import solve_linear\nresult = solve_linear(1)",
+       "pkg": ""
+      },
+      "old": "tuple: (0, 1)",
+      "new": "AttributeError: 'int' object has no attribute 'as_numer_denom'",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "e54e0df2883a1c1fe819e23999b0d46b46e36603": {
+   "title": "Fix PygletPlot.__iter__ (Python 2 dict.itervalues)",
+   "functions": [
+    {
+     "name": "PygletPlot.__iter__",
+     "hit": null
+    }
+   ]
+  },
+  "fb45f88d43be3488951981b0bd9fedafb0bc3e8f": {
+   "title": "Fix nonlinsolve TypeError from polynomial domain confusion",
+   "functions": [
+    {
+     "name": "_handle_poly",
+     "hit": null
+    }
+   ]
+  },
+  "1bae46d1f93f7e93c93e3e20a7bca50e37e275b0": {
+   "title": "core: fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power (#31502)",
+   "functions": [
+    {
+     "name": "ComplexInfinity._eval_power",
+     "hit": null
+    }
+   ]
+  },
+  "27c2a5613e5dcb6bb5c0c43f412f4afe4c807f1e": {
+   "title": "Fix infinite recursion in lambdify with JointRandomSymbol (#28846)",
+   "functions": [
+    {
+     "name": "_imp_namespace",
+     "hit": null
+    }
+   ]
+  },
+  "c6bdc7b415088ce17ce3c88379ddb8905cb4443a": {
+   "title": "Fix Xor handling of overlapping relational pairs (#31435)",
+   "functions": [
+    {
+     "name": "Xor.__new__",
+     "hit": {
+      "kind": "now crashes",
+      "case": {
+       "setup": "",
+       "code": "from sympy import symbols\nfrom sympy.logic.boolalg import Xor\na, b = symbols('a b')\nresult = Xor(a < b, b > a, -a > -b)",
+       "pkg": ""
+      },
+      "old": "StrictLessThan: a < b",
+      "new": "KeyError: -a > -b",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "e2eefc9cac5466bb0302a7824604184b6d38d270": {
+   "title": "fix(polys): Do not duplicate roots in ratint",
+   "functions": [
+    {
+     "name": "_roots_real_complex",
+     "hit": null
+    }
+   ]
+  },
+  "873bc681d93d87adf3e3dacd605d438ec53b07b6": {
+   "title": "Quantum: Fix printing of tensor products of bras and kets.",
+   "functions": [
+    {
+     "name": "TensorProduct._sympystr",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy.physics.quantum import TensorProduct, Ket\nfrom sympy import sstr\nresult = sstr(TensorProduct(Ket('a'), Ket('b')))",
+       "pkg": ""
+      },
+      "old": "str: '|a>|b>'",
+      "new": "str: '|a>x|b>'",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "0d3eff4eedee01658a324b9d6773d44db9cb5236": {
+   "title": "fixed incorrect magnitude's numerical data, caused by imaginary parts",
+   "functions": [
+    {
+     "name": "bode_magnitude_numerical_data",
+     "hit": null
+    }
+   ]
+  },
+  "8ad83882d2eb6f01594c8fbf91d1f480ff69808a": {
+   "title": "Fix hang in complex root isolation (#31498) (#31501)",
+   "functions": [
+    {
+     "name": "_intervals_to_quadrants",
+     "hit": null
+    }
+   ]
+  },
+  "3f58eb0ce808f8c4917ab0b8ae67d133fc794c3f": {
+   "title": "series: fix Order scaling on multiply and expand for x0 != 0 (#30575)",
+   "functions": [
+    {
+     "name": "Mul._eval_expand_mul",
+     "hit": null
+    }
+   ]
+  },
+  "ba24ec6dab155108f72a3ba33bd6675418e1c0e9": {
+   "title": "Fix ED pseudoinverse for repeated eigenvalues",
+   "functions": [
+    {
+     "name": "_pinv_diagonalization",
+     "hit": null
+    }
+   ]
+  },
+  "1c16c74b604108fd862c0729fb9cf5bb8724afd0": {
+   "title": "polys: fix precision calculation in rs_pow for fractional powers with nonzero valuation (#30711)",
+   "functions": [
+    {
+     "name": "rs_pow",
+     "hit": {
+      "kind": "now crashes",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.rings import ring\nfrom sympy.polys.ring_series import rs_pow\nR, x = ring('x', QQ)\nresult = rs_pow(R.zero, Rational(2, 3), x, 6)",
+       "pkg": ""
+      },
+      "old": "PolyElement: 0",
+      "new": "ValueError: min() iterable argument is empty",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "62e9cfc7f1d9598508720310f4f4717e9716721c": {
+   "title": "Fix factor_list/sqf_list sorting. (#31197)",
+   "functions": [
+    {
+     "name": "_sorted_factors",
+     "hit": null
+    }
+   ]
+  },
+  "f181c657158b9b730356d5caa4a794093cfbd7ac": {
+   "title": "fix(dsolve): Handle general solutions correctly in ricatti",
+   "functions": [
+    {
+     "name": "solve_aux_eq",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Poly, symbols\nfrom sympy.solvers.ode.riccati import solve_aux_eq\nx = symbols('x')\nzero = Poly(0, x)\none = Poly(1, x)\nresult = solve_aux_eq(one, one, zero, one, x, 0)",
+       "pkg": ""
+      },
+      "old": "tuple: (1, Poly(-1, x, domain='ZZ[]'), False, False)",
+      "new": "tuple: (1, Poly(-1, x, domain='ZZ[]'), False)",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "145d9b2b689f4595c139a4a88be440351b2626b1": {
+   "title": "Fix singularities",
+   "functions": [
+    {
+     "name": "singularities",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Symbol, S, singularities\nx = Symbol('x', real=True)\nresult = singularities(0 ** x, x)",
+       "pkg": ""
+      },
+      "old": "Interval: Interval.open(-oo, 0)",
+      "new": "EmptySet: EmptySet",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "1eb78783576c1b7e4d4a8539bfd9d60dfc773daf": {
+   "title": "fix: keep the function argument in elementwise derivative rules (#31012)",
+   "functions": [
+    {
+     "name": "ElementwiseApplyFunction._get_function_fdiff",
+     "hit": {
+      "kind": "now gives a different result",
+      "case": {
+       "setup": "",
+       "code": "import sympy as sp\nfrom sympy.matrices.expressions.applyfunc import ElementwiseApplyFunction\nX = sp.MatrixSymbol('X', 2, 2)\nresult = ElementwiseApplyFunction(lambda x: sp.sin(x + 1), X).diff(X)",
+       "pkg": ""
+      },
+      "old": "ArrayDiagonal: ArrayDiagonal(ArrayTensorProduct(Lambda(_d, cos(_d + 1)).(X), I, I), (0, 3), (1, 5))",
+      "new": "ArrayDiagonal: ArrayDiagonal(ArrayTensorProduct(Lambda(_d, cos(_d)).(X), I, I), (0, 3), (1, 5))",
+      "odd": false
+     }
+    }
+   ]
+  },
+  "1e5862e9e35ce4c8a86a6893731f3f9db1d7044a": {
+   "title": "Fixed printing of Indexed in PythonCodePrinter",
+   "functions": [
+    {
+     "name": "PythonCodePrinter._print_Indexed",
+     "hit": null
+    }
+   ]
+  },
+  "65c7920cb5e5c8958872c11f3ce1b3ba6c3e3395": {
+   "title": "fix(solvers.ode): handle exceptions in Lie group heuristics (#30646)",
+   "functions": [
+    {
+     "name": "lie_heuristic_bivariate",
+     "hit": null
+    },
+    {
+     "name": "lie_heuristic_abaco2_similar",
+     "hit": {
+      "kind": "now raises a different error",
+      "case": {
+       "setup": "",
+       "code": "from sympy import Eq, Function, exp, symbols, dsolve\nx = symbols('x')\nf = Function('f')\nresult = dsolve(Eq(f(x).diff(x), 2 + 3 * exp(f(x) / x)), f(x), hint='lie_group')",
+       "pkg": ""
+      },
+      "old": "NotImplementedError: The given ODE -3*exp(f(x)/x) + Derivative(f(x), x) - 2 cannot be solved by the lie group method",
+      "new": "TypeError: argument of type 'Mul' is not iterable",
+      "odd": true
+     }
+    },
+    {
+     "name": "lie_heuristic_abaco2_unique_general",
+     "hit": null
+    }
+   ]
+  }
+ },
+ "read_by_hand": {
+  "fake_search_hits": [
+   "31e03dc7",
+   "77a1e4c8"
+  ],
+  "deepseek_weak": [
+   "ac/get_abs: precision only"
+  ],
+  "luna_side_effect": [
+   "1c16c74b"
+  ],
+  "luna_return_shape_only": [
+   "f181c657"
+  ]
+ }
+}
