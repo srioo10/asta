@@ -1,0 +1,630 @@
+[
+ {
+  "sha": "537435ba82f85acc1e70b62adf964a91d5d1d7cf",
+  "kind": "fix",
+  "title": "Fix Quaternion.log for purely real quaternions",
+  "severity": "minor",
+  "claim": "**Restore zero-norm rejection before calculating the logarithm.**\n\nFor `Quaternion(0, 0, 0, 0).log()`, both denominators are zero. Removing the guard changes the previous `ValueError` into a returned quaternion with undefined components. The upstream implementation explicitly rejects this input. ([github.com](https://github.com/sympy/sympy/blob/master/sympy/algebras/quaternion.py?utm_source=openai))\n\nRestore the `q_norm.is_zero` check before calculating the components. Place it before the purely real input branch so that zero remains rejected.",
+  "function": "Quaternion.log",
+  "verdict": "proven",
+  "hit": {
+   "kind": "used to raise an error, now returns",
+   "case": {
+    "setup": "from sympy.algebras.quaternion import Quaternion",
+    "code": "result = Quaternion(0, 0, 0, 0).log()",
+    "pkg": "",
+    "said": true
+   },
+   "old": "ValueError: Cannot compute logarithm for a zero quaternion",
+   "new": "Quaternion: zoo + nan*i + nan*j + nan*k",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 21.1
+ },
+ {
+  "sha": "537435ba82f85acc1e70b62adf964a91d5d1d7cf",
+  "kind": "fix",
+  "title": "Fix Quaternion.log for purely real quaternions",
+  "severity": "major",
+  "claim": "**Restore the purely real input branch.**\n\nFor `Quaternion(1, 0, 0, 0).log()`, `vector_norm` is zero. Each changed division evaluates `0/0`, so the result has `nan` vector components instead of being the zero quaternion. SymPy normally evaluates `0/0` as `nan`. ([docs.sympy.org](https://docs.sympy.org/latest/modules/core.html?highlight=symbol&utm_source=openai))\n\nRestore the zero-vector branch before these divisions. Keep the general formula for nonzero vector norms.",
+  "function": "Quaternion.log",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.algebras.quaternion import Quaternion",
+    "code": "result = Quaternion(1, 0, 0, 0).log()",
+    "pkg": "",
+    "said": true
+   },
+   "old": "Quaternion: 0 + 0*i + 0*j + 0*k",
+   "new": "Quaternion: 0 + nan*i + nan*j + nan*k",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 2.7
+ },
+ {
+  "sha": "2cc09add4442d2e1d6b87f7c5968079f84abfffc",
+  "kind": "fix",
+  "title": "Fix invalid all-slot merging of KroneckerProduct sums in combine_kronecker",
+  "severity": "major",
+  "claim": "**Preserve the value when combining Kronecker sums.**\n\nFor 2\u00d72 `MatrixSymbol`s `A`, `B` and `C`, `combine_kronecker(KroneckerProduct(A,B) + KroneckerProduct(A,C))` now returns `KroneckerProduct(2*A,B+C)`. This is twice the input. When both corresponding factors differ, the result also contains unwanted cross terms.\n\nRestore equality-aware factoring. Leave non-factorable sums unchanged, and adapt the reducer to retain those sums. Correct the example at Line 416 as part of the same fix.",
+  "function": "KroneckerProduct._kronecker_add",
+  "verdict": "likely",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from sympy import MatrixSymbol, KroneckerProduct, simplify\nA = MatrixSymbol('A', 2, 2)\nB = MatrixSymbol('B', 2, 2)\nC = MatrixSymbol('C', 2, 2)\nexpr1 = KroneckerProduct(A, B)\nexpr2 = KroneckerProduct(A, C)\nresult_old = expr1._kronecker_add(expr2)\nresult = result_old",
+    "pkg": ""
+   },
+   "old": "KroneckerProduct: KroneckerProduct(A, B + C)",
+   "new": "KroneckerProduct: KroneckerProduct(2*A, B + C)",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 16.2
+ },
+ {
+  "sha": "1f818f624d2bfd88aadc68298039b616649ed1a4",
+  "kind": "fix",
+  "title": "Fixed (bug) func:is_eq returned True when x = neg_infinite and y = extended_nonpositive (#30642)",
+  "severity": "major",
+  "claim": "**Equality with an infinite operand can return True for a symbol that may be finite.**\n\nWith `x = Symbol('x', extended_positive=True)`, `is_eq(S.Infinity, x)` can return `True`. `x` may be a finite positive value such as `1`, and `oo` does not equal `1`. This comparison should stay indeterminate when finiteness is unknown.\n\nThe changed return at `sympy/core/relational.py:1575` compares only extended-positive status. For `oo` and `x`, both `is_extended_positive` values are `True`, so `fuzzy_not` gives `False` for `x`, and `fuzzy_xor([True, False])` returns `True`. The branch now runs when both operands are extended real. It does not require both operands to be infinite, so a symbol whose `is_infinite` is `None` reaches this return.\n\nRestore the requirement that both operands are infinite before comparing signs. Keep the sign-mismatch rejection and the `None` fallback for operands whose finiteness is unknown.",
+  "function": "is_eq",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.core.relational import Symbol\nfrom sympy.core.relational import is_eq\nfrom sympy.core.relational import S",
+    "code": "x = Symbol('x', extended_positive=True)\nresult = is_eq(S.Infinity, x)",
+    "pkg": "",
+    "said": true
+   },
+   "old": "NoneType: None",
+   "new": "bool: True",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 14.2
+ },
+ {
+  "sha": "4407e4fdebc3de7f1d1e72ee2feb3ebf5773ef47",
+  "kind": "fix",
+  "title": "Fix order of besseli in the generic airyaiprime rewrite",
+  "severity": "major",
+  "claim": "**Restore the Bessel order to `-2/3`.**\n\nFor negative arguments near zero, the changed expression approaches zero, but `airyaiprime(z)` approaches `-1/(3**(1/3)*gamma(1/3))`. The branch also applies when the sign of `re(z)` is unknown, so symbolic rewrites can produce incorrect results. Restore `besseli(-tt, tt*a)` to preserve the derivative identity. ([dlmf.nist.gov](https://dlmf.nist.gov/9.6))",
+  "function": "airyaiprime._eval_rewrite_as_besseli",
+  "verdict": "near",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.core.symbol import Symbol\nfrom sympy.functions.special.bessel import besseli\nfrom sympy.functions.special.bessel import airyaiprime\nfrom sympy.abc import z\nz = Symbol('z', real=False)",
+    "code": "result = airyaiprime(z).rewrite(besseli)",
+    "pkg": "sympy.functions.special.tests"
+   },
+   "old": "Add: z**2*besseli(2/3, 2*z**(3/2)/3)/(3*(z**(3/2))**(2/3)) - (z**(3/2))**(2/3)*besseli(-2/3, 2*z**(3/2)/3)/3",
+   "new": "Add: z**2*besseli(2/3, 2*z**(3/2)/3)/(3*(z**(3/2))**(2/3)) - (z**(3/2))**(2/3)*besseli(-1/3, 2*z**(3/2)/3)/3",
+   "odd": false
+  },
+  "same": [
+   [
+    "result = -2 / 3",
+    "float: -0.6666666666666666"
+   ],
+   [
+    "result = airyaiprime(z)",
+    "airyaiprime: airyaiprime(z)"
+   ],
+   [
+    "result = -1 / (3 ** (1 / 3) * gamma(1 / 3))",
+    "Float: -0.258819403792807"
+   ],
+   [
+    "result = re(z)",
+    "re: re(z)"
+   ],
+   [
+    "result = (-2 / 3)._eval_rewrite_as_besseli",
+    "AttributeError: 'float' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (-2 / 3)._eval_rewrite_as_besseli()",
+    "AttributeError: 'float' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (-2 / 3).rewrite_as_besseli",
+    "AttributeError: 'float' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (-2 / 3).rewrite_as_besseli()",
+    "AttributeError: 'float' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (airyaiprime(z))._eval_rewrite_as_besseli",
+    "method: <bound method airyaiprime._eval_rewrite_as_besseli of airyaiprime(z)>"
+   ],
+   [
+    "result = (airyaiprime(z))._eval_rewrite_as_besseli()",
+    "TypeError: airyaiprime._eval_rewrite_as_besseli() missing 1 required positional argument: 'z'"
+   ],
+   [
+    "result = (airyaiprime(z)).rewrite_as_besseli",
+    "AttributeError: 'airyaiprime' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (airyaiprime(z)).rewrite_as_besseli()",
+    "AttributeError: 'airyaiprime' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (-1 / (3 ** (1 / 3) * gamma(1 / 3)))._eval_rewrite_as_besseli",
+    "AttributeError: 'Float' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (-1 / (3 ** (1 / 3) * gamma(1 / 3)))._eval_rewrite_as_besseli()",
+    "AttributeError: 'Float' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (-1 / (3 ** (1 / 3) * gamma(1 / 3))).rewrite_as_besseli",
+    "AttributeError: 'Float' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (-1 / (3 ** (1 / 3) * gamma(1 / 3))).rewrite_as_besseli()",
+    "AttributeError: 'Float' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (re(z))._eval_rewrite_as_besseli",
+    "AttributeError: 're' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (re(z))._eval_rewrite_as_besseli()",
+    "AttributeError: 're' object has no attribute '_eval_rewrite_as_besseli'"
+   ],
+   [
+    "result = (re(z)).rewrite_as_besseli",
+    "AttributeError: 're' object has no attribute 'rewrite_as_besseli'"
+   ],
+   [
+    "result = (re(z)).rewrite_as_besseli()",
+    "AttributeError: 're' object has no attribute 'rewrite_as_besseli'"
+   ]
+  ],
+  "seconds": 62.7
+ },
+ {
+  "sha": "8b363e0842be7ad76626e6b50e72a2911d346072",
+  "kind": "fix",
+  "title": "BUG Respect niter in sequence guess; accept n-dim Point in norm (#31600)",
+  "severity": "minor",
+  "claim": "**Keep the supplied symbols bounded by `niter`.**\n\nThe loop now uses every supplied symbol, although the documented contract permits extra symbols and limits iterations to `niter`. For example, `guess([1,2,6,24,120], niter=1, evaluate=False, variables=[x,y])` reaches the second iteration and returns a product formula instead of stopping after the rational-function iteration.\n\nRestore `variables[:niter]`. This also preserves the limit derived from the sequence length.",
+  "function": "guess",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.concrete.guess import guess\nfrom sympy.concrete.guess import Symbol\nx = Symbol('x', real=True)\nfrom sympy.concrete.guess import symbols\nx, y = symbols('x y')",
+    "code": "result = guess([1, 2, 6, 24, 120], niter=1, evaluate=False, variables=[x, y])",
+    "pkg": "",
+    "said": true
+   },
+   "old": "list: []",
+   "new": "list: [Product(y + 1, (y, 1, x - 1))]",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 18.2
+ },
+ {
+  "sha": "8b363e0842be7ad76626e6b50e72a2911d346072",
+  "kind": "fix",
+  "title": "BUG Respect niter in sequence guess; accept n-dim Point in norm (#31600)",
+  "severity": "major",
+  "claim": "**Square the third coordinate.**\n\nFor `Point(0, 0, 4)`, this branch returns `2` instead of the Euclidean norm `4`. Three-dimensional points therefore disagree with equivalent list and tuple inputs. Use `point.z ** 2`, consistent with the other coordinates and the previous calculation.",
+  "function": "norm",
+  "verdict": "likely",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from sympy.integrals.intpoly import norm\nfrom sympy import Point\nresult = norm(Point(0, 0, 4))",
+    "pkg": ""
+   },
+   "old": "Integer: 4",
+   "new": "Integer: 2",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 2.6
+ },
+ {
+  "sha": "78db9edea749c0c498666696fed1863b5e176df8",
+  "kind": "fix",
+  "title": "matrices.expressions: fix bc_inverse() double-inverting BlockDiagMatrix",
+  "severity": "major",
+  "claim": "**Invert the block matrix, not the inverse expression.**\n\nFor `expr = Inverse(BlockDiagMatrix(A, B))`, `expr.inverse()` returns `BlockDiagMatrix(A, B)`, not its inverse. This changes the value returned by `bc_inverse` and can produce incorrect symbolic results. The upstream `Inverse` implementation returns its argument when inverted. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/matrices/expressions/inverse.py))\n\nRestore `expr.arg.inverse()` so the diagonal blocks are inverted.",
+  "function": "bc_inverse",
+  "verdict": "proven",
+  "hit": {
+   "kind": "used to raise an error, now returns",
+   "case": {
+    "setup": "from sympy.matrices.expressions.blockmatrix import Inverse\nfrom sympy.matrices.expressions.blockmatrix import bc_inverse\nfrom sympy.matrices.expressions.blockmatrix import BlockDiagMatrix\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.core.symbol import symbols\ni, j, k, l, m, n, p = symbols('i:n, p', integer=True)\nA = MatrixSymbol('A', n, n)\nB = MatrixSymbol('B', n, m)",
+    "code": "expr = Inverse(BlockDiagMatrix(A, B))\nresult = bc_inverse(expr)",
+    "pkg": "",
+    "said": true
+   },
+   "old": "NonInvertibleMatrixError: Matrix det == 0; not invertible.",
+   "new": "BlockDiagMatrix: Matrix([\n[A, 0],\n[0, B]])",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 18.6
+ },
+ {
+  "sha": "5c5ec9b873a29b2fdc8dc6759bb9a56f6b3d69c4",
+  "kind": "fix",
+  "title": "Fix solve returning points outside the domain of a denominator (e.g. x/log(x)) (#30567)",
+  "severity": "minor",
+  "claim": "**Restore non-finite denominator rejection at both filters.**\n\nFor `solve(x/log(x), x)`, the new product filter retains the spurious root `0`. `checksol(log(x), {x: 0})` returns `False` because the denominator is non-finite, not zero. Product handling then disables equation checking. The upstream regression test explicitly requires `[]` for this input. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/solvers/tests/test_solvers.py))\n\nThe final filter has the same defect. For `x**2/log(x) + x/log(x)`, polynomial solving produces `-1` and `0` and disables numerator checking at Line 1668. The changed denominator check retains `0`, although it lies outside the original domain.\n\nRestore `_reject_by_denominator` at both sites. Its previous condition rejects numeric non-finite denominators while retaining finite nonzero and inconclusive symbolic values. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/solvers/solvers.py))\n\n\n\n\n\n\n\nAlso applies to: 1739-1739",
+  "function": "_solve",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.solvers.solvers import solve\nfrom sympy.abc import x\nfrom sympy.solvers.solvers import log",
+    "code": "result = solve(x / log(x), x)",
+    "pkg": "",
+    "said": true
+   },
+   "old": "list: []",
+   "new": "list: [0]",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 29.0
+ },
+ {
+  "sha": "20e9f8390af80c3c411220a0f326aa4888744d59",
+  "kind": "fix",
+  "title": "printing: fix Heaviside, DiracDelta, and elliptic_f in Mathematica printer",
+  "severity": "major",
+  "claim": "**Restore the first-kind elliptic integral mapping.**\n\n`elliptic_f(phi, m)` now prints as `EllipticE[phi, m]`, which represents the second kind. This silently changes the result in Mathematica. Map it back to `EllipticF`. ([reference.wolfram.com](https://reference.wolfram.com/language/guide/EllipticIntegrals.html.en?utm_source=openai))",
+  "function": null,
+  "verdict": "none",
+  "same": [],
+  "seconds": 38.5
+ },
+ {
+  "sha": "20e9f8390af80c3c411220a0f326aa4888744d59",
+  "kind": "fix",
+  "title": "printing: fix Heaviside, DiracDelta, and elliptic_f in Mathematica printer",
+  "severity": "major",
+  "claim": "**Restore the Heaviside printer.**\n\n`Heaviside(x)` stores both `x` and the default value `1/2` in `expr.args`. `_print_Function` passes both to this one-argument lambda, so printing raises `TypeError`. Restore the dedicated printer so symbolic Heaviside expressions can be printed. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/functions/special/delta_functions.py))",
+  "function": "MCodePrinter._print_Heaviside",
+  "verdict": "likely",
+  "hit": {
+   "kind": "now raises a different error",
+   "case": {
+    "setup": "",
+    "code": "from sympy import Heaviside, sympify\nfrom sympy.printing.mathematica import MCodePrinter\nexpr = Heaviside(1)\nprinter = MCodePrinter()\nresult = printer._print_Heaviside(expr)",
+    "pkg": ""
+   },
+   "old": "AttributeError: 'One' object has no attribute 'pargs'",
+   "new": "TypeError: 'NoneType' object is not callable",
+   "odd": true
+  },
+  "same": [],
+  "seconds": 7.4
+ },
+ {
+  "sha": "20e9f8390af80c3c411220a0f326aa4888744d59",
+  "kind": "fix",
+  "title": "printing: fix Heaviside, DiracDelta, and elliptic_f in Mathematica printer",
+  "severity": "major",
+  "claim": "**Preserve printing of DiracDelta derivatives.**\n\nFor `DiracDelta(x, 1)`, `_print_Function` passes both arguments to this one-argument lambda and raises `TypeError`. This replaces the former `Derivative[1][DiracDelta][x]` output. Restore derivative-aware printing while retaining the ordinary `DiracDelta(x)` case. ([docs.sympy.org](https://docs.sympy.org/latest/modules/functions/special.html?highlight=exp_polar))",
+  "function": null,
+  "verdict": "none",
+  "same": [
+   [
+    "result = DiracDelta(x, 1)",
+    "DiracDelta: DiracDelta(x, 1)"
+   ],
+   [
+    "result = Derivative[1][DiracDelta][x]",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = DiracDelta(x)",
+    "DiracDelta: DiracDelta(x)"
+   ],
+   [
+    "result = (DiracDelta(x, 1))._print_Heaviside",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x, 1))._print_Heaviside()",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x, 1)).print_Heaviside",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x, 1)).print_Heaviside()",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_Heaviside'"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x])._print_Heaviside",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x])._print_Heaviside()",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x]).print_Heaviside",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x]).print_Heaviside()",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (DiracDelta(x))._print_Heaviside",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x))._print_Heaviside()",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x)).print_Heaviside",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_Heaviside'"
+   ],
+   [
+    "result = (DiracDelta(x)).print_Heaviside()",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_Heaviside'"
+   ],
+   [
+    "result = DiracDelta(x, 1)",
+    "DiracDelta: DiracDelta(x, 1)"
+   ],
+   [
+    "result = Derivative[1][DiracDelta][x]",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = DiracDelta(x)",
+    "DiracDelta: DiracDelta(x)"
+   ],
+   [
+    "result = (DiracDelta(x, 1))._print_DiracDelta",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x, 1))._print_DiracDelta()",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x, 1)).print_DiracDelta",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x, 1)).print_DiracDelta()",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_DiracDelta'"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x])._print_DiracDelta",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x])._print_DiracDelta()",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x]).print_DiracDelta",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (Derivative[1][DiracDelta][x]).print_DiracDelta()",
+    "TypeError: type 'Derivative' is not subscriptable"
+   ],
+   [
+    "result = (DiracDelta(x))._print_DiracDelta",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x))._print_DiracDelta()",
+    "AttributeError: 'DiracDelta' object has no attribute '_print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x)).print_DiracDelta",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_DiracDelta'"
+   ],
+   [
+    "result = (DiracDelta(x)).print_DiracDelta()",
+    "AttributeError: 'DiracDelta' object has no attribute 'print_DiracDelta'"
+   ]
+  ],
+  "seconds": 14.1
+ },
+ {
+  "sha": "7eec848ac9ad1ce90e3a4151e1ed2cc8224d1b0e",
+  "kind": "fix",
+  "title": "Remove unuseful comment and fix conversion between domains",
+  "severity": "major",
+  "claim": "**Convert fallback conditions back to the input domain.**\n\nFor `K=EX` and `f=[EX.one, EX.one]`, this returns a raw SymPy `Integer` instead of an `EX` element. A caller that passes the result to `EX.is_positive` gets an attribute error because that method expects an `EX` element. Restore the conversion from `EXRAW` to `K` before returning. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/polys/domains/expressiondomain.py))",
+  "function": null,
+  "verdict": "none",
+  "same": [
+   [
+    "f = [EX.one, EX.one]\nresult = f",
+    "list: [EX(1), EX(1)]"
+   ]
+  ],
+  "seconds": 30.5
+ },
+ {
+  "sha": "27c2a5613e5dcb6bb5c0c43f412f4afe4c807f1e",
+  "kind": "fix",
+  "title": "Fix infinite recursion in lambdify with JointRandomSymbol (#28846)",
+  "severity": "minor",
+  "claim": "**Dict values can skip implemented functions in `_imp_namespace`.**\n\nSymPy `Dict` objects pass the `is_sequence` check, so the sequence branch iterates only their keys and returns before the `.args` traversal. A function with an implementation that appears only in a value, such as `Dict({1: f(x)})`, is then missing from the namespace. The generated function can fail with `NameError` when called. Python `dict` objects and keys are not affected.\n\nRoute `Dict` objects past the sequence branch so that they reach the `.args` traversal, which visits both keys and values:\n\n\n<details>\n<summary>Step by step</summary>\n\n1. The expression is a SymPy `Dict` whose value is an implemented function, for example `Dict({1: f(x)})`. (lambdify.py:1442)\n2. `is_sequence(expr)` returns True for `Dict`. (iterables.py `is_sequence`/`iterable`, master)\n3. **The loop iterates the dict, and `Dict.__iter__` yields only keys.** The function returns before reaching the `.args` traversal. (lambdify.py:1443-1445; containers.py `Dict.__iter__`, master)\n4. The traversal of `.args` at lines 1464-1466, which reaches the `(key, value)` pairs, never runs. `f` is never added to the namespace.\n\n**Expected** \u2014 `f` is found through the value.\n\n**From code** \u2014 The traversal stops at the keys, so the value's implementation is not collected.\n\n</details>",
+  "function": null,
+  "verdict": "none",
+  "same": [
+   [
+    "result = Dict({1: f(x)})",
+    "Dict: {1: x**2}"
+   ]
+  ],
+  "seconds": 61.0
+ },
+ {
+  "sha": "5d5c2469c6cdfb96e0b47aabb26e2c3fcf1ab45f",
+  "kind": "fix",
+  "title": "fix(lambdify): use scipy sparse arrays",
+  "severity": "major",
+  "claim": "**Preserve sparse array arithmetic for existing callers.**\n\nThe returned type changes from `coo_array` to `coo_matrix`. For a result `A` equal to `[[1, 2], [3, 0]]`, `A * A` previously produced `[[1, 4], [9, 0]]`. It now produces `[[7, 2], [3, 6]]` because sparse matrices use matrix multiplication for `*`. This can silently change downstream numerical results. ([docs.scipy.org](https://docs.scipy.org/doc/scipy-1.13.0/reference/sparse.html?utm_source=openai))\n\nPreserve the array result by default, or make the matrix result an explicit compatibility option.",
+  "function": null,
+  "verdict": "none",
+  "same": [
+   [
+    "result = A * A",
+    "ShapeError: ('Matrices are not aligned', 6, 20)"
+   ],
+   [
+    "result = (A * A)._print_SparseRepMatrix",
+    "ShapeError: ('Matrices are not aligned', 6, 20)"
+   ],
+   [
+    "result = (A * A)._print_SparseRepMatrix()",
+    "ShapeError: ('Matrices are not aligned', 6, 20)"
+   ],
+   [
+    "result = (A * A).print_SparseRepMatrix",
+    "ShapeError: ('Matrices are not aligned', 6, 20)"
+   ],
+   [
+    "result = (A * A).print_SparseRepMatrix()",
+    "ShapeError: ('Matrices are not aligned', 6, 20)"
+   ]
+  ],
+  "seconds": 61.1
+ },
+ {
+  "sha": "f8ea58b03ec08777ed7832bf85606c1fae9f935a",
+  "kind": "fix",
+  "title": "fix singularities variable exp (#30841)",
+  "severity": "major",
+  "claim": "**Restore singularity detection for variable exponents.**\n\nFor real `x`, `singularities(x**(x-1), x)` now returns `EmptySet`. The exponent has no fixed negative sign, so the remaining guard skips the power. At `x=0`, however, the exponent is `-1`. The removed branch intersected the base roots `{0}` with the negative-exponent region and returned `{0}`. Restore that branch; the new comment does not preserve the previous behavior. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/calculus/singularities.py))",
+  "function": "singularities",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.calculus.singularities import singularities\nfrom sympy.abc import x",
+    "code": "result = singularities(x ** (x - 1), x)",
+    "pkg": "",
+    "said": true
+   },
+   "old": "FiniteSet: {0}",
+   "new": "EmptySet: EmptySet",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 18.4
+ },
+ {
+  "sha": "66ee6e06934fede513c7504413baacbf80917186",
+  "kind": "fix",
+  "title": "linprog: fix ValueError when A is omitted (fixes #29368)",
+  "severity": "major",
+  "claim": "**Keep `b` empty when there are no inequalities.**\n\nWith `linprog([1])`, `A` is empty but `b` has one row. `_simplex` therefore raises `ValueError` instead of returning the minimum. Equality-only problems also fail: `linprog([1], A_eq=[[1]], b_eq=[1])` produces two rows in `A` and three in `b`.\n\nInitialize `b` with zero rows so it matches `A`. Equality rows can then be appended to both matrices.",
+  "function": "linprog",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "from sympy.solvers.simplex import linprog",
+    "code": "result = linprog([1])",
+    "pkg": "",
+    "said": true
+   },
+   "old": "tuple: (0, [0])",
+   "new": "ValueError: must give A and B",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 15.9
+ },
+ {
+  "sha": "f8ea58b03ec08777ed7832bf85606c1fae9f935a",
+  "kind": "fix",
+  "title": "fix singularities variable exp (#30841)",
+  "severity": "major",
+  "claim": "**Keep the full solution set instead of rebuilding it as one interval.**\n\nFor real `x`, the exponent `1 - x**2` is negative on `(-oo, -1) \u222a (1, oo)`, so `0**(1 - x**2)` is singular on that union. `Interval.open(sing_interval.inf, sing_interval.sup)` replaces the union with the single interval from `-oo` to `oo`. The gap `[-1, 1]` is not singular, because there the exponent is positive and `0**positive` is `0`. So `singularities(0**(1-x**2), x)` can return all reals.\n\nThe rebuild also drops closed endpoints. With `domain=Interval(-2, -1)`, `0**x` is singular at `-2` and `-1`, since `0**(-1)` is `zoo`. `Interval.open` removes both endpoints.\n\nUse the set that `solveset` returns, not a rebuilt interval. Solve for an exponent strictly below zero. In SymPy, `0**0` evaluates to `1`, so exponent `0` is not singular. A `<= 0` solve would wrongly add the points where the exponent is zero.",
+  "function": "singularities",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "from sympy.calculus.singularities import singularities\nfrom sympy.abc import x",
+    "code": "result = singularities(0 ** (1 - x ** 2), x)",
+    "pkg": "",
+    "said": true
+   },
+   "old": "ConditionSet: ConditionSet(x, 1 - x**2 < 0, Complexes)",
+   "new": "NotImplementedError: \nMethods for determining the singularities of this function have not\nbeen developed.",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 4.4
+ },
+ {
+  "sha": "d01b971a178aa7696ba0e52c0b5d9293664e755a",
+  "kind": "fix",
+  "title": "core: fix evalf Abs recursion with evaluate(False) (#30950)",
+  "severity": "major",
+  "claim": "**Avoid reevaluating nested magnitudes.**\n\nEach complex `get_abs` evaluates its argument at Line 264 and then evaluates it again through `N`. For nested expressions such as repeated `z = I + Abs(z, evaluate=False)`, this duplicates work at every level. `N` also interprets `prec + 2` as decimal digits, although `prec` is in bits, which increases the working precision at each level. Compute the magnitude from the existing result instead.",
+  "function": "get_abs",
+  "verdict": "near",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.core.sympify import sympify\nfrom sympy.printing.str import sstr\nfrom sympy.abc import n\ndef NS(e, n=15, **options):\n    return sstr(sympify(e).evalf(n, **options), full_prec=True)",
+    "code": "result = NS(NS('-2*I*log(-(-1)**(S(1)/9))', 3), 29)",
+    "pkg": "sympy.core.tests"
+   },
+   "old": "str: '-5.5800000000000000710542735760'",
+   "new": "str: '-5.5800000000000000710542735760 + 2.3499999999999999888142477047e-38*I'",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 60.4
+ },
+ {
+  "sha": "d01b971a178aa7696ba0e52c0b5d9293664e755a",
+  "kind": "fix",
+  "title": "core: fix evalf Abs recursion with evaluate(False) (#30950)",
+  "severity": "major",
+  "claim": "**Magnitude of a numeric complex `Abs` drops the caller's quadrature option.**\n\nFor a numeric complex argument, `get_abs` computes the magnitude by calling `N(expr, prec + 2)` without `options`. The earlier `evalf` call that used the caller's options only supplies the `re` and `im` checks. The magnitude then comes from a reevaluation with default quadrature. For an oscillatory integral such as `Abs(Integral((1 + I)*sin(x)/x**2, (x, 1, oo)), evaluate=False).evalf(quad='osc')`, default quadrature can return an inaccurate value. The SymPy documentation gives `Integral(sin(x)/x**2, (x, 1, oo)).evalf(maxn=20)` as `0.5`, while the oscillatory method gives `0.504067061906928`. The returned magnitude can therefore be wrong, and its accuracy comes from the reevaluated `Float` rather than from the requested quadrature.\n\nEvaluate the magnitude with the quadrature options the caller passed. Do not reevaluate the expression with default quadrature.",
+  "function": "get_abs",
+  "verdict": "proven",
+  "hit": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "from sympy.functions.elementary.complexes import Abs\nfrom sympy.integrals.integrals import Integral\nfrom sympy.abc import x\nfrom sympy.core.numbers import oo\nfrom sympy.core.numbers import I\nfrom sympy.functions.elementary.trigonometric import sin",
+    "code": "result = Abs(Integral((1 + I) * sin(x) / x ** 2, (x, 1, oo)), evaluate=False).evalf(quad='osc')",
+    "pkg": "",
+    "said": true
+   },
+   "old": "Float: 0.712858475294337",
+   "new": "Float: 0.712890625000000",
+   "odd": false
+  },
+  "same": [],
+  "seconds": 10.7
+ }
+]

@@ -54,5 +54,19 @@
   "only_bugproof": [
    "240e395f"
   ]
+ },
+ "proving_coderabbit_comments": {
+  "comments": 20,
+  "proven": 10,
+  "likely": 3,
+  "near": 2,
+  "none": 5,
+  "by_hand": {
+   "shows_what_the_comment_says": 11,
+   "proven_but_different_effect": "f8ea58b0 second comment: crashes, the comment expected a wrong set",
+   "likely_but_unclear": "20e9f839 Heaviside: both versions crash, differently",
+   "near_but_right": "4407e4fd airyaiprime: exactly the wrong order it describes",
+   "near_and_unclear": "d01b971a nested magnitudes"
+  }
  }
 }
