@@ -474,6 +474,63 @@ def ask_server(url, prompt, n=3):
     return out
 
 
+def ask_opencode(model, prompt):
+    """One answer from a model in opencode. Started in an empty folder, so the prompt is all it sees."""
+    with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
+        try: r = subprocess.run(["opencode", "run", "--archived", "-m", model, "--agent", "plan", "--format", "json", prompt + "\n\nReply with the code blocks only. Don't use any tools."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"})
+        except subprocess.TimeoutExpired: return ""
+    parts = []
+    for l in r.stdout.splitlines():
+        try: parts.append(json.loads(l))
+        except ValueError: pass
+    return "".join(p["part"]["text"] for p in parts if isinstance(p, dict) and p.get("type") == "text")
+
+
+def callers(ch, root, most=4):
+    """Where the changed function gets called from, so a script can get to it through something public."""
+    name = ch["name"].split(".")[-1]; name = ch["name"].split(".")[-2] if name.startswith("__") and "." in ch["name"] else name; word = re.compile(rf"\b{re.escape(name)}\b"); found = []
+    for p in sorted(root.rglob("*.py"), key=lambda p: (p.relative_to(root).as_posix() != ch["file"], p)):
+        f = p.relative_to(root).as_posix()
+        if re.search(r"(^|/)(tests?/|test_|\.)", f) or len(found) == most: continue
+        try: src = p.read_text()
+        except (OSError, UnicodeDecodeError): continue
+        if not word.search(src) or not (tree := parse(p)): continue
+        lines = src.splitlines()
+        for n, fn in functions(tree):
+            if n != ch["name"] and fn.name != name and len(found) < most and (at := next((i for i in range(fn.lineno - 1, fn.end_lineno) if word.search(lines[i])), None)): found.append(f"{f}, in {n}:\n" + "\n".join(lines[max(fn.lineno - 1, at - 6):at + 5]))
+    return found
+
+
+def happened(c, x, y, edited):
+    """What one script did, in words the model can use to write a better one."""
+    if "bad" in x or "bad" in y: return f"didn't run, {x.get('bad') or y.get('bad')}"
+    near = "" if edited & ({(0, l) for l in x["lines"]} | {(1, l) for l in y["lines"]}) else ", and never ran the changed lines"
+    return f"both gave {outcome(x)[:160]}{near}" if not differs(x, y) else f"differed only in a way that doesn't count, {outcome(x)[:120]} and {outcome(y)[:120]}{near}"
+
+
+def minor(x, y, c):
+    """For a script the model thought about: if it only uses public names and worked before, a crash now counts, whatever its type."""
+    return odd(x, y, c) and not ("ok" in x and "error" in y and not private(c))
+
+
+def dig(pair, ch, root, ask, rounds=3, stats=None):
+    """The model writes scripts, sees what each one did, and tries again. Only a steady, sensible difference counts, the same as for the search."""
+    stats = stats if stats is not None else {}; stats.update(rounds=0, runs=0); edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}; told, weak = [], None
+    base = ideas_prompt(ch, root) + f"\n\nThe whole function after the change:\n```python\n{(ch['new'] or ch['old'])[:9000]}\n```" + ("\n\nIt is used here:\n" + "\n\n".join(f"```python\n# {c[:1200]}\n```" for c in use) if (use := callers(ch, root)) else "")
+    for _ in range(rounds):
+        cases = cases_from(ask(base + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(told[-14:]) + "\n\nWork out why not, then write 6 different ones." if told else "")))[:30]; stats["rounds"] += 1
+        if not cases: continue
+        a, b = pair.run(ch, cases, 6); stats["runs"] += len(cases)
+        if isinstance(a, dict) or isinstance(b, dict): stats["broken"] = (a if isinstance(a, dict) else b)["broken"]; return None
+        for c, x, y in sorted(zip(cases, a, b), key=lambda r: (minor(r[1], r[2], r[0]), len(r[0]["code"]))):
+            if (kind := differs(x, y)) and not (weak and minor(x, y, c)) and pair.steady(ch, c, kind):
+                hit = {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": minor(x, y, c)}
+                if not hit["odd"]: return hit
+                weak = hit
+            told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}.")
+    return weak
+
+
 # ---------- proving what a reviewer said ----------
 
 def read_claims(text):

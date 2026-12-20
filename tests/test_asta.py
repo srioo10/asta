@@ -185,3 +185,12 @@ def test_which_class_a_method_comes_from_is_not_a_change(go):
 def test_only_new_lint_warnings_are_reported(tmp_path):
     for side, src in (("old", "import os\n"), ("new", "import os\ndef f(x=[]):\n    return y\n")): (tmp_path / side).mkdir(); (tmp_path / side / "a.py").write_text(src)
     assert [w.split()[:2] for w in b.lint(tmp_path / "old", tmp_path / "new", ["a.py"])] == [["a.py:2", "B006"], ["a.py:3", "F821"]]
+
+
+def test_the_model_hears_what_its_scripts_did_and_tries_again(tmp_path):
+    for side, src in (("old", OLD), ("new", OLD.replace("k > 7", "k > 8"))): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(src)
+    old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["pkg/calc.py"])[0][0]; pair = b.Pair(old, new); heard = []
+    def ask(p): heard.append(p); return f"```python\nfrom pkg.calc import Box\nBox(4).grow({7 + len(heard) // 2})\n```"
+    try: hit = b.dig(pair, ch, new, ask)
+    finally: pair.close()
+    assert (hit["old"], hit["new"]) == ("int: 12", "int: 4") and len(heard) == 2 and "in Box.grow" in heard[0] and "both gave int: 4" in heard[1]
