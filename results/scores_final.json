@@ -1,0 +1,58 @@
+{
+ "rule": "a bug is caught if any changed function shows a proven difference; a refactor with one is a possible false alarm",
+ "bugproof": {
+  "bugs_by_rule": "27/60",
+  "clear_by_hand": 22,
+  "partly": {
+   "d41110f3": "only the hash value changed",
+   "bc964605": "a hash value, not the collision itself",
+   "b1e66de2": "a strange input that hits the bug indirectly"
+  },
+  "bogus": {
+   "31e03dc7": "only a printed method name",
+   "77a1e4c8": "only a printed method name"
+  },
+  "refactors_flagged": "0/30"
+ },
+ "ruff": {
+  "bugs": "0/60",
+  "refactors": "1/30"
+ },
+ "shared": {
+  "bugs": 20,
+  "refactors": 10,
+  "coderabbit_caught": [
+   "537435ba",
+   "4407e4fd",
+   "2cc09add",
+   "1f818f62",
+   "8b363e08",
+   "78db9ede",
+   "20e9f839",
+   "5c5ec9b8",
+   "7eec848a",
+   "5d5c2469",
+   "f8ea58b0",
+   "66ee6e06",
+   "d01b971a"
+  ],
+  "coderabbit_partly": {
+   "27c2a561": "right line, different consequence"
+  },
+  "coderabbit_refactors_commented": 0,
+  "bugproof_caught": [
+   "537435ba",
+   "4407e4fd",
+   "2cc09add",
+   "78db9ede",
+   "8b363e08",
+   "240e395f",
+   "f8ea58b0",
+   "66ee6e06"
+  ],
+  "either": 14,
+  "only_bugproof": [
+   "240e395f"
+  ]
+ }
+}
