@@ -606,7 +606,7 @@ def happened(c, x, y, edited):
     return f"both gave {outcome(x)[:160]}{near}" if not differs(x, y) else f"differed only in a way that doesn't count, {outcome(x)[:120]} and {outcome(y)[:120]}{near}"
 
 
-RULES = "\n\nUse the library the way its users do. A script doesn't count if it replaces or patches anything in the library, catches exceptions, or uses names that start with an underscore."
+RULES = "\n\nUse the library the way its users do. A script doesn't count if it replaces or patches anything in the library, catches exceptions, uses names that start with an underscore, reads type hints, docstrings or signatures, or defines a class that changes how attributes are looked up."
 
 
 def unfair(c):
@@ -617,6 +617,8 @@ def unfair(c):
         return getattr(n, "id", "")
     if any(isinstance(n, (ast.Attribute, ast.Subscript)) and isinstance(n.ctx, (ast.Store, ast.Del)) and base(n) in brought or isinstance(n, ast.Call) and called(n) in ("setattr", "delattr") and n.args and base(n.args[0]) in brought for n in nodes) or re.search(r"\bmock\b|monkeypatch|sys\.modules", c["setup"] + c["code"]): return "changes the library itself"
     if any(isinstance(n, ast.Try) for n in nodes): return "catches exceptions"
+    if re.search(r"__annotations__|__doc__|__signature__|__code__|get_type_hints|getfullargspec|\bsignature\(|return_annotation|getsource", c["setup"] + c["code"]): return "reads type hints or docs, which aren't behaviour"
+    if any(isinstance(n, ast.FunctionDef) and n.name in ("__getattribute__", "__getattr__") for n in nodes): return "fakes how attributes are found"
     own = {n.name for n in nodes if isinstance(n, (ast.FunctionDef, ast.ClassDef))} | {n.attr for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)} | {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {a.arg for a in nodes if isinstance(a, ast.arg)}
     used = {n.attr if isinstance(n, ast.Attribute) else n.id for n in nodes if isinstance(n, (ast.Attribute, ast.Name))} - own
     if any(u.startswith("_") and u.strip("_") and not u.endswith("__") for u in used): return "uses a private name"

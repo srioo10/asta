@@ -282,3 +282,8 @@ def test_tests_with_rows_classes_and_fixtures_are_used(tmp_path):
         assert sorted(c["test"].split("::")[1] for c in tests) == ["test_in_class", "test_rows", "test_rows"]; got = pair.run(ch, tests)
         assert all("ok" in r for r in got[0]) and sum("error" in r for r in got[1]) == 1 and not b.check(pair, ch, new, 20)["odd"]
     finally: pair.close()
+
+
+@pytest.mark.parametrize("code", ["from inspect import signature\nresult = signature(f).return_annotation", "result = f.__annotations__", "result = f.__doc__", "class X:\n    def __getattribute__(self, n): raise AttributeError(n)\nresult = f(X())"])
+def test_reading_hints_or_faking_attributes_is_not_a_bug(code):
+    assert b.unfair({"setup": "from m import f", "code": code}) and not b.unfair({"setup": "from m import f", "code": "result = f(3)"})
