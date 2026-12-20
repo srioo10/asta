@@ -99,7 +99,7 @@ def prove(part):
         try:
             for n, raw in enumerate(COMMENTS[c["sha"]]):
                 t = time.time(); claim = b.read_claims(json.dumps(raw))[0]
-                try: r = b.prove(pair, Path(c["dir"], "new"), c["todo"], claim, BUDGET[0], [t for s in said for k in range(2) if (t := s["replies"].get(f"{c['sha']} claim{n}_{k}"))])
+                try: r = b.prove(pair, Path(c["dir"], "new"), c["todo"], claim, BUDGET[0], [s["replies"][key] for s in said for k in range(2) if (key := f"{c['sha']} claim{n}_{k}") in s["replies"]])
                 except Exception as e: r = {"verdict": "problem", "why": repr(e)[:300]}; pair.close(); pair = b.Pair(Path(c["dir"], "old"), Path(c["dir"], "new"), sandbox=False, jobs=1)
                 res.append({"sha": c["sha"], "kind": c["kind"], "title": c["title"], "severity": raw.get("severity"), "claim": raw["comment"], "function": r.pop("ch", {}).get("name"), **r, "seconds": round(time.time() - t, 1)})
                 Path(f"/kaggle/working/proofs_{part}.json").write_text(json.dumps(res, indent=1)); print(len(res), c["kind"], c["sha"][:8], r["verdict"], round(time.time() - t), flush=True)

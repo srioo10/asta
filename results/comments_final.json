@@ -1,0 +1,186 @@
+{
+ "ac12dc2c8c44b5d4ff9a9753d09b96716d457476": [],
+ "537435ba82f85acc1e70b62adf964a91d5d1d7cf": [
+  {
+   "fileName": "sympy/algebras/quaternion.py",
+   "startLine": 1040,
+   "endLine": 1040,
+   "severity": "minor",
+   "comment": "**Restore zero-norm rejection before calculating the logarithm.**\n\nFor `Quaternion(0, 0, 0, 0).log()`, both denominators are zero. Removing the guard changes the previous `ValueError` into a returned quaternion with undefined components. The upstream implementation explicitly rejects this input. ([github.com](https://github.com/sympy/sympy/blob/master/sympy/algebras/quaternion.py?utm_source=openai))\n\nRestore the `q_norm.is_zero` check before calculating the components. Place it before the purely real input branch so that zero remains rejected."
+  },
+  {
+   "fileName": "sympy/algebras/quaternion.py",
+   "startLine": 1040,
+   "endLine": 1042,
+   "severity": "major",
+   "comment": "**Restore the purely real input branch.**\n\nFor `Quaternion(1, 0, 0, 0).log()`, `vector_norm` is zero. Each changed division evaluates `0/0`, so the result has `nan` vector components instead of being the zero quaternion. SymPy normally evaluates `0/0` as `nan`. ([docs.sympy.org](https://docs.sympy.org/latest/modules/core.html?highlight=symbol&utm_source=openai))\n\nRestore the zero-vector branch before these divisions. Keep the general formula for nonzero vector norms."
+  }
+ ],
+ "fa827a8b4ee4e50fcb4db7f95e03a6bc4539bb0a": [],
+ "4407e4fdebc3de7f1d1e72ee2feb3ebf5773ef47": [
+  {
+   "fileName": "sympy/functions/special/bessel.py",
+   "startLine": 1847,
+   "endLine": 1847,
+   "severity": "major",
+   "comment": "**Restore the Bessel order to `-2/3`.**\n\nFor negative arguments near zero, the changed expression approaches zero, but `airyaiprime(z)` approaches `-1/(3**(1/3)*gamma(1/3))`. The branch also applies when the sign of `re(z)` is unknown, so symbolic rewrites can produce incorrect results. Restore `besseli(-tt, tt*a)` to preserve the derivative identity. ([dlmf.nist.gov](https://dlmf.nist.gov/9.6))"
+  }
+ ],
+ "2cc09add4442d2e1d6b87f7c5968079f84abfffc": [
+  {
+   "fileName": "sympy/matrices/expressions/kronecker.py",
+   "startLine": 217,
+   "endLine": 217,
+   "severity": "major",
+   "comment": "**Preserve the value when combining Kronecker sums.**\n\nFor 2\u00d72 `MatrixSymbol`s `A`, `B` and `C`, `combine_kronecker(KroneckerProduct(A,B) + KroneckerProduct(A,C))` now returns `KroneckerProduct(2*A,B+C)`. This is twice the input. When both corresponding factors differ, the result also contains unwanted cross terms.\n\nRestore equality-aware factoring. Leave non-factorable sums unchanged, and adapt the reducer to retain those sums. Correct the example at Line 416 as part of the same fix."
+  }
+ ],
+ "b9a53c51aca12a57afa9aa826c6229f3b7783599": [],
+ "4f24dff4e7a2f3fa77289a23d9944625874aa325": [],
+ "1f818f624d2bfd88aadc68298039b616649ed1a4": [
+  {
+   "fileName": "sympy/core/relational.py",
+   "startLine": 1575,
+   "endLine": 1575,
+   "severity": "major",
+   "comment": "**Equality with an infinite operand can return True for a symbol that may be finite.**\n\nWith `x = Symbol('x', extended_positive=True)`, `is_eq(S.Infinity, x)` can return `True`. `x` may be a finite positive value such as `1`, and `oo` does not equal `1`. This comparison should stay indeterminate when finiteness is unknown.\n\nThe changed return at `sympy/core/relational.py:1575` compares only extended-positive status. For `oo` and `x`, both `is_extended_positive` values are `True`, so `fuzzy_not` gives `False` for `x`, and `fuzzy_xor([True, False])` returns `True`. The branch now runs when both operands are extended real. It does not require both operands to be infinite, so a symbol whose `is_infinite` is `None` reaches this return.\n\nRestore the requirement that both operands are infinite before comparing signs. Keep the sign-mismatch rejection and the `None` fallback for operands whose finiteness is unknown."
+  }
+ ],
+ "cb0ec483243aaa68358e6d5cc88e8d2a657aff10": [],
+ "fb45f88d43be3488951981b0bd9fedafb0bc3e8f": [],
+ "8b363e0842be7ad76626e6b50e72a2911d346072": [
+  {
+   "fileName": "sympy/concrete/guess.py",
+   "startLine": 458,
+   "endLine": 458,
+   "severity": "minor",
+   "comment": "**Keep the supplied symbols bounded by `niter`.**\n\nThe loop now uses every supplied symbol, although the documented contract permits extra symbols and limits iterations to `niter`. For example, `guess([1,2,6,24,120], niter=1, evaluate=False, variables=[x,y])` reaches the second iteration and returns a product formula instead of stopping after the rational-function iteration.\n\nRestore `variables[:niter]`. This also preserves the limit derived from the sequence length."
+  },
+  {
+   "fileName": "sympy/integrals/intpoly.py",
+   "startLine": 1167,
+   "endLine": 1167,
+   "severity": "major",
+   "comment": "**Square the third coordinate.**\n\nFor `Point(0, 0, 4)`, this branch returns `2` instead of the Euclidean norm `4`. Three-dimensional points therefore disagree with equivalent list and tuple inputs. Use `point.z ** 2`, consistent with the other coordinates and the previous calculation."
+  }
+ ],
+ "d5ffc9b6048fd65f4a1a69d137cb83475eaaa5cb": [],
+ "78db9edea749c0c498666696fed1863b5e176df8": [
+  {
+   "fileName": "sympy/matrices/expressions/blockmatrix.py",
+   "startLine": 833,
+   "endLine": 833,
+   "severity": "major",
+   "comment": "**Invert the block matrix, not the inverse expression.**\n\nFor `expr = Inverse(BlockDiagMatrix(A, B))`, `expr.inverse()` returns `BlockDiagMatrix(A, B)`, not its inverse. This changes the value returned by `bc_inverse` and can produce incorrect symbolic results. The upstream `Inverse` implementation returns its argument when inverted. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/matrices/expressions/inverse.py))\n\nRestore `expr.arg.inverse()` so the diagonal blocks are inverted."
+  }
+ ],
+ "f8a84525bee62c98909543dbd30a34ff3ebeeba1": [],
+ "e96b437cfbba1cb1234724ad47fd434e88440359": [],
+ "668d5d5e147e4a299a8d5f0329dc7e3a484a01cf": [],
+ "20e9f8390af80c3c411220a0f326aa4888744d59": [
+  {
+   "fileName": "sympy/printing/mathematica.py",
+   "startLine": 92,
+   "endLine": 92,
+   "severity": "major",
+   "comment": "**Restore the first-kind elliptic integral mapping.**\n\n`elliptic_f(phi, m)` now prints as `EllipticE[phi, m]`, which represents the second kind. This silently changes the result in Mathematica. Map it back to `EllipticF`. ([reference.wolfram.com](https://reference.wolfram.com/language/guide/EllipticIntegrals.html.en?utm_source=openai))"
+  },
+  {
+   "fileName": "sympy/printing/mathematica.py",
+   "startLine": 118,
+   "endLine": 118,
+   "severity": "major",
+   "comment": "**Restore the Heaviside printer.**\n\n`Heaviside(x)` stores both `x` and the default value `1/2` in `expr.args`. `_print_Function` passes both to this one-argument lambda, so printing raises `TypeError`. Restore the dedicated printer so symbolic Heaviside expressions can be printed. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/functions/special/delta_functions.py))"
+  },
+  {
+   "fileName": "sympy/printing/mathematica.py",
+   "startLine": 117,
+   "endLine": 117,
+   "severity": "major",
+   "comment": "**Preserve printing of DiracDelta derivatives.**\n\nFor `DiracDelta(x, 1)`, `_print_Function` passes both arguments to this one-argument lambda and raises `TypeError`. This replaces the former `Derivative[1][DiracDelta][x]` output. Restore derivative-aware printing while retaining the ordinary `DiracDelta(x)` case. ([docs.sympy.org](https://docs.sympy.org/latest/modules/functions/special.html?highlight=exp_polar))"
+  }
+ ],
+ "2b608f82b40ad3e4c209f8e056cffd7067a31893": [],
+ "5c5ec9b873a29b2fdc8dc6759bb9a56f6b3d69c4": [
+  {
+   "fileName": "sympy/solvers/solvers.py",
+   "startLine": 1401,
+   "endLine": 1401,
+   "severity": "minor",
+   "comment": "**Restore non-finite denominator rejection at both filters.**\n\nFor `solve(x/log(x), x)`, the new product filter retains the spurious root `0`. `checksol(log(x), {x: 0})` returns `False` because the denominator is non-finite, not zero. Product handling then disables equation checking. The upstream regression test explicitly requires `[]` for this input. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/solvers/tests/test_solvers.py))\n\nThe final filter has the same defect. For `x**2/log(x) + x/log(x)`, polynomial solving produces `-1` and `0` and disables numerator checking at Line 1668. The changed denominator check retains `0`, although it lies outside the original domain.\n\nRestore `_reject_by_denominator` at both sites. Its previous condition rejects numeric non-finite denominators while retaining finite nonzero and inconclusive symbolic values. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/solvers/solvers.py))\n\n\n\n\n\n\n\nAlso applies to: 1739-1739"
+  }
+ ],
+ "7eec848ac9ad1ce90e3a4151e1ed2cc8224d1b0e": [
+  {
+   "fileName": "sympy/polys/rootconditions.py",
+   "startLine": 55,
+   "endLine": 55,
+   "severity": "major",
+   "comment": "**Convert fallback conditions back to the input domain.**\n\nFor `K=EX` and `f=[EX.one, EX.one]`, this returns a raw SymPy `Integer` instead of an `EX` element. A caller that passes the result to `EX.is_positive` gets an attribute error because that method expects an `EX` element. Restore the conversion from `EXRAW` to `K` before returning. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/polys/domains/expressiondomain.py))"
+  }
+ ],
+ "8a24f2a6ad4c3e54efe799d3f7c5a09907fcba34": [],
+ "240e395f69511cef4d4fc7b2f7d5a13b54790076": [],
+ "27c2a5613e5dcb6bb5c0c43f412f4afe4c807f1e": [
+  {
+   "fileName": "sympy/utilities/lambdify.py",
+   "startLine": 1442,
+   "endLine": 1442,
+   "severity": "minor",
+   "comment": "**Dict values can skip implemented functions in `_imp_namespace`.**\n\nSymPy `Dict` objects pass the `is_sequence` check, so the sequence branch iterates only their keys and returns before the `.args` traversal. A function with an implementation that appears only in a value, such as `Dict({1: f(x)})`, is then missing from the namespace. The generated function can fail with `NameError` when called. Python `dict` objects and keys are not affected.\n\nRoute `Dict` objects past the sequence branch so that they reach the `.args` traversal, which visits both keys and values:\n\n\n<details>\n<summary>Step by step</summary>\n\n1. The expression is a SymPy `Dict` whose value is an implemented function, for example `Dict({1: f(x)})`. (lambdify.py:1442)\n2. `is_sequence(expr)` returns True for `Dict`. (iterables.py `is_sequence`/`iterable`, master)\n3. **The loop iterates the dict, and `Dict.__iter__` yields only keys.** The function returns before reaching the `.args` traversal. (lambdify.py:1443-1445; containers.py `Dict.__iter__`, master)\n4. The traversal of `.args` at lines 1464-1466, which reaches the `(key, value)` pairs, never runs. `f` is never added to the namespace.\n\n**Expected** \u2014 `f` is found through the value.\n\n**From code** \u2014 The traversal stops at the keys, so the value's implementation is not collected.\n\n</details>"
+  }
+ ],
+ "080a550cc617949dfd3dacb3aa2384bc770b9a94": [],
+ "5d5c2469c6cdfb96e0b47aabb26e2c3fcf1ab45f": [
+  {
+   "fileName": "sympy/printing/numpy.py",
+   "startLine": 372,
+   "endLine": 372,
+   "severity": "major",
+   "comment": "**Preserve sparse array arithmetic for existing callers.**\n\nThe returned type changes from `coo_array` to `coo_matrix`. For a result `A` equal to `[[1, 2], [3, 0]]`, `A * A` previously produced `[[1, 4], [9, 0]]`. It now produces `[[7, 2], [3, 6]]` because sparse matrices use matrix multiplication for `*`. This can silently change downstream numerical results. ([docs.scipy.org](https://docs.scipy.org/doc/scipy-1.13.0/reference/sparse.html?utm_source=openai))\n\nPreserve the array result by default, or make the matrix result an explicit compatibility option."
+  }
+ ],
+ "f8ea58b03ec08777ed7832bf85606c1fae9f935a": [
+  {
+   "fileName": "sympy/calculus/singularities.py",
+   "startLine": 130,
+   "endLine": 130,
+   "severity": "major",
+   "comment": "**Restore singularity detection for variable exponents.**\n\nFor real `x`, `singularities(x**(x-1), x)` now returns `EmptySet`. The exponent has no fixed negative sign, so the remaining guard skips the power. At `x=0`, however, the exponent is `-1`. The removed branch intersected the base roots `{0}` with the negative-exponent region and returned `{0}`. Restore that branch; the new comment does not preserve the previous behavior. ([raw.githubusercontent.com](https://raw.githubusercontent.com/sympy/sympy/master/sympy/calculus/singularities.py))"
+  },
+  {
+   "fileName": "sympy/calculus/singularities.py",
+   "startLine": 125,
+   "endLine": 125,
+   "severity": "major",
+   "comment": "**Keep the full solution set instead of rebuilding it as one interval.**\n\nFor real `x`, the exponent `1 - x**2` is negative on `(-oo, -1) \u222a (1, oo)`, so `0**(1 - x**2)` is singular on that union. `Interval.open(sing_interval.inf, sing_interval.sup)` replaces the union with the single interval from `-oo` to `oo`. The gap `[-1, 1]` is not singular, because there the exponent is positive and `0**positive` is `0`. So `singularities(0**(1-x**2), x)` can return all reals.\n\nThe rebuild also drops closed endpoints. With `domain=Interval(-2, -1)`, `0**x` is singular at `-2` and `-1`, since `0**(-1)` is `zoo`. `Interval.open` removes both endpoints.\n\nUse the set that `solveset` returns, not a rebuilt interval. Solve for an exponent strictly below zero. In SymPy, `0**0` evaluates to `1`, so exponent `0` is not singular. A `<= 0` solve would wrongly add the points where the exponent is zero."
+  }
+ ],
+ "e7a9f86c7afbb749863012b796f8b786180eef29": [],
+ "66ee6e06934fede513c7504413baacbf80917186": [
+  {
+   "fileName": "sympy/solvers/simplex.py",
+   "startLine": 967,
+   "endLine": 967,
+   "severity": "major",
+   "comment": "**Keep `b` empty when there are no inequalities.**\n\nWith `linprog([1])`, `A` is empty but `b` has one row. `_simplex` therefore raises `ValueError` instead of returning the minimum. Equality-only problems also fail: `linprog([1], A_eq=[[1]], b_eq=[1])` produces two rows in `A` and three in `b`.\n\nInitialize `b` with zero rows so it matches `A`. Equality rows can then be appended to both matrices."
+  }
+ ],
+ "d01b971a178aa7696ba0e52c0b5d9293664e755a": [
+  {
+   "fileName": "sympy/core/evalf.py",
+   "startLine": 272,
+   "endLine": 272,
+   "severity": "major",
+   "comment": "**Avoid reevaluating nested magnitudes.**\n\nEach complex `get_abs` evaluates its argument at Line 264 and then evaluates it again through `N`. For nested expressions such as repeated `z = I + Abs(z, evaluate=False)`, this duplicates work at every level. `N` also interprets `prec + 2` as decimal digits, although `prec` is in bits, which increases the working precision at each level. Compute the magnitude from the existing result instead."
+  },
+  {
+   "fileName": "sympy/core/evalf.py",
+   "startLine": 272,
+   "endLine": 273,
+   "severity": "major",
+   "comment": "**Magnitude of a numeric complex `Abs` drops the caller's quadrature option.**\n\nFor a numeric complex argument, `get_abs` computes the magnitude by calling `N(expr, prec + 2)` without `options`. The earlier `evalf` call that used the caller's options only supplies the `re` and `im` checks. The magnitude then comes from a reevaluation with default quadrature. For an oscillatory integral such as `Abs(Integral((1 + I)*sin(x)/x**2, (x, 1, oo)), evaluate=False).evalf(quad='osc')`, default quadrature can return an inaccurate value. The SymPy documentation gives `Integral(sin(x)/x**2, (x, 1, oo)).evalf(maxn=20)` as `0.5`, while the oscillatory method gives `0.504067061906928`. The returned magnitude can therefore be wrong, and its accuracy comes from the reevaluated `Float` rather than from the requested quadrature.\n\nEvaluate the magnitude with the quadrature options the caller passed. Do not reevaluate the expression with default quadrature."
+  }
+ ],
+ "5ad08e22ac712f39a89b377f2860d809a413dddf": []
+}
