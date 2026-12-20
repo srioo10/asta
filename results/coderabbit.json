@@ -1,0 +1,320 @@
+[
+ {
+  "sha": "5a5360a0e55913935aaa93d9a3cbf4272b40b51f",
+  "kind": "fix",
+  "title": "simplify(fu): fix TR16 calling TR15 on odd cos powers (#31796)",
+  "comments": 2,
+  "severity": [
+   "minor",
+   "minor"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "181b216260760a59fb5e54d653ff5806ee4383fc",
+  "kind": "fix",
+  "title": "algebras: fix Quaternion.from_rotation_matrix for 180-degree rotations",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "7711be1bfca74a06ba0361b8ba9de9ab9909f5e3",
+  "kind": "refactor",
+  "title": "ENH: refactor check()",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "1fdc9112629e0da6945e2dca6c62c7c299901561",
+  "kind": "fix",
+  "title": "Fix casus irreducibilis crash. (#29085)",
+  "comments": 0,
+  "severity": [],
+  "score": "missed",
+  "why": "no comments"
+ },
+ {
+  "sha": "7282d9a5e38fdd40452638a8c4c79cc5289eaa2f",
+  "kind": "fix",
+  "title": "Fix reshape validation for empty templates (#30952)",
+  "comments": 3,
+  "severity": [
+   "minor",
+   "minor",
+   "minor"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "cf37403735d1453fe731210abd219d6479f7341b",
+  "kind": "refactor",
+  "title": "added type hints for sets.ordinals",
+  "comments": 2,
+  "severity": [
+   "minor",
+   "critical"
+  ],
+  "score": "commented",
+  "why": "one is right: we ran it, OmegaPower(0,1)==0 went from False to TypeError. The critical one (typing.Self on Python 3.10) is right too, setup.py allows 3.10"
+ },
+ {
+  "sha": "18ea603fd60690c0409e90a78fe2f65388121329",
+  "kind": "fix",
+  "title": "ntheory: fix crt() returning wrong residue and modulus for non-coprime moduli (#31181)",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "62106cfc0e544ab7cd2d055eb65a6662656aa058",
+  "kind": "fix",
+  "title": "physics.control: Fix bug in Series.doit()",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "91a541a58acf379b4c2caeaca74421816b569c5b",
+  "kind": "refactor",
+  "title": "LaTeX parsing: undo PR str.lower() logic, but improve error and add future typing note",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "476d2e720a6c3948ee01b79e0b3085bd61d81b52",
+  "kind": "fix",
+  "title": "fix(core): fix is_integer when dividing by even integer",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "65afd23be76f2037a4de216602dd0934888c538f",
+  "kind": "fix",
+  "title": "reversed load fix",
+  "comments": 1,
+  "severity": [
+   "minor"
+  ],
+  "score": "partly",
+  "why": "found the end=0 problem, not the rest of what the fix changed"
+ },
+ {
+  "sha": "9ea69a61b9ef499211129f1f550ec2bc20961d7d",
+  "kind": "refactor",
+  "title": "typ(simplify): annotate nsimplify",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "77fc56bc697d643f561572ecf47887e48ab372f2",
+  "kind": "fix",
+  "title": "Fixed two small errors.",
+  "comments": 2,
+  "severity": [
+   "minor",
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "08c86a752cb65ba56e8a3c249c11f8773a8b715a",
+  "kind": "fix",
+  "title": "Fix bug where OrdinalZero could take args",
+  "comments": 1,
+  "severity": [
+   "minor"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "3f826950b77bd930592889a2df7299f9415cf664",
+  "kind": "refactor",
+  "title": "Merge pull request #29880 from mmythen/add-typing-generators.py",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "89ca05a32822d0c320aa3e01fcb3e65446453250",
+  "kind": "fix",
+  "title": "\ud83e\udd16 Fix wrong solveset results for modular powers with a non-coprime base (#31016)",
+  "comments": 2,
+  "severity": [
+   "minor",
+   "major"
+  ],
+  "score": "partly",
+  "why": "found two removed guards, but says the non-coprime case the fix is about still works"
+ },
+ {
+  "sha": "ae570415fd0f9f12132009cd3f611edf89a190f6",
+  "kind": "fix",
+  "title": "fix(matrices): use ceiling instead of floor in MatrixSlice.shape (#30984)",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "5cbd89e135d316d9607b4a4f9f7520c720146b80",
+  "kind": "refactor",
+  "title": "logic: refactor dpll2 to call `check()` only after full assignment",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "commented",
+  "why": "major: a possible slowdown, not checked"
+ },
+ {
+  "sha": "ee053c66194e56e8cbc6b8ca41edd420e8531adc",
+  "kind": "fix",
+  "title": "geometry: fix Plane.distance() for parallel Segment3D and Ray3D (#30779)",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "417aae431e957e169ce2191f05d01ebf0be79542",
+  "kind": "fix",
+  "title": "fix conjugate of MatrixUnit",
+  "comments": 3,
+  "severity": [
+   "major",
+   "major",
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "718302a0c156ffa3400003905019bfb7a0be04ff",
+  "kind": "refactor",
+  "title": "Refactor",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "1fc784dc864a9b7c838f62a8773be6cdebac5071",
+  "kind": "fix",
+  "title": "Fix infinite recursion in FracField.from_expr with EXRAW domain",
+  "comments": 0,
+  "severity": [],
+  "score": "missed",
+  "why": "no comments"
+ },
+ {
+  "sha": "da154bb111b75b04010162aa4eaa83333cf7e8ad",
+  "kind": "fix",
+  "title": "fix crash in latex/pretty when array has a zero dimension",
+  "comments": 0,
+  "severity": [],
+  "score": "missed",
+  "why": "no comments"
+ },
+ {
+  "sha": "3ea99495088bfe443e58c877331beadfa0b15bdc",
+  "kind": "refactor",
+  "title": "Annotate Expr.coeff.",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ },
+ {
+  "sha": "06fd39bc20924ea07b2a3308978a0a40b549b577",
+  "kind": "fix",
+  "title": "fix(core): consistent ordering for nan vs -oo (#30993)",
+  "comments": 1,
+  "severity": [
+   "minor"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "73f05cf8f0078e66cc79f51c66590d944d6f8226",
+  "kind": "fix",
+  "title": "matrices: fix determinant and inverse evaluation for 0x0 ZeroMatrix and OneMatrix",
+  "comments": 0,
+  "severity": [],
+  "score": "missed",
+  "why": "no comments"
+ },
+ {
+  "sha": "2c06e38b7be6274a0407b2c40b3652de62b0cd06",
+  "kind": "refactor",
+  "title": "refactor(lra_theory): Add type hints to method sig",
+  "comments": 3,
+  "severity": [
+   "minor",
+   "minor",
+   "minor"
+  ],
+  "score": "commented",
+  "why": "three minor notes about type hints, not checked"
+ },
+ {
+  "sha": "c63b1509d8af32b3a46a1d508effe78e495c1320",
+  "kind": "fix",
+  "title": "Fix branch cut error in sqrt_quadratic_reduction_rule",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "76869de47a2dc5cb527e4e5cc360be72cba6f322",
+  "kind": "fix",
+  "title": "fix(matrices): use self.H instead of self.T in SparseMatrix.solve_least_squares",
+  "comments": 1,
+  "severity": [
+   "major"
+  ],
+  "score": "caught",
+  "why": ""
+ },
+ {
+  "sha": "eb7e27572f71410bd1bccbc494f1eeb00ed05a74",
+  "kind": "refactor",
+  "title": "ENH: refactor the bland's rule",
+  "comments": 0,
+  "severity": [],
+  "score": "quiet",
+  "why": ""
+ }
+]
