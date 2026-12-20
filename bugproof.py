@@ -590,7 +590,7 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
         if isinstance(a, dict) or isinstance(b, dict): continue
         hits = sorted(((odd(x, y), not c.get("said"), len(c["code"]), i) for i, (c, x, y) in enumerate(zip(cases, a, b)) if differs(x, y)))
         for strange, _, _, i in hits[:4]:
-            if pair.steady(ch, cases[i], kind := differs(a[i], b[i])): return {"verdict": "proven", "hit": {"kind": kind, "case": cases[i], "old": outcome(a[i]), "new": outcome(b[i]), "odd": strange}, "ch": ch, "same": same}
+            if pair.steady(ch, cases[i], kind := differs(a[i], b[i])): return {"verdict": "proven" if cases[i].get("said") else "likely", "hit": {"kind": kind, "case": cases[i], "old": outcome(a[i]), "new": outcome(b[i]), "odd": strange}, "ch": ch, "same": same}
         same += [(c["code"], outcome(y)) for c, x, y in zip(cases, a, b) if c.get("said") and "bad" not in x and "bad" not in y and not differs(x, y)]
     for ch in here:
         cases = woven(root, ch, claim["text"], scout(pair, ch, root, budget * .25)[0])
@@ -698,7 +698,7 @@ def report(claim, r, pair, done, i):
     """One reviewer comment and what running the code says about it. Returns 1 for a proof."""
     line = re.sub(r"[*`]", "", next((l for l in claim["text"].splitlines() if l.strip()), ""))[:160]; at = f"{claim['file']}:{claim['line']}  {line}"
     if r["verdict"] == "proven": print(f"PROVEN  {at}\n  {r['ch']['name']} {r['hit']['kind']}" ); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
-    elif r["verdict"] == "likely": print(f"LIKELY  {at}\n  with its values in a call from the tests, {r['ch']['name']} {r['hit']['kind']}. Check that it's the same problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
+    elif r["verdict"] == "likely": print(f"LIKELY  {at}\n  with {'its values in a call from the tests' if r['hit']['case'].get('woven') else 'a script the model wrote from it'}, {r['ch']['name']} {r['hit']['kind']}. Check that it's the same problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "near": print(f"NOT SHOWN, but the same code did change  {at}\n  {r['ch']['name']} {r['hit']['kind']}, which may be a different problem"); show(r["hit"], r["ch"], pair, f"claim{i}"); done.add(r["ch"]["name"])
     elif r["verdict"] == "outside": print(f"NOT CHECKED  {at}\n  it isn't about a changed function")
     else: print(f"NO PROOF  {at}\n  " + ("its example does the same before and after: " + "; ".join(f"{c.splitlines()[-1][9:]} gives {o[:80]}" for c, o in r["same"][:2]) if r["same"] else "nothing it says could be shown by running the code"))
