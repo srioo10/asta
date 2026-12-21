@@ -293,3 +293,16 @@ def test_lint_labels_slow_and_simpler_warnings(tmp_path):
         (tmp_path / side).mkdir(); (tmp_path / side / "a.py").write_text(body)
     got = b.lint(tmp_path / "old", tmp_path / "new", ["a.py"], sys.executable)
     assert got is not None and all("(" in w for w in got) and any("(simpler)" in w for w in got), got
+
+
+def test_running_the_suite_finds_tests_that_reach_a_private_helper(tmp_path):
+    old, new = tmp_path / "old", tmp_path / "new"
+    for d, body in ((old, "    return n * 2\n"), (new, "    return n * 2 if n < 5 else n\n")):
+        (d / "pk").mkdir(parents=True); (d / "pk/__init__.py").write_text(""); (d / "pk/m.py").write_text("def _scale(n):\n" + body + "\ndef area(w, h):\n    return _scale(w) * h\n")
+        (d / "tests").mkdir(); (d / "tests/test_api.py").write_text("from pk.m import area\n\ndef test_area():\n    assert area(2, 3) == 12\n\ndef test_other():\n    assert 1 + 1 == 2\n")
+    ch = b.changes(old, new, ["pk/m.py"])[0][0]
+    assert b.covering(ch, new) == ["tests/test_api.py::test_area"]
+    pair = b.Pair(old, new, jobs=1); stats = {}
+    try: hit = b.check(pair, ch, new, 30, stats=stats, cover=True)
+    finally: pair.close()
+    assert stats["covered"] == 1 and hit and not hit.get("odd") and "area(" in hit["case"]["code"], (stats, hit)

@@ -120,7 +120,7 @@ def needs(): return sorted({w for v in REPOS.values() for w in v.split()} | {"py
 def search():
     import asta as b
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False); cases = [c for r in CASES for c in r["cases"]]
-    each(cases, Path("/tmp/wild"), Path("/kaggle/working/wild_search.json"), sys.executable, lambda pair, ch, new, st: b.check(pair, ch, new, 60, stats=st), sandbox=False)
+    each(cases, Path("/tmp/wild"), Path("/kaggle/working/wild_search.json"), sys.executable, lambda pair, ch, new, st: b.check(pair, ch, new, 60, stats=st, cover=True), sandbox=False)
 
 
 def hunt(wild, searched, out, python):

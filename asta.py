@@ -109,15 +109,17 @@ def wanted(name):
     parts = name.split("."); return {parts[-1]}, set(parts[:-1])
 
 
-def test_files(root, file, name):
-    stem, (direct, owner) = Path(file).stem, wanted(name); found = []
+def test_files(root, file, name, covered=()):
+    """Test files likely to reach the function: ones seen running its changed lines first, then by name."""
+    stem, (direct, owner) = Path(file).stem, wanted(name); found = []; covered = {t.split("::")[0] for t in covered}
     names = re.compile(r"\b(" + "|".join(map(re.escape, sorted(direct | owner))) + r")\b")
     for p in root.rglob("*.py"):
         if not (p.name.startswith("test") or p.name.endswith("_test.py")) or any(x.startswith(".") for x in p.relative_to(root).parts): continue
         try: text = p.read_text()
         except (OSError, UnicodeDecodeError): continue
         hits = len(names.findall(text)); own = p.name in (f"test_{stem}.py", f"{stem}_test.py")
-        if hits or own: found.append((-(own * 1000 + min(hits, 500)), str(p.relative_to(root)), text))
+        f = p.relative_to(root).as_posix()
+        if hits or own or f in covered: found.append((-((f in covered) * 10**6 + own * 1000 + min(hits, 500)), f, text))
     return [(f, t) for _, f, t in sorted(found)[:6]]
 
 
@@ -151,7 +153,7 @@ def head_of(tree):
 def whole_tests(root, ch):
     """The project's own tests as cases, likeliest first. Running them shows which ones really get to the changed code."""
     out = []; last = ch["name"].split(".")[-1]; direct, owner = wanted(ch["name"]);
-    for f, text in test_files(root, ch["file"], ch["name"]):
+    for f, text in test_files(root, ch["file"], ch["name"], ch.get("covered", ())):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
@@ -172,7 +174,7 @@ class Inline(ast.NodeTransformer):
 def seeds(root, ch, most=300, reached=()):
     """Pieces of the project's tests and docs to start from. Tests that were seen reaching the changed code come first."""
     direct, owner = wanted(ch["name"]); out = []
-    for f, text in test_files(root, ch["file"], ch["name"]):
+    for f, text in test_files(root, ch["file"], ch["name"], ch.get("covered", ())):
         try: tree = ast.parse(text)
         except SyntaxError: continue
         head = head_of(tree); pkg = ".".join(Path(f).parent.parts)
@@ -426,6 +428,41 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     return weak
 
 
+COVER = r"""
+import os, sys, pytest
+TARGET, WANT, OUT, MOST = os.path.realpath(os.environ["ASTA_FILE"]), set(map(int, os.environ["ASTA_LINES"].split())), os.environ["ASTA_OUT"], 8
+mon, tool, now, seen = sys.monitoring, 5, [None], set()
+def start(code, _):
+    if os.path.realpath(code.co_filename) == TARGET: mon.set_local_events(tool, code, mon.events.LINE)
+    return mon.DISABLE
+def line(code, n):
+    if n in WANT and now[0] and now[0].nodeid not in seen:
+        seen.add(now[0].nodeid); open(OUT, "a").write(now[0].nodeid + "\n")
+        if len(seen) >= MOST: now[0].session.shouldstop = "enough"
+mon.use_tool_id(tool, "asta-cover"); mon.register_callback(tool, mon.events.PY_START, start); mon.register_callback(tool, mon.events.LINE, line); mon.set_events(tool, mon.events.PY_START)
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    now[0] = item
+    try: return (yield)
+    finally: now[0] = None
+"""
+
+
+def covering(ch, root, python=sys.executable, sandbox=True, budget=240):
+    """Runs the project's whole test suite once, watching the changed lines, and names the tests that get there.
+    Picking tests by name misses private helpers, which no test mentions."""
+    lines = ch["new_lines"] or list(range(*ch["span"]))[:1]
+    if not lines: return []
+    with tempfile.TemporaryDirectory(prefix="asta-cover-") as d:
+        Path(d, "asta_cover.py").write_text(COVER); out = Path(d, "hits"); out.touch(); base = Path(root) / home(root, ch["file"])[0]
+        env = {"ASTA_FILE": str(Path(root) / ch["file"]), "ASTA_LINES": " ".join(map(str, lines)), "ASTA_OUT": str(out), "PYTHONPATH": f"{d}:{base}:{root}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
+        pre = box(python, root) + ["--bind", d, d, "--chdir", str(root)] + [x for k, v in env.items() for x in ("--setenv", k, v)] if sandbox else []
+        try: subprocess.run([*pre, python, "-m", "pytest", "-q", "-p", "asta_cover", "-p", "no:cacheprovider", "-o", "addopts=", "--continue-on-collection-errors", "--no-header", "-rN"],
+                            cwd=root, env=None if sandbox else {**os.environ, **env}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=budget)
+        except subprocess.TimeoutExpired: pass
+        return [f"{n.split('::')[0]}::{n.split('::')[-1].split('[')[0]}" for n in dict.fromkeys(out.read_text().split())]
+
+
 def scout(pair, ch, root, budget):
     """Runs the project's own tests to see which ones get to the changed code, and whether one of them already notices. Done once per function."""
     if "scouted" in ch: return ch["scouted"]
@@ -486,10 +523,13 @@ def made(root, ch, most=24):
     return [{"setup": f"from {mod} import {name}", "code": f"result = {c}", "pkg": ""} for c in dict.fromkeys(calls)][:most]
 
 
-def check(pair, ch, root, budget=60, first=(), stats=None):
+def check(pair, ch, root, budget=60, first=(), stats=None, cover=False):
     """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
     When no test reached the function, calls built from its signature go first. On practice data they added one proof in 40 and cost time when tests did reach it."""
-    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); guessed = [] if reached else made(root, ch); stats["made"] = len(guessed)
+    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
+    if not reached and not broke and cover and (found := covering(ch, root, *pair.how)):
+        ch["covered"] = found; ch.pop("scouted"); t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); reached = reached or set(found)
+    stats["covered"] = len(ch.get("covered", ())); guessed = [] if reached else made(root, ch); stats["made"] = len(guessed)
     stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
     return hit if hit and not hit.get("odd") else broke or hit
 
@@ -680,7 +720,7 @@ def snippets(text):
 
 def lookup(root, ch):
     """Where each name comes from: the changed module, what the tests import or set, or the package itself."""
-    where, sets = {}, {}; trees = [t for _, x in test_files(root, ch["file"], ch["name"]) if (t := _tree(x))]; mod = home(root, ch["file"])[1]; pkg = mod.split(".")[0]
+    where, sets = {}, {}; trees = [t for _, x in test_files(root, ch["file"], ch["name"], ch.get("covered", ())) if (t := _tree(x))]; mod = home(root, ch["file"])[1]; pkg = mod.split(".")[0]
     for n in ast.walk(parse(root / home(root, ch["file"])[0] / f"{pkg}/__init__.py") or ast.Module([], [])):
         if isinstance(n, ast.ImportFrom):
             for a in n.names: where[a.asname or a.name] = f"from {pkg} import {a.asname or a.name}"
