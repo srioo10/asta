@@ -13,3 +13,19 @@ Run once, after training was done and the keep-or-drop rule was written (results
 | search + trained model | 32 | 1 |
 
 The flagged refactor, a32c961b "refactor _pivot", is a real bug: it leaves `@staticmethod` on `_pivot` but the new body uses `self`, so SymPy's own `test_pivot` dies with NameError. Read by hand against the diff.
+
+## Six sealed projects: 40 fixes and 19 refactors Asta had never been run on
+
+Asta's search alone, per project:
+
+| project | fixes proven | refactors flagged |
+|---|---|---|
+| werkzeug | 1 of 2 | 2 of 4 |
+| xarray | 2 of 8 | 0 of 3 |
+| astroid | 1 of 7 | 0 of 1 |
+| sphinx | 1 of 7 | 0 of 4 |
+| pylint | 0 of 8 | 0 of 3 |
+| sqlalchemy | 0 of 8 | 0 of 4 |
+| total | 5 of 40 | 2 of 19 |
+
+Both refactor flags are false alarms, read by hand: b71ddc61 compares the order of a set of file paths, and 02f70532 compares the `mimetype` descriptor itself (property became cached_property), not anything a user sees. They stay in the score. In 23 of the 40 fixes none of the project's tests reached the changed function, which is most of the misses.
