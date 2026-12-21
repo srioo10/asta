@@ -1,0 +1,485 @@
+[
+ {
+  "repo": "attrs",
+  "kind": "fix",
+  "sha": "319c53cc178afe980362c1bd59d8109019e344bd",
+  "parent": "f830e60f9c6485aa7037a52f03fdd28428dfbfc4",
+  "title": "Improve astuple performance for atomic dictionary keys and values (#1646)",
+  "date": "2026-11-23",
+  "files": [
+   "src/attr/_funcs.py"
+  ],
+  "functions": [
+   "astuple"
+  ]
+ },
+ {
+  "repo": "attrs",
+  "kind": "fix",
+  "sha": "8f76a5262b3b426bfb6a1127f12d49430d168c8b",
+  "parent": "0a08cee06960e415f735dec4cf2fb91d669e2433",
+  "title": "Improve astuple performance for nested atomic sequences (#1636)",
+  "date": "2026-10-13",
+  "files": [
+   "src/attr/_funcs.py"
+  ],
+  "functions": [
+   "astuple"
+  ]
+ },
+ {
+  "repo": "attrs",
+  "kind": "fix",
+  "sha": "1315e42fe51743fe1c3529da6792dcda2ef6cc1f",
+  "parent": "6ef8d73dd728cdebf939b3a2cd694af57d1f6b5d",
+  "title": "Improve performance of attr.astuple (#1469)",
+  "date": "2025-09-08",
+  "files": [
+   "src/attr/_funcs.py"
+  ],
+  "functions": [
+   "astuple"
+  ]
+ },
+ {
+  "repo": "attrs",
+  "kind": "fix",
+  "sha": "7369ad9f4b273e400478c8e65399d826ab3f3b32",
+  "parent": "57f0d5441c9deaac44aebbbf45e38e477651e4f2",
+  "title": "Improve performance of asdict in the common case (#1463)",
+  "date": "2025-09-08",
+  "files": [
+   "src/attr/_funcs.py"
+  ],
+  "functions": [
+   "asdict",
+   "_asdict_anything"
+  ]
+ },
+ {
+  "repo": "boltons",
+  "kind": "fix",
+  "sha": "bba729bf4539afc993a6410bdf8074b28707004a",
+  "parent": "f5cf8b5d32bf25752b44a11c9d87d2144c7b8919",
+  "title": "Speed up MultiReplace match lookup",
+  "date": "2026-07-17",
+  "files": [
+   "boltons/strutils.py"
+  ],
+  "functions": [
+   "MultiReplace._get_value"
+  ]
+ },
+ {
+  "repo": "jsonschema",
+  "kind": "fix",
+  "sha": "4f8361faf0a53b0496dcc39feb89b5b9c4705fa8",
+  "parent": "7aa8fe1c1c4cf0fa7d6443ec6cffb4589740ae8a",
+  "title": "Speed up uniqueItems validation with structural hashing.",
+  "date": "2026-05-11",
+  "files": [
+   "jsonschema/_utils.py"
+  ],
+  "functions": [
+   "find_additional_properties",
+   "uniq",
+   "find_evaluated_property_keys_by_schema",
+   "_uniq_key"
+  ]
+ },
+ {
+  "repo": "jsonschema",
+  "kind": "fix",
+  "sha": "aa53fd004b172d811e26b8f61926135e4481b2a5",
+  "parent": "c9e20291e2f4cfb5d8f1ac630530cc52d3e64256",
+  "title": "Slightly speed up the contains keyword.",
+  "date": "2024-01-19",
+  "files": [
+   "jsonschema/_keywords.py"
+  ],
+  "functions": [
+   "contains"
+  ]
+ },
+ {
+  "repo": "jsonschema",
+  "kind": "fix",
+  "sha": "bd68ca323cf837d114e345b8d8651054a12335b3",
+  "parent": "b9ce59512c4e155b4252216ab253388a511eabff",
+  "title": "Slightly speed up unevaluatedProperties in the failing case.",
+  "date": "2023-05-23",
+  "files": [
+   "jsonschema/_legacy_validators.py",
+   "jsonschema/_utils.py"
+  ],
+  "functions": [
+   "find_evaluated_item_indexes_by_schema",
+   "find_evaluated_item_indexes_by_schema",
+   "find_evaluated_property_keys_by_schema"
+  ]
+ },
+ {
+  "repo": "jsonschema",
+  "kind": "fix",
+  "sha": "94c60e4170b68811aeac0bbc6bc9442d29f073eb",
+  "parent": "2b547c7085ed5171a9319837c275b87e9aa3bde8",
+  "title": "Speed up Validator.evolve by pre-computing fields.",
+  "date": "2023-03-06",
+  "files": [
+   "jsonschema/validators.py"
+  ],
+  "functions": [
+   "create"
+  ]
+ },
+ {
+  "repo": "markdown-it-py",
+  "kind": "fix",
+  "sha": "a805451ce8463d8c31e44bdc6bedeb3cae714577",
+  "parent": "9d0731f247f4c885f6fa103a78378cc2493ea42d",
+  "title": "\ud83d\udc4c IMPROVE: Fix quadratic time in the linkify rules on blocks with many links (#485)",
+  "date": "2026-12-16",
+  "files": [
+   "markdown_it/rules_core/linkify.py",
+   "markdown_it/rules_inline/linkify.py"
+  ],
+  "functions": [
+   "linkify",
+   "linkify",
+   "isAsciiAlpha",
+   "isSchemeChar"
+  ]
+ },
+ {
+  "repo": "markdown-it-py",
+  "kind": "fix",
+  "sha": "f252b007263fa6aa3a86f220a2d8d1f843450ca1",
+  "parent": "b355f53e71ae341575c5fc189c8f20da44995357",
+  "title": "\ud83d\udc4c IMPROVE: Fix quadratic-time smartquotes on blocks with many quotes (#481)",
+  "date": "2026-12-16",
+  "files": [
+   "markdown_it/rules_core/smartquotes.py"
+  ],
+  "functions": [
+   "process_inlines",
+   "applyReplacements"
+  ]
+ },
+ {
+  "repo": "markdown-it-py",
+  "kind": "fix",
+  "sha": "9aa1aae4765cddd5890a53acf0b5b523a12a72eb",
+  "parent": "17b7227e8b287f1a158914bd02f4b6a3a620c813",
+  "title": "\ud83d\udc4c Fix quadratic-time rendering on PyPy and other interpreters (#458)",
+  "date": "2026-11-10",
+  "files": [
+   "markdown_it/renderer.py"
+  ],
+  "functions": [
+   "RendererHTML.render",
+   "RendererHTML.renderInline",
+   "RendererHTML.renderInlineAsText"
+  ]
+ },
+ {
+  "repo": "markdown-it-py",
+  "kind": "fix",
+  "sha": "d4ea0ca7f44e3ca86c18a87356502c59e5e49ec3",
+  "parent": "89331476e44c150bc32e2597a5fae4cd15391167",
+  "title": "\ud83d\udc4c Fix quadratic complexity in `fragments_join` / `text_join` (#389)",
+  "date": "2026-05-06",
+  "files": [
+   "markdown_it/rules_core/text_join.py",
+   "markdown_it/rules_inline/fragments_join.py"
+  ],
+  "functions": [
+   "text_join",
+   "fragments_join"
+  ]
+ },
+ {
+  "repo": "more-itertools",
+  "kind": "fix",
+  "sha": "1f0053e0d9663cb5a30061e4cbe9d4bade5b40e2",
+  "parent": "c3bad73b8338ef3a16fc80f87499c81e5a67973f",
+  "title": "Issue #1396: Improve numeric performance for windowed running_mean",
+  "date": "2026-12-08",
+  "files": [
+   "more_itertools/recipes.py"
+  ],
+  "functions": [
+   "_windowed_running_mean"
+  ]
+ },
+ {
+  "repo": "more-itertools",
+  "kind": "fix",
+  "sha": "bafe069b729fc6456a603bd3a87483e50c36c852",
+  "parent": "4aeb4338ae1407d8da9723e86da99efeb446f719",
+  "title": "Speed up interleave_longest()",
+  "date": "2026-10-16",
+  "files": [
+   "more_itertools/more.py"
+  ],
+  "functions": [
+   "interleave_longest"
+  ]
+ },
+ {
+  "repo": "more-itertools",
+  "kind": "fix",
+  "sha": "ed1bd2d4706535c3b00f38aa28e104eb26744433",
+  "parent": "1dd480a08bc2a4c399c84bf21cb1558f8b5fc838",
+  "title": "Optimize maxlen == 0",
+  "date": "2026-09-25",
+  "files": [
+   "more_itertools/more.py"
+  ],
+  "functions": [
+   "seekable.__init__",
+   "seekable.peek"
+  ]
+ },
+ {
+  "repo": "more-itertools",
+  "kind": "fix",
+  "sha": "feaddee0ff87a1f6dd648efa1d447acb2e6a0962",
+  "parent": "752799b5c88e0823f1bd93e073edab0a6a7e5648",
+  "title": "Optimize numeric_range reverse iteration following review",
+  "date": "2026-09-12",
+  "files": [
+   "more_itertools/more.py"
+  ],
+  "functions": [
+   "numeric_range.__reversed__"
+  ]
+ },
+ {
+  "repo": "networkx",
+  "kind": "fix",
+  "sha": "4719fdc1fdacdc7cbeb8edcd46f935d19e399170",
+  "parent": "a9e038d3cb2b8563df4de509c003b711de867a66",
+  "title": "ENH: Speed up `all_node_cuts` with an approximate pre-filter (#8865)",
+  "date": "2026-12-02",
+  "files": [
+   "networkx/algorithms/connectivity/kcutsets.py"
+  ],
+  "functions": [
+   "all_node_cuts"
+  ]
+ },
+ {
+  "repo": "networkx",
+  "kind": "fix",
+  "sha": "2e0ae8ad957821e4ad545b50bc246aa89b7f5c0e",
+  "parent": "ada19dd8000ec550fd45cf72841c416319dc568d",
+  "title": "Speed up chain_decomposition and bridges 2.5x to 4x by dropping the intermediate DiGraph (#9002)",
+  "date": "2026-11-16",
+  "files": [
+   "networkx/algorithms/chains.py"
+  ],
+  "functions": [
+   "chain_decomposition"
+  ]
+ },
+ {
+  "repo": "networkx",
+  "kind": "fix",
+  "sha": "abf2feda2252ee4e0d5a66964addf179225dfe76",
+  "parent": "6da4704cbf32ba6f50f6d9c46cc0a071e3a87985",
+  "title": "ENH: Speed up node_connectivity and minimum_node_cut with a pre-filter (#8862)",
+  "date": "2026-10-17",
+  "files": [
+   "networkx/algorithms/connectivity/connectivity.py",
+   "networkx/algorithms/connectivity/cuts.py"
+  ],
+  "functions": [
+   "node_connectivity",
+   "minimum_node_cut"
+  ]
+ },
+ {
+  "repo": "networkx",
+  "kind": "fix",
+  "sha": "4a72b69adcf22da900710cd39cf6212b9420db12",
+  "parent": "bbc0dfcd35e26c2a224673d158c1628490e4394a",
+  "title": "Optimize _triangles_and_degree_iter by caching neighbor sets (#8743)",
+  "date": "2026-09-24",
+  "files": [
+   "networkx/algorithms/cluster.py"
+  ],
+  "functions": [
+   "_triangles_and_degree_iter"
+  ]
+ },
+ {
+  "repo": "packaging",
+  "kind": "fix",
+  "sha": "a6308d48ab469499d9cb617501876132255dc7be",
+  "parent": "126bc239ab46477f18f2344f03300a0aa20867c1",
+  "title": "perf(ranges): store the plain flag on VersionRange (#1564)",
+  "date": "2026-11-22",
+  "files": [
+   "src/packaging/ranges.py"
+  ],
+  "functions": [
+   "VersionRange._build",
+   "VersionRange._is_plain",
+   "VersionRange.singleton",
+   "VersionRange.is_subset",
+   "VersionRange.is_disjoint",
+   "VersionRange.relation"
+  ]
+ },
+ {
+  "repo": "packaging",
+  "kind": "fix",
+  "sha": "98f4f0222baf952260dbf99bc2c7a0bba06caa1a",
+  "parent": "1ea6d93143ce6c89509ecac967d2ca249bba2db9",
+  "title": "perf(ranges): skip canonicalization for non-dev singletons (#1556)",
+  "date": "2026-11-20",
+  "files": [
+   "src/packaging/ranges.py"
+  ],
+  "functions": [
+   "VersionRange.singleton"
+  ]
+ },
+ {
+  "repo": "packaging",
+  "kind": "fix",
+  "sha": "1ea6d93143ce6c89509ecac967d2ca249bba2db9",
+  "parent": "cf2cdf099375f7e208168cd2d8880699aeef0583",
+  "title": "perf(ranges): fast path empty range checks by using version cached keys when available (#1558)",
+  "date": "2026-11-20",
+  "files": [
+   "src/packaging/_ranges.py"
+  ],
+  "functions": [
+   "range_is_empty"
+  ]
+ },
+ {
+  "repo": "packaging",
+  "kind": "fix",
+  "sha": "72f951fde68ca849f2ad5f2db819ba26fae7d76d",
+  "parent": "72475e5f85c951804ac3273f13e0541edb1ec512",
+  "title": "perf(parser): skip repeated requirement whitespace checks (#1545)",
+  "date": "2026-11-16",
+  "files": [
+   "src/packaging/_parser.py"
+  ],
+  "functions": [
+   "_parse_requirement",
+   "_parse_requirement_details",
+   "_parse_requirement_marker",
+   "_parse_extras",
+   "_parse_specifier",
+   "_parse_padded_version_many"
+  ]
+ },
+ {
+  "repo": "sympy",
+  "kind": "fix",
+  "sha": "483669ce6221324dcc1b393517b05e3068eaa259",
+  "parent": "9d5db70792609f33beccf7342322f696f8ae0715",
+  "title": "Improve runtime performance of `Mul.flatten`  (#31343)",
+  "date": "2026-12-09",
+  "files": [
+   "sympy/core/mul.py"
+  ],
+  "functions": [
+   "Mul.flatten"
+  ]
+ },
+ {
+  "repo": "sympy",
+  "kind": "fix",
+  "sha": "96839838a64f8f49973c69378ca0c3b4a372886f",
+  "parent": "50c836f44a7bdca50d7c25fa5f384bb2616f1492",
+  "title": "physics.continuum_mechanics: speed up Beam max_shear_force and max_bmoment (#31580)",
+  "date": "2026-12-08",
+  "files": [
+   "sympy/physics/continuum_mechanics/beam.py"
+  ],
+  "functions": [
+   "Beam.max_shear_force",
+   "Beam.max_bmoment",
+   "_singularity_spans",
+   "Beam._max_extrema"
+  ]
+ },
+ {
+  "repo": "sympy",
+  "kind": "fix",
+  "sha": "26c03500e4481194419d2404952df12be592ac58",
+  "parent": "5fc6f9829b6bf9787871bc547a59004d653eadf8",
+  "title": "faster calculation for basis",
+  "date": "2026-12-01",
+  "files": [
+   "sympy/liealgebras/cartan_type.py"
+  ],
+  "functions": [
+   "Standard_Cartan.basis",
+   "Standard_Cartan.roots"
+  ]
+ },
+ {
+  "repo": "sympy",
+  "kind": "fix",
+  "sha": "bb3d6b2113d3267d0df7700b4f99598145222a90",
+  "parent": "10a62c7e7001e128a36a80b90a536d736d571da2",
+  "title": "speed up positive roots generation",
+  "date": "2026-11-26",
+  "files": [
+   "sympy/liealgebras/cartan_type.py"
+  ],
+  "functions": [
+   "Standard_Cartan.positive_roots",
+   "_positive_root_coefficients"
+  ]
+ },
+ {
+  "repo": "werkzeug",
+  "kind": "fix",
+  "sha": "4f03444db604edec0e818182fe6988b72d943a8e",
+  "parent": "89e6975ad98654dc5e5f3c8f53a50739dd6dfd03",
+  "title": "improve `MIMEAccept` performance",
+  "date": "2026-10-25",
+  "files": [
+   "src/werkzeug/datastructures/accept.py"
+  ],
+  "functions": [
+   "_normalize_mime",
+   "MIMEAccept._specificity"
+  ]
+ },
+ {
+  "repo": "werkzeug",
+  "kind": "fix",
+  "sha": "580fa61182a5d722015c9fa6d2d32014b0584f09",
+  "parent": "a6b49f446d479c802e9d479049f9271cfadbc3dd",
+  "title": "improve performance of cookie parsing",
+  "date": "2026-08-20",
+  "files": [
+   "src/werkzeug/sansio/http.py"
+  ],
+  "functions": [
+   "parse_cookie"
+  ]
+ },
+ {
+  "repo": "werkzeug",
+  "kind": "fix",
+  "sha": "a6b49f446d479c802e9d479049f9271cfadbc3dd",
+  "parent": "b2de40c39f2565a5b57f7072ff0f4058c8878c2b",
+  "title": "improve performance of etag parsing",
+  "date": "2026-08-20",
+  "files": [
+   "src/werkzeug/http.py"
+  ],
+  "functions": [
+   "parse_etags"
+  ]
+ }
+]

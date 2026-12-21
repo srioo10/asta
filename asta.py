@@ -379,6 +379,11 @@ def differs(a, b):
     if "error" in a and "error" in b and a["error"] != b["error"]: return "now raises a different error"
 
 
+def elsewhere(broken, root):
+    """Is it only missing a package that isn't installed here? Then this machine is the problem, or the change forgot to declare it. Either way it's not proof."""
+    m = re.match(r"ModuleNotFoundError: No module named '(\w+)", broken); return bool(m) and not any((Path(root) / d / (m[1] + end)).exists() for d in ("", "src", "lib") for end in ("", ".py"))
+
+
 def hunt(pair, ch, first, budget=60, seed=0, stats=None):
     """Run the starting inputs, then keep changing the ones that get furthest into the changed lines. Stops at the first proven difference."""
     rng, t0, corpus, seen, tried = random.Random(seed), time.time(), [], set(), set(); stats = stats if stats is not None else {}; stats.update(runs=0, reached=False, touched=False)
@@ -400,7 +405,7 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
             stats["dry"] = stats.get("dry", 0) + 1; continue
         a, b = pair.run(ch, batch); stats["runs"] += len(batch)
         if isinstance(a, dict) or isinstance(b, dict):
-            if isinstance(b, dict) and not isinstance(a, dict): return {"kind": "can't be imported any more", "case": None, "old": "ok", "new": b["broken"]}
+            if isinstance(b, dict) and not isinstance(a, dict): return {"kind": "can't be imported any more", "case": None, "old": "it could be imported", "new": b["broken"], "odd": elsewhere(b["broken"], pair.trees[1])}
             stats["broken"] = a["broken"] if isinstance(a, dict) else b["broken"]; return None
         found = []
         for c, x, y in zip(batch, a, b):
@@ -784,7 +789,7 @@ ASK_REVIEW = ("Review this change to a Python project. It may be a harmless refa
 def review(pair, todo, root, ask, rounds=3, found=(), also=()):
     """BUG or OK for a whole change, why, and a script that shows it if there is one. It sees what its scripts did before it makes up its mind.
     `found` is what the search turned up, as (function, hit): the reviewer says whether that's a bug or a change nobody minds."""
-    change = change_text(todo, root, Path(pair.trees[0]), also); told = [f"In `{ch['name']}`, this gives {h['old'][:300]} before and {h['new'][:300]} after:\n```python\n{h['case']['setup'][-900:]}\n{h['case']['code'][-900:]}\n```" for ch, h in found]; best, said = None, None
+    change = change_text(todo, root, Path(pair.trees[0]), also); told = [f"In `{ch['name']}`, this gives {h['old'][:300]} before and {h['new'][:300]} after" + (f":\n```python\n{h['case']['setup'][-900:]}\n{h['case']['code'][-900:]}\n```" if h["case"] else ". That may only be this machine: check if the project already needs the package.") for ch, h in found]; best, said = None, None
     for n in range(rounds):
         got = ask(ASK_REVIEW.format(change=change, seen="I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\nTake these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else ""))
         v = re.search(r"^\W*(BUG|OK)\b", got, re.M)
@@ -805,6 +810,42 @@ def review(pair, todo, root, ask, rounds=3, found=(), also=()):
             if said["bug"]: break
         elif said["bug"] and found: break
     return said and {**said, "proof": best}
+
+
+# ---------- a slowdown, measured on inputs the model picks ----------
+
+ASK_SLOW = ("This change to a Python project may make something slower. Look for work that grows with the input and is now done more often or in a worse way: a lookup that became a scan, a cache or an early exit that's gone, a loop inside a loop, copies, repeated parsing.\n\n{change}\n\n{seen}"
+            "Start with one line that is only SLOWER or SAME, then one line that starts with WHY:. Then up to 4 scripts, each in its own ```python block, that would show the biggest difference. "
+            "Everything before a script's last line prepares the input and isn't timed. The last line is one expression, it's what gets timed before and after the change, so it has to do all the work (use up any generator, and don't rely on something an earlier line already cached). "
+            "Pick the input's size and shape so the last line takes between 0.05 and 2 seconds; repeat a short call in a loop, like `[f(x) for _ in range(20000)][-1]`. Its value has to be small and the same in both versions. No prints or asserts.") + RULES
+
+
+def timed(reply):
+    """The scripts of a reply, with everything but the last line moved to the part that isn't timed."""
+    out = []
+    for block in re.findall(r"```(?:python|py)?\n(.*?)```", reply, re.S):
+        t = _tree(block)
+        if t and len(t.body) > 1 and isinstance(t.body[-1], ast.Expr): out.append({"setup": ast.unparse(ast.Module(t.body[:-1], [])), "code": "result = " + ast.unparse(t.body[-1].value), "pkg": ""})
+    return out
+
+
+def slower(pair, todo, root, ask, rounds=3, also=(), least=1.5):
+    """A script on which the new version takes at least `least` times as long, with the same answer, or None. The model only picks the input; the clock decides."""
+    change = change_text(todo, root, Path(pair.trees[0]), also); told = []; ch = todo[0]; why = ""
+    for _ in range(rounds):
+        got = ask(ASK_SLOW.format(change=change, seen="".join(["These were timed already:\n\n", "\n\n".join(told[-10:]), "\n\nTry an input that shows it better, or say SAME.\n\n"]) if told else "")); w = re.search(r"WHY:\W*(.+?)(?=\n\s*```|\Z)", got, re.S); why = w[1].strip()[:600] if w else why
+        cases = [c for c in filled(timed(got)[:6], root, ch) if unfair(c) not in ("changes the library itself", "fakes how attributes are found")]
+        if not cases:
+            if re.search(r"^\W*SAME\b", got, re.M): return
+            continue
+        a, b = pair.run(ch, cases, LIMIT, False)
+        if isinstance(a, dict) or isinstance(b, dict): return
+        for c, x, y in sorted(zip(cases, a, b), key=lambda r: -r[2].get("t", LIMIT) / max(r[1].get("t", LIMIT), 1e-4)):
+            if "ok" in x and ("timeout" in y or y.get("ok") == x["ok"] and y["t"] > .02 and y["t"] > least * x["t"]):
+                was, now_ = pair.speed(ch, [c])
+                if now_ > .02 and now_ > least * was: return {"case": c, "old": was, "new": now_, "why": why}
+            told.append(f"```python\n{c['setup'][-600:]}\n{c['code'][9:500]}\n```\n" + (f"This took {x['t'] * 1000:.0f} ms before and {y['t'] * 1000:.0f} ms after." if "ok" in x and "ok" in y and x["ok"] == y["ok"] else f"This didn't count: before {x.get('bad') or outcome(x)[:120]}, after {y.get('bad') or outcome(y)[:120]}."))
+        if re.search(r"^\W*SAME\b", got, re.M): return
 
 
 # ---------- proving what a reviewer said ----------
@@ -981,6 +1022,42 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
     return near or {"verdict": "none", "same": same}
 
 
+# ---------- slower on big inputs: tests use tiny ones, where a slow algorithm looks fine ----------
+
+def grown(c, k, distinct):
+    """The same call with its lists and texts k times longer, either repeated or with every item different."""
+    class Grow(ast.NodeTransformer):
+        did = False
+        def visit_JoinedStr(self, n): return n
+        def visit_Subscript(self, n): return n                          # a longer key would only miss
+        def visit_Constant(self, n):
+            if not isinstance(n.value, (str, bytes)) or not n.value.strip(): return n
+            self.did = True
+            return ast.parse(f"''.join({n.value!r} + str(i) for i in range({k}))" if distinct and isinstance(n.value, str) else f"{n.value!r} * {k}", mode="eval").body
+        def visit_List(self, n):
+            if not n.elts or any(isinstance(x, ast.Starred) for x in n.elts): return n
+            kinds = {type(x.value) if isinstance(x, ast.Constant) else None for x in n.elts}; self.did = True
+            if distinct and kinds <= {int, float}: return ast.parse(f"list(range({k * len(n.elts)}))", mode="eval").body
+            if distinct and kinds == {str}: return ast.parse(f"[x + str(i) for i in range({k}) for x in {ast.unparse(n)}]", mode="eval").body
+            return ast.BinOp(n, ast.Mult(), ast.Constant(k))
+    out = {}
+    for part in ("setup", "code"):
+        g = Grow(); t = ast.parse(c[part]); t.body = [st if isinstance(st, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef)) else g.visit(st) for st in t.body]; out[part] = ast.unparse(ast.fix_missing_locations(t)); out["did"] = out.get("did") or g.did
+    return {**c, "setup": out["setup"], "code": out["code"]} if out["did"] else None
+
+
+def slows(pair, ch, good):
+    """A bigger input that both versions answer the same way, but the new one takes over 3 times as long for."""
+    for k in (100, 1500, 20000):
+        cases = [g for c in good[:8] for d in (True, False) if not c.get("test") and (g := grown(c, k, d))]
+        if not cases: return
+        a, b = pair.run(ch, cases, LIMIT, False)
+        if isinstance(a, dict) or isinstance(b, dict): return
+        far = [(y.get("t", LIMIT) / max(x["t"], 1e-4), c) for c, x, y in zip(cases, a, b) if "ok" in x and ("timeout" in y or y.get("ok") == x["ok"]) and y.get("t", LIMIT) > .05]
+        for ratio, c in sorted(far, key=lambda r: -r[0])[:2]:
+            if ratio > 4 and (t := pair.speed(ch, [c]))[1] > .05 and t[1] > 3 * t[0]: return {"case": c, "old": t[0], "new": t[1]}
+
+
 # ---------- faster rewrites, kept only if they survive the same search ----------
 
 def hot(pair, ch, stats, least=.002):
@@ -1129,7 +1206,7 @@ def main():
         for i, ch in enumerate(todo):
             if ch["name"] in done: continue
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
-            if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
+            if x := stats.get("slower") or slows(pair, ch, stats.get("good", [])): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
             if a.faster and not hit and (took := hot(pair, ch, stats)) and (src := next((r for t in [say(rewrite_prompt(ch, new, took))] if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")

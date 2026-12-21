@@ -1,0 +1,215 @@
+[
+ {
+  "repo": "astroid",
+  "kind": "fix",
+  "sha": "380c3f1a357e3b974b98b10ba27ea97e0822d4c4",
+  "parent": "c8ace00254481f8e83667f712c8f6f38ebec39fc",
+  "title": "Performance: collapse 19 builtin transforms into a single Call dispatcher (#3167)",
+  "date": "2026-11-14",
+  "files": [
+   "astroid/brain/brain_builtin_inference.py"
+  ],
+  "functions": [
+   "_builtin_filter_predicate",
+   "register_builtin_transform",
+   "register",
+   "_builtin_dispatch_predicate",
+   "_builtin_dispatch_transform"
+  ]
+ },
+ {
+  "repo": "astroid",
+  "kind": "fix",
+  "sha": "a89671d150a1250208d3085dfc8203a4c288989e",
+  "parent": "f6b61b8177fc0388d97d468dc9681ec882c22597",
+  "title": "Performance: bypass __init__ in InferenceContext.clone() (#3168)",
+  "date": "2026-07-30",
+  "files": [
+   "astroid/context.py"
+  ],
+  "functions": [
+   "InferenceContext.clone"
+  ]
+ },
+ {
+  "repo": "astroid",
+  "kind": "fix",
+  "sha": "96c41339f36348e2a3048e2d85566cd95a7ace73",
+  "parent": "e56ac290f41f2360e3442b05f285664beafd9020",
+  "title": "perf: hoist obj_type.mro() out of subclass-check loop (#3051)",
+  "date": "2026-05-12",
+  "files": [
+   "astroid/helpers.py"
+  ],
+  "functions": [
+   "_object_type_is_subclass"
+  ]
+ },
+ {
+  "repo": "dask",
+  "kind": "fix",
+  "sha": "4195f5acab4d7d9e1f931b24fedb0d79bb330635",
+  "parent": "6ac155357fa5333ffc5678ec264aeef08468b0ee",
+  "title": "Quadratic definition time in xarray.DataArray.to_zarr(compute=False) (#12299)",
+  "date": "2026-02-19",
+  "files": [
+   "dask/_task_spec.py"
+  ],
+  "functions": [
+   "Task.substitute",
+   "NestedContainer.substitute",
+   "Dict.substitute"
+  ]
+ },
+ {
+  "repo": "dask",
+  "kind": "fix",
+  "sha": "5e96d5f1b5bb771725d3ebfde3eec0d5476aa0c5",
+  "parent": "ba63b71b6ae62fa814303b48bbe8bd9c5e081a69",
+  "title": "Optimize dask order for worst case of get_target (#11935)",
+  "date": "2025-05-13",
+  "files": [
+   "dask/order.py"
+  ],
+  "functions": [
+   "order"
+  ]
+ },
+ {
+  "repo": "dask",
+  "kind": "fix",
+  "sha": "21b648b8367843916affbb787382e3e9a069eb40",
+  "parent": "595968ecb1bd1751beaf571769414adec2b29d17",
+  "title": "Faster tokenization of pd.RangeIndex (#11863)",
+  "date": "2025-04-03",
+  "files": [
+   "dask/tokenize.py"
+  ],
+  "functions": [
+   "register_pandas"
+  ]
+ },
+ {
+  "repo": "pygments",
+  "kind": "fix",
+  "sha": "8f1849199f4c50489ad01a8904d62ddd2281f7e9",
+  "parent": "5b198488bb338a82a309ea784323bd19f2336c79",
+  "title": "Speed up HtmlFormatter token escaping with quote=False",
+  "date": "2026-07-06",
+  "files": [
+   "pygments/formatters/html.py"
+  ],
+  "functions": [
+   "HtmlFormatter._translate_parts"
+  ]
+ },
+ {
+  "repo": "pygments",
+  "kind": "fix",
+  "sha": "f7c11a0ff9103ab22e80890bebdb45628d9d3dc7",
+  "parent": "85ded1d005aac61d5087b9c61cddf3ef91dcbb14",
+  "title": "Speed up HtmlFormatter._format_lines per-token loop (#3184)",
+  "date": "2026-07-06",
+  "files": [
+   "pygments/formatters/html.py"
+  ],
+  "functions": [
+   "HtmlFormatter._format_lines"
+  ]
+ },
+ {
+  "repo": "pygments",
+  "kind": "fix",
+  "sha": "9b50756aa0891ba73a708e0dc2e5fadf1bd06b31",
+  "parent": "d19176b9dcb674934e7771176caeef57dd7792bb",
+  "title": "speedup: cache entry points (#2979)",
+  "date": "2026-02-20",
+  "files": [
+   "pygments/plugin.py"
+  ],
+  "functions": [
+   "iter_entry_points"
+  ]
+ },
+ {
+  "repo": "rich",
+  "kind": "fix",
+  "sha": "9ac7e797cc731429603cdebd21c1746e5984c7b6",
+  "parent": "fc41075a3206d2a5fd846c6f41c4d2becab814fa",
+  "title": "Use faster generator for link IDs",
+  "date": "2026-02-26",
+  "files": [
+   "rich/style.py"
+  ],
+  "functions": [
+   "Style.__init__",
+   "Style.from_meta",
+   "Style.without_color",
+   "Style.copy",
+   "Style.update_link"
+  ]
+ },
+ {
+  "repo": "rich",
+  "kind": "fix",
+  "sha": "46150cdbf61426c4683c59a0e4f45dca23d38202",
+  "parent": "9e7f363aebe01542210633dd4027ce777bf31e3c",
+  "title": "sum and map is faster",
+  "date": "2024-10-31",
+  "files": [
+   "rich/cells.py"
+  ],
+  "functions": [
+   "cached_cell_len",
+   "cell_len"
+  ]
+ },
+ {
+  "repo": "sphinx",
+  "kind": "fix",
+  "sha": "3c6ccd38c97d7fc766b434c8ad93332ea1f2f91e",
+  "parent": "2ebb9957846707ae77e56a13206527072bd79b3e",
+  "title": "Use ``shutil.copy2()`` on Windows for better performance",
+  "date": "2024-10-19",
+  "files": [
+   "sphinx/util/osutil.py"
+  ],
+  "functions": [
+   "copyfile"
+  ]
+ },
+ {
+  "repo": "sphinx",
+  "kind": "fix",
+  "sha": "f195c4ae8767ad41f23dc39a75fb0cc8a39bcb4e",
+  "parent": "e3b613aa377a4a5f52769a93e967ee397a08f51b",
+  "title": "Various C++ domain performance improvements (#11895)",
+  "date": "2024-01-19",
+  "files": [
+   "sphinx/domains/cpp.py"
+  ],
+  "functions": [
+   "ASTOperator.__eq__",
+   "ASTOperatorBuildIn.__eq__",
+   "ASTOperatorLiteral.__eq__",
+   "ASTOperatorType.__eq__"
+  ]
+ },
+ {
+  "repo": "sphinx",
+  "kind": "fix",
+  "sha": "b26b9ba9711dbada32051846217fc76d6012fd81",
+  "parent": "6037ec3b9b0a5392ad0a9667ba91cdbc9608e64e",
+  "title": "Add faster ``TocTree._toctree_copy`` method (#10988)",
+  "date": "2023-01-02",
+  "files": [
+   "sphinx/environment/adapters/toctree.py"
+  ],
+  "functions": [
+   "TocTree.resolve",
+   "TocTree._toctree_prune",
+   "TocTree.get_toc_for",
+   "TocTree._toctree_copy"
+  ]
+ }
+]

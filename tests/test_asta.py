@@ -146,6 +146,39 @@ def test_a_slowdown_is_measured(tmp_path):
     finally: pair.close()
 
 
+@pytest.mark.parametrize("old, new, call, slow", [
+    ("return sorted(set(xs))", "out = []\n    for x in xs:\n        if x not in out: out.append(x)\n    return sorted(out)", "f([3, 1, 2])", True),
+    ("return ''.join(c for c in xs if c != ' ')", "while ' ' in xs: xs = xs.replace(' ', '', 1)\n    return xs", "f('a b c')", True),
+    ("return sorted(set(xs))", "return sorted(dict.fromkeys(xs))", "f([3, 1, 2])", False)])
+def test_slow_only_when_the_input_is_big(tmp_path, old, new, call, slow):
+    for side, body in (("old", old), ("new", new)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(xs):\n    {body}\n")
+    pair = b.Pair(tmp_path / "old", tmp_path / "new"); ch = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0][0]
+    try: assert bool(b.slows(pair, ch, [b.as_case("from pkg.calc import f\n" + call)])) == slow
+    finally: pair.close()
+
+
+def test_the_clock_decides_what_is_slower(tmp_path):
+    for side, body in (("old", "seen = set(ys)"), ("new", "seen = list(ys)")): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(xs, ys):\n    {body}\n    return sum(x in seen for x in xs)\n")
+    pair = b.Pair(tmp_path / "old", tmp_path / "new"); todo = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0]; say = "SLOWER\nWHY: a list is scanned\n```python\nfrom pkg.calc import f\nxs = list(range({}))\nf(xs, xs)\n```"; asked = []
+    try:
+        got = b.slower(pair, todo, tmp_path / "new", lambda p: asked.append(p) or say.format(3 if len(asked) == 1 else 4000)); assert got["new"] > 5 * got["old"] and "range(4000)" in got["case"]["setup"] and "0 ms before" in asked[1]
+        assert b.slower(pair, todo, tmp_path / "new", lambda p: say.format(3)) is None
+    finally: pair.close()
+
+
+def test_a_package_missing_here_is_no_proof(tmp_path):
+    for side in ("old", "new"): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text("def f(x): return x + 0\n")
+    (tmp_path / "new/pkg/calc.py").write_text("import not_on_this_machine\ndef f(x): return x + 0 + 0\n"); pair = b.Pair(tmp_path / "old", tmp_path / "new"); todo = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0]
+    try:
+        hit = b.hunt(pair, todo[0], [b.as_case("from pkg.calc import f\nf(1)")], 3); assert hit["odd"] and "not_on_this_machine" in hit["new"]
+        seen = []; assert b.review(pair, todo, tmp_path / "new", lambda p: seen.append(p) or "OK\nWHY: the project lists it.", rounds=1, found=[(todo[0], hit)])["bug"] is False and "only be this machine" in seen[0]
+        (tmp_path / "new/pkg/calc.py").write_text("import pkg.gone\ndef f(x): return x + 0 + 0\n")
+    finally: pair.close()
+    pair = b.Pair(tmp_path / "old", tmp_path / "new")
+    try: assert not b.hunt(pair, todo[0], [b.as_case("from pkg.calc import f\nf(1)")], 3)["odd"]
+    finally: pair.close()
+
+
 def test_values_from_a_comment_go_into_calls_from_the_tests(tmp_path):
     src = "def _inner(xs): return abs(xs[0])\ndef outer(xs, k): return _inner(xs) + k\n"; tests = "from pkg.calc import outer\ndef test_o():\n    assert outer([4], 1) == 5\n"
     r = one(tmp_path, src.replace("abs(xs[0])", "xs[0]"), '{"file": "pkg/calc.py", "line": 1, "comment": "With `[-7, 2]` the sign is lost."}', src, tests)
