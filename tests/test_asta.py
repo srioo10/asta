@@ -286,3 +286,10 @@ def test_a_change_no_test_reaches_is_still_found(tmp_path):
     try: hit = b.check(pair, ch, new, 20)
     finally: pair.close()
     assert hit and not hit.get("odd") and "double(" in hit["case"]["code"]
+
+
+def test_lint_labels_slow_and_simpler_warnings(tmp_path):
+    for side, body in (("old", "def f(xs):\n    out = []\n    for x in xs:\n        out.append(x * 2)\n    return out\n"), ("new", "def f(xs):\n    out = []\n    for x in xs:\n        out.append(x * 2)\n    if len(xs) == 0:\n        return []\n    return [y for y in list(out)]\n")):
+        (tmp_path / side).mkdir(); (tmp_path / side / "a.py").write_text(body)
+    got = b.lint(tmp_path / "old", tmp_path / "new", ["a.py"], sys.executable)
+    assert got is not None and all("(" in w for w in got) and any("(simpler)" in w for w in got), got

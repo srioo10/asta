@@ -821,9 +821,16 @@ def prove(pair, root, todo, claim, budget=60, replies=()):
 
 # ---------- faster rewrites, kept only if they survive the same search ----------
 
-def rewrite_prompt(ch, root):
+def hot(pair, ch, stats, least=.002):
+    """Seconds per call of the changed function on inputs the search ran cleanly, or None when it's too quick for a rewrite to be worth asking for."""
+    cases = stats.get("good", [])[:12]
+    if len(cases) < 5: return None
+    took = pair.speed(ch, cases)[1] / len(cases); return took if took >= least else None
+
+
+def rewrite_prompt(ch, root, took=None):
     mod = home(root, ch["file"])[1]; has = sorted(k for k, v in lookup(root, ch)[0].items() if v.startswith(f"from {mod} import "))
-    return f"Here is a Python function from the module `{mod}`:\n\n```python\n{ch['new']}\n```\n\nThe only names it can use besides builtins are: {', '.join(has)[:2500]}\n\nRewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
+    return f"Here is a Python function from the module `{mod}`:\n\n```python\n{ch['new']}\n```\n\nThe only names it can use besides builtins are: {', '.join(has)[:2500]}\n\n" + (f"It takes about {took * 1000:.1f} ms per call on typical inputs, which is what to cut. " if took else "") + "Rewrite it so it does less work or is clearly simpler. It must behave exactly the same for every input, including errors, with the same name and arguments. Reply with one ```python block that has only the function."
 
 
 def rewritten(ch, reply):
@@ -877,17 +884,24 @@ def cleanups(ch, root):
     return out
 
 
+RULES_LINT = "F,E9,B,PLE,PLW,PERF,SIM,C4,RUF"
+KIND_LINT = (("F401", "unused"), ("F841", "unused"), ("PERF", "slow"), ("SIM", "simpler"), ("C4", "simpler"), ("RUF", "simpler"))     # the rest are likely bugs
+
+
+def lint_kind(code): return next((k for p, k in KIND_LINT if code.startswith(p)), "bug")
+
+
 def lint(old, new, files, python=sys.executable):
     """Ruff warnings this change adds, or None without Ruff. Old ones aren't this change's business."""
     ruff = [shutil.which("ruff")] if shutil.which("ruff") else [python, "-m", "ruff"]; seen = []
     for side in (old, new):
-        r = subprocess.run([*ruff, "check", "--isolated", "--no-cache", "--select", "F,E9,B,PLE", "--output-format", "json", *files], cwd=side, capture_output=True, text=True)
+        r = subprocess.run([*ruff, "check", "--isolated", "--no-cache", "--select", RULES_LINT, "--output-format", "json", *files], cwd=side, capture_output=True, text=True)
         if r.returncode > 1 or not r.stdout: return None
         seen.append([(Path(x["filename"]).relative_to(Path(side).resolve()).as_posix(), x["code"] or "", x["message"], x["location"]["row"]) for x in json.loads(r.stdout)])
     had, out = Counter(x[:3] for x in seen[0]), []
     for f, code, text, row in seen[1]:
         if had[f, code, text] > 0: had[f, code, text] -= 1
-        else: out.append(f"{f}:{row} {code} {text}")
+        else: out.append(f"{f}:{row} {code} ({lint_kind(code)}) {text}")
     return out
 
 
@@ -955,7 +969,7 @@ def main():
             stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
             if (not hit or hit.get("odd")) and a.model and "broken" not in stats: hit = dig(pair, ch, new, say, stats=(tried := {})) or hit; stats["runs"] += tried["runs"]
             if x := stats.get("slower"): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
-            if a.faster and not hit and (src := next((r for t in [say(rewrite_prompt(ch, new))] if (r := rewritten(ch, t))), None)):
+            if a.faster and not hit and (took := hot(pair, ch, stats)) and (src := next((r for t in [say(rewrite_prompt(ch, new, took))] if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
