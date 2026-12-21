@@ -1,0 +1,999 @@
+[
+ {
+  "repo": "pallets/jinja",
+  "lines": 22875,
+  "tried": {
+   "fix": 0,
+   "refactor": 0
+  },
+  "cases": []
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "lines": 21030,
+  "tried": {
+   "fix": 5,
+   "refactor": 2
+  },
+  "cases": [
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "fix",
+    "sha": "97f8d175656bc03c373a1c9038048a4d312c307c",
+    "parent": "6851ab593cd25f3c14393e9355d57d22bec2a074",
+    "title": "Fix ClassVar forward reference detection (#1593)",
+    "date": "2026-07-31",
+    "files": [
+     "src/attr/_make.py"
+    ],
+    "functions": [
+     "_is_class_var"
+    ],
+    "shows": [
+     "tests/test_annotations.py::test_is_class_var[annot4]"
+    ]
+   },
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "fix",
+    "sha": "af9c510912ce604a94896cc35c27368d5baf6ae6",
+    "parent": "ab7f8b2f4c0f747d5b1575247ce35e5adaad182e",
+    "title": "Fix validators.disabled() to save/restore state on nesting (#1513)",
+    "date": "2026-03-14",
+    "files": [
+     "src/attr/validators.py"
+    ],
+    "functions": [
+     "disabled"
+    ],
+    "shows": [
+     "tests/test_validators.py::TestDisableValidators::test_disabled_ctx_nested"
+    ]
+   },
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "fix",
+    "sha": "ce89f5d11feb0805da9ed10bb165238cc959f1bb",
+    "parent": "eccd966d80aff5196efc959316961cfa780439f9",
+    "title": "Fix message passing in frozen errors",
+    "date": "2026-03-14",
+    "files": [
+     "src/attr/exceptions.py"
+    ],
+    "functions": [
+     "FrozenError.__init__"
+    ],
+    "shows": [
+     "tests/test_functional.py::TestFunctional::test_frozen_instance[FrozenToo]",
+     "tests/test_functional.py::TestFunctional::test_frozen_instance[Frozen]"
+    ]
+   },
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "fix",
+    "sha": "937b1e232803cc4ec9b9375ef525fc57c24ec498",
+    "parent": "94caa57142c057ce52504cdf239ae0ed3168f9b5",
+    "title": "Fixes issue #1427 (#1428)",
+    "date": "2025-07-27",
+    "files": [
+     "src/attr/_make.py"
+    ],
+    "functions": [
+     "_attrs_to_init_script"
+    ],
+    "shows": [
+     "tests/test_make.py::TestAttributes::test_pre_init_with_mixture_of_defaults_and_kw_only[False]",
+     "tests/test_make.py::TestAttributes::test_pre_init_with_mixture_of_defaults_and_kw_only[True]"
+    ]
+   },
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "refactor",
+    "sha": "5079a77d5e4a6ba394611f54aee3be649ef41837",
+    "parent": "5e1ad15afe406f8696c86fbc94cff3f2bd6191fe",
+    "title": "typing: Add `__call__` to the `attrs.Converter` stubs (#1675)",
+    "date": "2026-12-01",
+    "files": [
+     "typing_tests/converters.py"
+    ],
+    "functions": [
+     "check_converter"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "python-attrs/attrs",
+    "kind": "refactor",
+    "sha": "4a8098356659f37a5832be17aa1d8a40be7d7cec",
+    "parent": "e32316162a57d19f6ad84034f5eea31a5c853624",
+    "title": "typing: add a no init test case",
+    "date": "2026-11-26",
+    "files": [
+     "typing_tests/baseline.py"
+    ],
+    "functions": [
+     "NoInit.__init__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "lines": 15731,
+  "tried": {
+   "fix": 9,
+   "refactor": 2
+  },
+  "cases": [
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "5761beab3985d654d712f9326e08bfb2e2ec9c4c",
+    "parent": "d08471b17880c62b789971ada638707a11d3f8d4",
+    "title": "Fix Pluck handling of empty data_key",
+    "date": "2026-10-19",
+    "files": [
+     "src/marshmallow/fields.py"
+    ],
+    "functions": [
+     "Pluck._field_data_key"
+    ],
+    "shows": [
+     "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key[False]",
+     "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key[True]"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "902f99c4151d1f0c4c3b8e8dfbafc7b6a76aeaa6",
+    "parent": "3207be31474530f7c0685dfbd7b4faca5b35fbf5",
+    "title": "Fix URL validator rejecting a fragment after an empty path (#3016)",
+    "date": "2026-08-08",
+    "files": [
+     "src/marshmallow/validate.py"
+    ],
+    "functions": [
+     "URL.RegexMemoizer._regex_generator"
+    ],
+    "shows": [
+     "tests/test_validate.py::test_url_absolute_valid[http://example.org#fragment]",
+     "tests/test_validate.py::test_url_absolute_valid[http://user@example.com#fragment]",
+     "tests/test_validate.py::test_url_relative_only_valid[#frag]",
+     "tests/test_validate.py::test_url_relative_valid[#frag]"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "f07eadc87dfac25ed505d5cd9d186920f2682733",
+    "parent": "4acb783c73130f762aa5b0df6b65ff7685d5ff2c",
+    "title": "Fix validate.Email to accept IDNs (#2937)",
+    "date": "2026-04-02",
+    "files": [
+     "src/marshmallow/validate.py"
+    ],
+    "functions": [
+     "URL.RegexMemoizer._regex_generator",
+     "Email.__call__"
+    ],
+    "shows": [
+     "tests/test_validate.py::test_email_idn_invalid[user@-m\\xfcnchen.de]",
+     "tests/test_validate.py::test_email_idn_invalid[user@m\\xfcnchen-.de]"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "024b5d09e9f026f0f96d220e243be69346687ce0",
+    "parent": "252090c7c707166cf4fcfcdc73eb4376b7bbc4b7",
+    "title": "Fix Enum field by-name lookup to only return actual members (#2902)",
+    "date": "2026-03-25",
+    "files": [
+     "src/marshmallow/fields.py"
+    ],
+    "functions": [
+     "Enum._deserialize"
+    ],
+    "shows": [
+     "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_symbol_rejects_non_member_attributes[__class__]",
+     "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_symbol_rejects_non_member_attributes[__members__]",
+     "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_symbol_rejects_non_member_attributes[mro]"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "252090c7c707166cf4fcfcdc73eb4376b7bbc4b7",
+    "parent": "65374df0c31cdc45acc4435741779298201306a2",
+    "title": "Fix nested partial to use attr_name instead of data_key for prefix (#2903)",
+    "date": "2026-03-25",
+    "files": [
+     "src/marshmallow/schema.py"
+    ],
+    "functions": [
+     "Schema._deserialize"
+    ],
+    "shows": [
+     "tests/test_deserialization.py::TestValidation::test_nested_partial_tuple_with_data_key"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "65374df0c31cdc45acc4435741779298201306a2",
+    "parent": "070dde08bad456e743a0d2e1842c142a799a9568",
+    "title": "Fix OneOf.options() emitting phantom entries when labels outnumber choices (#2909)",
+    "date": "2026-03-25",
+    "files": [
+     "src/marshmallow/validate.py"
+    ],
+    "functions": [
+     "OneOf.options"
+    ],
+    "shows": [
+     "tests/test_validate.py::test_oneof_options"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "070dde08bad456e743a0d2e1842c142a799a9568",
+    "parent": "fea5428567960f15be0c9a3a4b99c0d9bb63848c",
+    "title": "Fix Constant field with required=True raising ValueError (#2901)",
+    "date": "2026-03-25",
+    "files": [
+     "src/marshmallow/fields.py"
+    ],
+    "functions": [
+     "Constant.__init__",
+     "Constant._validate_missing"
+    ],
+    "shows": [
+     "tests/test_deserialization.py::TestFieldDeserialization::test_constant_with_required"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "fix",
+    "sha": "19ca8dce2d5bde94509a4a89e495f35c695442d5",
+    "parent": "213ee3a020e24fb26ead3a2285ba0402c90080ce",
+    "title": "Fix Constant field rejecting None values during load (#2894)",
+    "date": "2026-02-04",
+    "files": [
+     "src/marshmallow/fields.py"
+    ],
+    "functions": [
+     "Constant.__init__"
+    ],
+    "shows": [
+     "tests/test_deserialization.py::TestFieldDeserialization::test_constant_none_allows_none_value"
+    ]
+   },
+   {
+    "repo": "marshmallow-code/marshmallow",
+    "kind": "refactor",
+    "sha": "cea3d44f40683832b88b792b84f4a91be032f7ad",
+    "parent": "7bb19f0fdce323a8b216245bf01810e35ed42f95",
+    "title": "Simplify use of self.opts.index_errors in _deserialize (#2988)",
+    "date": "2026-06-27",
+    "files": [
+     "src/marshmallow/schema.py"
+    ],
+    "functions": [
+     "Schema._deserialize"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pallets/click",
+  "lines": 30712,
+  "tried": {
+   "fix": 8,
+   "refactor": 5
+  },
+  "cases": [
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "7e2545f4d99bf0233020e6e1c04d2f4e2f46b259",
+    "parent": "6ca1f700e9d8c79517b04f6b004d92f6271c9183",
+    "title": "Fix name clash after normalization such that name becomes unreachable",
+    "date": "2026-11-18",
+    "files": [
+     "src/click/core.py"
+    ],
+    "functions": [
+     "Command.parse_args"
+    ],
+    "shows": [
+     "tests/test_options.py::test_option_names_collide_after_normalization[secondary]",
+     "tests/test_options.py::test_option_names_collide_after_normalization[separate options reversed]",
+     "tests/test_options.py::test_option_names_collide_after_normalization[separate options]"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "c53d3732b98c764932e146c007146ad402acb229",
+    "parent": "bb695aaecdef95832d167fc1d508921745aa824e",
+    "title": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+    "date": "2026-10-06",
+    "files": [
+     "src/click/core.py"
+    ],
+    "functions": [
+     "Option.get_error_hint",
+     "Option.get_help_extra"
+    ],
+    "shows": [
+     "tests/test_options.py::test_missing_envvar_sequence[-'--units']",
+     "tests/test_options.py::test_missing_envvar_sequence[envvar1-'--units' (env var: 'UNITS')]",
+     "tests/test_options.py::test_missing_envvar_sequence[envvar2-'--units' (env var: 'WEATHER_UNITS', 'UNITS')]",
+     "tests/test_options.py::test_missing_envvar_sequence[envvar3-'--units' (env var: 'WEATHER_UNITS', 'UNITS')]",
+     "tests/test_options.py::test_missing_envvar_sequence[envvar4-'--units']"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+    "parent": "6d5bac5c712195cbfa9666ba0ecbf0573cdea356",
+    "title": "Fix short help abbreviation",
+    "date": "2026-09-11",
+    "files": [
+     "src/click/utils.py"
+    ],
+    "functions": [
+     "_make_default_short_help"
+    ],
+    "shows": [
+     "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[-abbreviation inside sentence]",
+     "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[-abbreviation inside truncated sentence]",
+     "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[-lowercase after dot]",
+     "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-abbreviation inside sentence]",
+     "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-abbreviation inside truncated sentence]"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "fc518e41218b447e875fe27244ae692c269bcb77",
+    "parent": "08a7bc6d2a2af02268b09b3b5fd8079546c81c03",
+    "title": "Fix race condition on `KeyboardInterrupt` arriving in `Command.main()`",
+    "date": "2026-08-31",
+    "files": [
+     "src/click/core.py"
+    ],
+    "functions": [
+     "_echo_aborted",
+     "Command.main"
+    ],
+    "shows": [
+     "tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success",
+     "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-1]",
+     "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-2]",
+     "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[prompt-1]",
+     "tests/test_abort_interrupt.py::test_interrupt_while_reporting_error"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "f58ca3e81424a35626c8a475eb59ab95589008ce",
+    "parent": "420c8fb44eeadb537cae69d2fee3796e808558dd",
+    "title": "Fix `copy`, `deepcopy` and `pickle` of `Sentinel` members",
+    "date": "2026-08-29",
+    "files": [
+     "src/click/_utils.py"
+    ],
+    "functions": [
+     "Sentinel.__copy__",
+     "Sentinel.__deepcopy__",
+     "Sentinel.__reduce_ex__"
+    ],
+    "shows": [
+     "tests/test_utils/test_sentinel.py::test_parameter_duplication[pickle]",
+     "tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[pickle-Sentinel.FLAG_NEEDS_VALUE]",
+     "tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[pickle-Sentinel.UNSET]"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "07c909f23f0f83b5ca137c167b9a134d66201f67",
+    "parent": "7925a3410d7098c28cfca3b2baa6c852666bbd14",
+    "title": "Validate style() color arguments, fix explicit black color argument",
+    "date": "2026-07-08",
+    "files": [
+     "src/click/termui.py"
+    ],
+    "functions": [
+     "_interpret_color",
+     "style"
+    ],
+    "shows": [
+     "tests/test_utils/test_style.py::test_styling[styles44-\\x1b[38;5;0mx y\\x1b[0m]",
+     "tests/test_utils/test_style.py::test_styling[styles45-\\x1b[48;5;0mx y\\x1b[0m]",
+     "tests/test_utils/test_style.py::test_styling_invalid_color[-1-bg]",
+     "tests/test_utils/test_style.py::test_styling_invalid_color[-1-fg]",
+     "tests/test_utils/test_style.py::test_styling_invalid_color[-bg]"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "bec59289d8cf9b9b4010642b2fee483e5f8eeefc",
+    "parent": "916883afad450c0c9bbc4212817900949131adbd",
+    "title": "Fix `package_name` resolution when top-level module differs from distribution name",
+    "date": "2026-06-14",
+    "files": [
+     "src/click/decorators.py"
+    ],
+    "functions": [
+     "version_option"
+    ],
+    "shows": [
+     "tests/test_basic.py::test_version_option_ambiguous_import_name_errors",
+     "tests/test_basic.py::test_version_option_resolves_import_name_to_distribution"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "fix",
+    "sha": "762c97eef7c1b3779678992f26a553a2a8c80793",
+    "parent": "8929d392781c8113bc569f388c15c47b94f86581",
+    "title": "Fix double-bracketing of choices in synopsis",
+    "date": "2026-06-10",
+    "files": [
+     "src/click/core.py"
+    ],
+    "functions": [
+     "Argument.make_metavar"
+    ],
+    "shows": [
+     "tests/test_basic.py::test_choice_argument_optional_metavar",
+     "tests/test_basic.py::test_datetime_argument_optional_metavar"
+    ]
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "refactor",
+    "sha": "0585f456baa6eeb2edbaab7c85fa796a004aef86",
+    "parent": "cfa01eeb7894a408af70b29d28c0b24f8680f9fb",
+    "title": "`click.prompt` typing clarifications / improvements",
+    "date": "2026-07-22",
+    "files": [
+     "src/click/termui.py",
+     "src/click/types.py"
+    ],
+    "functions": [
+     "_build_prompt",
+     "_format_default",
+     "_is_expected_type",
+     "prompt"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "refactor",
+    "sha": "aef225df47377a1bc3d967327b501f577dd5462c",
+    "parent": "648d7c403829013ade629d63ddbfe808f6b2b770",
+    "title": "Add type annotations for instance attributes in `formatting`",
+    "date": "2026-05-25",
+    "files": [
+     "src/click/formatting.py"
+    ],
+    "functions": [
+     "HelpFormatter.__init__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "refactor",
+    "sha": "bb0cd175d574a06fb4a5a7276ebe9570bb5c083d",
+    "parent": "648d7c403829013ade629d63ddbfe808f6b2b770",
+    "title": "Static typing improvements in `click.shell_completion`",
+    "date": "2026-05-25",
+    "files": [
+     "src/click/shell_completion.py"
+    ],
+    "functions": [
+     "CompletionItem.__init__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pallets/click",
+    "kind": "refactor",
+    "sha": "d5da63588cdef9bf16596d40ea39d1e69954e4f5",
+    "parent": "648d7c403829013ade629d63ddbfe808f6b2b770",
+    "title": "Add type annotations for instance attributes in `click.core`",
+    "date": "2026-05-25",
+    "files": [
+     "src/click/core.py"
+    ],
+    "functions": [
+     "Context.__init__",
+     "Command.__init__",
+     "Group.__init__",
+     "CommandCollection.__init__",
+     "Parameter.__init__",
+     "Option.__init__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "networkx/networkx",
+  "lines": 209055,
+  "tried": {
+   "fix": 9,
+   "refactor": 5
+  },
+  "cases": [
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "d95fe96a2a3b2122622e8938631e79afc705577b",
+    "parent": "95976b10caa5fb51e8bad996f7147ade46b6897a",
+    "title": "MAINT: fix steiner tree corner case. (#9136)",
+    "date": "2026-12-17",
+    "files": [
+     "networkx/algorithms/approximation/steinertree.py"
+    ],
+    "functions": [
+     "steiner_tree"
+    ],
+    "shows": [
+     "networkx/algorithms/approximation/tests/test_steinertree.py::test_single_terminal_raises[term0-kou]",
+     "networkx/algorithms/approximation/tests/test_steinertree.py::test_single_terminal_raises[term0-mehlhorn]",
+     "networkx/algorithms/approximation/tests/test_steinertree.py::test_single_terminal_raises[term1-kou]",
+     "networkx/algorithms/approximation/tests/test_steinertree.py::test_single_terminal_raises[term1-mehlhorn]"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "2d5e1401cde6dd2da0cd4e79e321d614f07b0a79",
+    "parent": "09a2bf00d4a8f1c1fc468751acce84eeafd60a83",
+    "title": "BUG: Fix group_closeness_centrality for unreachable nodes and add wf_improved (#9107)",
+    "date": "2026-12-16",
+    "files": [
+     "networkx/algorithms/centrality/group.py"
+    ],
+    "functions": [
+     "group_closeness_centrality"
+    ],
+    "shows": [
+     "networkx/algorithms/centrality/tests/test_group.py::TestGroupClosenessCentrality::test_group_closeness_directed_unreachable",
+     "networkx/algorithms/centrality/tests/test_group.py::TestGroupClosenessCentrality::test_group_closeness_disconnected_wf_improved",
+     "networkx/algorithms/centrality/tests/test_group.py::TestGroupClosenessCentrality::test_group_closeness_empty_and_full_group",
+     "networkx/algorithms/centrality/tests/test_group.py::TestGroupClosenessCentrality::test_group_closeness_zero_weight_edge"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "a4dde6c97addfaaffe2f4734208b666c09bbcd5a",
+    "parent": "c70ef2a552438ab2b6af2749cb42f4897f459fe9",
+    "title": "Fix out-of-bounds sampling in discrete_sequence (#9126)",
+    "date": "2026-12-14",
+    "files": [
+     "networkx/utils/random_sequence.py"
+    ],
+    "functions": [
+     "discrete_sequence"
+    ],
+    "shows": [
+     "networkx/utils/tests/test_random_sequence.py::test_discrete_sequence_zero_draw"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "c70ef2a552438ab2b6af2749cb42f4897f459fe9",
+    "parent": "11b12b53717545dc7555feefbe27e4d33a2ce11f",
+    "title": "BUG: Fix find_negative_cycle for a single-node negative self-loop (#9122)",
+    "date": "2026-12-14",
+    "files": [
+     "networkx/algorithms/shortest_paths/weighted.py"
+    ],
+    "functions": [
+     "find_negative_cycle"
+    ],
+    "shows": [
+     "networkx/algorithms/shortest_paths/tests/test_weighted.py::TestBellmanFordAndGoldbergRadzik::test_find_negative_cycle_single_node_self_loop"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "c2da70be07e9d7793c1bfe0cf78843c934657679",
+    "parent": "1855ff64ab5ecc8e362f40080b443855d2a95838",
+    "title": "Fix off-by-one indexing bug in navigable_small_world_graph (#9081)",
+    "date": "2026-12-14",
+    "files": [
+     "networkx/generators/geometric.py"
+    ],
+    "functions": [
+     "navigable_small_world_graph"
+    ],
+    "shows": [
+     "networkx/generators/tests/test_geometric.py::TestNavigableSmallWorldGraph::test_no_selfloops",
+     "networkx/generators/tests/test_geometric.py::TestNavigableSmallWorldGraph::test_singleton[0]",
+     "networkx/generators/tests/test_geometric.py::TestNavigableSmallWorldGraph::test_singleton[1]"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "1855ff64ab5ecc8e362f40080b443855d2a95838",
+    "parent": "17e5d18f22528d6b2d1e03aceed602a7b429e775",
+    "title": "BUG: Preserve node labels for zero-degree nodes in havel_hakimi_graph (#9123)",
+    "date": "2026-12-14",
+    "files": [
+     "networkx/algorithms/core.py",
+     "networkx/generators/degree_seq.py"
+    ],
+    "functions": [
+     "havel_hakimi_graph"
+    ],
+    "shows": [
+     "networkx/generators/tests/test_degree_seq.py::test_havel_hakimi_preserves_isolate_position"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "084e8148d82d40a5631f360e0d0e0b858a8c70fb",
+    "parent": "0c3f0e8d089917f505e518ac8d70a22c827a7420",
+    "title": "BUG: Fix approximate node connectivity for digraphs (#8863)",
+    "date": "2026-12-13",
+    "files": [
+     "networkx/algorithms/approximation/connectivity.py"
+    ],
+    "functions": [
+     "node_connectivity"
+    ],
+    "shows": [
+     "networkx/algorithms/approximation/tests/test_connectivity.py::test_directed_node_connectivity_both_orders",
+     "networkx/algorithms/approximation/tests/test_connectivity.py::test_directed_node_connectivity_not_strongly_connected",
+     "networkx/algorithms/approximation/tests/test_connectivity.py::test_node_connectivity_multigraphs",
+     "networkx/algorithms/approximation/tests/test_connectivity.py::test_node_connectivity_self_loops"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "fix",
+    "sha": "78192bab48d7ddd56da50d5b6e9884c19867cdd5",
+    "parent": "d0e6fafb92f35f7171f7c16cc5063f425562ae4e",
+    "title": "BUG: Fix false negative in minimum and maximum spanning arborescence (fixes #8964) (#8979)",
+    "date": "2026-12-13",
+    "files": [
+     "networkx/algorithms/tree/branchings.py"
+    ],
+    "functions": [
+     "minimal_branching",
+     "maximum_spanning_arborescence"
+    ],
+    "shows": [
+     "networkx/algorithms/tree/tests/test_branchings.py::test_spanning_arborescence_extreme_weights",
+     "networkx/algorithms/tree/tests/test_branchings.py::test_spanning_arborescence_sufficient_weight_shift"
+    ]
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "refactor",
+    "sha": "7f7afab19894391ad679c8633ea504ad4e9b619a",
+    "parent": "8d58e6c99b01bf4515af752aa9c09644498ac3a2",
+    "title": "ENH: Simplifying _build_paths_from_predecessors - 10% faster (#8844)",
+    "date": "2026-08-13",
+    "files": [
+     "networkx/algorithms/shortest_paths/generic.py"
+    ],
+    "functions": [
+     "_build_paths_from_predecessors"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "refactor",
+    "sha": "991fbe966a7af0ebd74d5929966b468a602c9c59",
+    "parent": "0c862af5da43bed85a9552082eb2a28458eb0448",
+    "title": "Refactor random walk implementation (#8525)",
+    "date": "2026-02-21",
+    "files": [
+     "networkx/algorithms/walks.py"
+    ],
+    "functions": [
+     "random_walk"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "refactor",
+    "sha": "8ec80c76f34ccb5df0ab197eef597da49d86f029",
+    "parent": "090cc0910aecc26efe488714a1e2391e1bb53513",
+    "title": "STY: Variable rename proposal in bidirectional_dijkstra (#8210)",
+    "date": "2025-08-28",
+    "files": [
+     "networkx/algorithms/shortest_paths/weighted.py"
+    ],
+    "functions": [
+     "bidirectional_dijkstra"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "networkx/networkx",
+    "kind": "refactor",
+    "sha": "6604f353457be5b94c6231825bfeb4459d0075c9",
+    "parent": "96c2e50958fee8b58aa6d9ecc84bdb6f65152568",
+    "title": "refactor: simplify `k_factor` (#8139)",
+    "date": "2025-07-30",
+    "files": [
+     "networkx/algorithms/regular.py"
+    ],
+    "functions": [
+     "k_factor"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pypa/packaging",
+  "lines": 44546,
+  "tried": {
+   "fix": 13,
+   "refactor": 11
+  },
+  "cases": [
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6",
+    "parent": "dec6213e562b69ffb680d5b9a82a899fafe4dc02",
+    "title": "fix: defer formatting parse exception messages (#1554)",
+    "date": "2026-11-18",
+    "files": [
+     "src/packaging/markers.py",
+     "src/packaging/requirements.py"
+    ],
+    "functions": [
+     "InvalidMarker.__init__",
+     "InvalidMarker.message",
+     "InvalidRequirement.__init__",
+     "InvalidRequirement.message"
+    ],
+    "shows": [
+     "tests/test_markers.py::TestMarker::test_invalid_marker_defers_argument_formatting",
+     "tests/test_requirements.py::TestRequirementParsing::test_error_subclass_can_initialize_context"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "5a7d3386d2777180a381eb947f21293124ce8df5",
+    "parent": "a00861f4cb12f5705a95e277862cdcd7387abfde",
+    "title": "fix(requirements): parse === followed by a spaced specifier (#1531)",
+    "date": "2026-11-13",
+    "files": [
+     "src/packaging/_parser.py"
+    ],
+    "functions": [
+     "_try_parse_specifier_set"
+    ],
+    "shows": [
+     "tests/test_requirements.py::TestRequirementParsing::test_nonempty_arbitrary_version[ (===arbitrarystring,>= 1)]",
+     "tests/test_requirements.py::TestRequirementParsing::test_nonempty_arbitrary_version[===arbitrarystring, >=1]",
+     "tests/test_requirements.py::TestRequirementParsing::test_nonempty_arbitrary_version[===arbitrarystring,>= 1 ; python_version >= '3']",
+     "tests/test_requirements.py::TestRequirementParsing::test_nonempty_arbitrary_version[===arbitrarystring,>= 1]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "4d7875f85e64aa9d56fe69af5eb017e796659fd1",
+    "parent": "7f97c257563e57a85627bb7e2d6b165ccee67fbf",
+    "title": "fix(markers): raise InvalidMarker for deeply nested markers (#1450)",
+    "date": "2026-11-13",
+    "files": [
+     "src/packaging/_parser.py"
+    ],
+    "functions": [
+     "_parse_marker",
+     "_parse_marker_atom"
+    ],
+    "shows": [
+     "tests/test_markers.py::TestMarker::test_parses_invalid_too_deeply_nested[10000]",
+     "tests/test_markers.py::TestMarker::test_parses_invalid_too_deeply_nested[201]",
+     "tests/test_markers.py::TestMarker::test_parses_nesting_at_limit",
+     "tests/test_markers.py::test_pickle_combined_marker_roundtrip_at_nesting_limit",
+     "tests/test_requirements.py::TestRequirementParsing::test_error_when_marker_too_deeply_nested"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "8efde605cc2666f4ab75e028b578b395ba288401",
+    "parent": "8e21512a575ff7cab33e15f77d5f67f278271f07",
+    "title": "fix(dependency-groups): report self-inclusion for unnormalized spellings (#1519)",
+    "date": "2026-11-13",
+    "files": [
+     "src/packaging/dependency_groups.py"
+    ],
+    "functions": [
+     "DependencyGroupResolver._validate"
+    ],
+    "shows": [
+     "tests/test_dependency_groups.py::test_cyclic_include_self_with_unnormalized_spelling[a.b-A_B-a-b]",
+     "tests/test_dependency_groups.py::test_cyclic_include_self_with_unnormalized_spelling[a_b-A.B-a-b]",
+     "tests/test_dependency_groups.py::test_cyclic_include_self_with_unnormalized_spelling[group1-GROUP1-group1]",
+     "tests/test_dependency_groups.py::test_cyclic_include_self_with_unnormalized_spelling[group1-Group1-group1]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "491af5d517cdf6d72c2cf754f6eafd247ab8f559",
+    "parent": "a03bde12d560b16b175c336c373040347773ce03",
+    "title": "fix(markers): keep chained & and | markers flat (#1510)",
+    "date": "2026-11-11",
+    "files": [
+     "src/packaging/markers.py"
+    ],
+    "functions": [
+     "_splice_operand",
+     "_join_markers",
+     "Marker.__and__",
+     "Marker.__or__"
+    ],
+    "shows": [
+     "tests/test_markers.py::test_chain_keeps_mixed_groups",
+     "tests/test_markers.py::test_chaining_associativity_and_str",
+     "tests/test_markers.py::test_long_chain_round_trips[and_]",
+     "tests/test_markers.py::test_long_chain_round_trips[or_]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "a03bde12d560b16b175c336c373040347773ce03",
+    "parent": "cd91074b050056e2013c08611370abb4138165e7",
+    "title": "fix: Requirement pickle handle inner prereleases (#1462)",
+    "date": "2026-11-11",
+    "files": [
+     "src/packaging/requirements.py"
+    ],
+    "functions": [
+     "Requirement.__getstate__",
+     "Requirement.__setstate__"
+    ],
+    "shows": [
+     "tests/test_requirements.py::test_pickle_requirement_26_4_format_preserves_inner_prereleases",
+     "tests/test_requirements.py::test_pickle_requirement_state",
+     "tests/test_requirements.py::test_requirement_copy_preserves_inner_prereleases[copy]",
+     "tests/test_requirements.py::test_requirement_copy_preserves_inner_prereleases[deepcopy]",
+     "tests/test_requirements.py::test_requirement_copy_preserves_inner_prereleases[pickle]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "8c37b0476f9406aa4578b853bbbcf7af1967d703",
+    "parent": "7f843b213ba9a19b6d2d45be5c1be2397443996b",
+    "title": "fix(licenses): Reject non-ASCII LicenseRefs before normalization (#1481)",
+    "date": "2026-11-11",
+    "files": [
+     "src/packaging/licenses/__init__.py"
+    ],
+    "functions": [
+     "canonicalize_license_expression"
+    ],
+    "shows": [
+     "tests/test_licenses.py::test_licenseref_rejects_kelvin_sign[LicenseRef-Kustom OR LicenseRef-\\u212austom]",
+     "tests/test_licenses.py::test_licenseref_rejects_kelvin_sign[LicenseRef-\\u212austom AND MIT]",
+     "tests/test_licenses.py::test_licenseref_rejects_kelvin_sign[LicenseRef-\\u212austom OR LicenseRef-Kustom]",
+     "tests/test_licenses.py::test_licenseref_rejects_kelvin_sign[LicenseRef-\\u212austom]",
+     "tests/test_licenses.py::test_licenseref_rejects_kelvin_sign[MIT AND (LicenseRef-\\u212austom OR Apache-2.0)]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "fix",
+    "sha": "b1c439b0f1fb1a8c541a5f0770946983c5d38b8c",
+    "parent": "984e438362464a05da2a4fa31f0497ad7654c4db",
+    "title": "fix: inherited metadata class field validation and serialization (#1454)",
+    "date": "2026-11-10",
+    "files": [
+     "src/packaging/metadata.py"
+    ],
+    "functions": [
+     "Metadata.from_raw",
+     "Metadata._write_metadata"
+    ],
+    "shows": [
+     "tests/test_metadata.py::TestMetadata::test_subclass_round_trip[False-False]",
+     "tests/test_metadata.py::TestMetadata::test_subclass_round_trip[False-True]",
+     "tests/test_metadata.py::TestMetadata::test_subclass_round_trip[True-False]",
+     "tests/test_metadata.py::TestMetadata::test_subclass_round_trip[True-True]"
+    ]
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "refactor",
+    "sha": "7ca67dc89c204fd4773793da8d9cfb38b738ea07",
+    "parent": "425291b989abca4e01e429e6ff08c8cc378b6a66",
+    "title": "refactor(metadata): make `_Validator` covariant (#1617)",
+    "date": "2026-12-10",
+    "files": [
+     "src/packaging/metadata.py"
+    ],
+    "functions": [
+     "_Validator.__get__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "refactor",
+    "sha": "425291b989abca4e01e429e6ff08c8cc378b6a66",
+    "parent": "97acbde30c9855f2e963b574a6b73df4ded2198c",
+    "title": "refactor: simplify SPDX suffix and Linux prefix parsing (#1614)",
+    "date": "2026-12-08",
+    "files": [
+     "src/packaging/licenses/__init__.py",
+     "src/packaging/tags.py"
+    ],
+    "functions": [
+     "canonicalize_license_expression",
+     "_linux_platforms"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "refactor",
+    "sha": "668da8662a112036e4850b68980790cb2d10dae9",
+    "parent": "f294d529e2634798a98fd9cee6708307a5c1792c",
+    "title": "Rename format_full_version to _format_full_version to make it visibly private (#1125)",
+    "date": "2026-04-09",
+    "files": [
+     "src/packaging/markers.py"
+    ],
+    "functions": [
+     "_format_full_version",
+     "default_environment",
+     "format_full_version"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pypa/packaging",
+    "kind": "refactor",
+    "sha": "842c16cef598bf80178b3894b7039b69cca3621c",
+    "parent": "e49f0fb5d1707bb1f34c834bac262e9a1e6d3d40",
+    "title": "chore: simplify and/or check a little more (#1031)",
+    "date": "2026-01-02",
+    "files": [
+     "src/packaging/_parser.py",
+     "src/packaging/markers.py"
+    ],
+    "functions": [
+     "_evaluate_markers"
+    ],
+    "shows": []
+   }
+  ]
+ }
+]
