@@ -25,8 +25,11 @@ def test_only_a_script_that_shows_the_bug_wins(tmp_path):
     for side, src in (("old", SRC), ("new", SRC.replace("n < 10", "n <= 10"))): (tmp_path / side).mkdir(); (tmp_path / side / "shop.py").write_text(src)
     old, new = tmp_path / "old", tmp_path / "new"; ch = b.changes(old, new, ["shop.py"])[0][0]; pair = b.Pair(old, new)
     say = lambda *s: "\n".join(f"```python\nfrom shop import price\n{x}\n```" for x in s)
-    try: assert t.judge(pair, ch, say("price(10)", "price(3)", "price(-1)", "nope(1)", "import random\nrandom.random()"))[0] == ["win", "touched", "miss", "miss", "miss"]
+    notes = []
+    try: assert t.judge(pair, ch, say("price(10)", "price(3)", "price(-1)", "nope(1)", "import random\nrandom.random()"), notes)[0] == ["win", "touched", "miss", "miss", "miss"]
     finally: pair.close()
+    assert len(notes) == 4 and "price(3)" in notes[0] and "both gave" in notes[0] and "never ran the changed lines" in notes[1]
+    assert "Work out why not" in t.again({"prompt": "p"}, notes) and "Work out" not in t.again({"prompt": "p"}, [])
 
 
 def test_the_teacher_is_never_asked_about_real_cases_and_can_resume(tmp_path, monkeypatch):
@@ -58,7 +61,7 @@ def test_an_agents_verdict_is_read_from_its_last_message():
     assert v.verdict("I'll look.\nOK so far\n**BUG**\nIt drops `x`.\n```python\nf(1)\n```") == ("BUG", "**\nIt drops `x`.", ["f(1)\n"]) and v.verdict("OK\nSame thing.") == ("OK", "Same thing.", []) and v.verdict("hm")[0] is None
 
 
-@pytest.mark.parametrize("mode", ["sample", "compare", "learn", "rl"])
+@pytest.mark.parametrize("mode", ["sample", "compare", "learn", "rl", "loop"])
 def test_gpu_jobs_do_nothing_when_a_helper_process_loads_them(tmp_path, mode):
     import runpy
     t.build(mode, "1", tmp_path); runpy.run_path(str(tmp_path / "run.py"), run_name="__mp_main__")

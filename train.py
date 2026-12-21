@@ -4,6 +4,7 @@
 tasks   puts one small bug at a time into other people's libraries and writes the prompt for it (CPU). SymPy is never trained on.
 compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
+loop    the same on the real bugs, but it sees what its scripts did and tries again, three rounds (GPU).
 score   runs every script against the code with and without the bug (CPU). A script that shows a steady, sensible difference wins.
 learn   the student trains on the scripts that won, its own and the teacher's (GPU).
 rl      GRPO on top of that: 8 answers per bug, each one run for its reward, and the ones that beat their own group get pushed up (2 GPUs).
@@ -146,8 +147,8 @@ def blocks(reply):
     return re.findall(r"```(?:python|py)?\n(.*?)```", reply, re.S)[:6]
 
 
-def judge(pair, ch, reply):
-    """For each script in a reply: win, touched (ran the changed lines) or miss, and what it showed."""
+def judge(pair, ch, reply, notes=None):
+    """For each script in a reply: win, touched (ran the changed lines) or miss, and what it showed. `notes` gets what each one did, in words for the model."""
     import asta as b
     cases = [(i, c) for i, s in enumerate(blocks(reply)) for c in b.cases_from(f"```python\n{s}```")[-3:] if b.unfair(c) != "changes the library itself"]; out = ["miss"] * len(blocks(reply)); shown = {}
     if not cases: return out, shown
@@ -158,7 +159,44 @@ def judge(pair, ch, reply):
         if out[i] == "win": continue
         if edited & ({(0, l) for l in p["lines"]} | {(1, l) for l in q["lines"]}): out[i] = "touched"
         if (kind := b.differs(p, q)) and not b.minor(p, q, c) and pair.steady(ch, c, kind): out[i] = "win"; shown[i] = [(c["setup"] + "\n" + c["code"])[-400:], b.outcome(p)[:200], b.outcome(q)[:200]]
+        elif notes is not None: notes.append(f"```python\n{c['setup'][-250:]}\n{c['code'][-450:]}\n```\nThis {b.happened(c, p, q, edited)}{f', and it {why}' if (why := b.unfair(c)) else ''}.")
     return out, shown
+
+
+def again(t, notes):
+    return asked(t) + ("\n\nThese scripts were tried already and none of them showed a difference that counts:\n\n" + "\n\n".join(notes[-8:]) + "\n\nWork out why not, then write 6 different ones." if notes else "")
+
+
+def loop(g, rounds=3, hours=1.0):
+    """Like sample, on the real bugs only, but each round the model sees what its scripts did and tries again where nothing is shown yet.
+    Round one is the same as sample, so the gain from the later rounds is measured against it."""
+    import asta as b
+    from vllm import LLM, SamplingParams
+    from vllm.lora.request import LoRARequest
+    lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); known = {f"{c['sha']} {ch['name']}": (Path(c["dir"], "old"), Path(c["dir"], "new"), ch) for c, ch in real()}
+    todo = [t for t in given("tasks.json")[0] if t["id"] in known][g::2]; told, won, t0 = {t["id"]: [] for t in todo}, {}, time.time()
+    llm = LLM(MODEL, dtype="half", max_model_len=8192, gpu_memory_utilization=.94, seed=g, **(dict(enable_lora=True, max_lora_rank=16) if lora else {}))
+    def mark(a):
+        t, outs = a; old, new, ch = known[t["id"]]
+        if time.time() - t0 > hours * 3600: return t["id"], None, []                  # out of time: left as not shown
+        pair = b.Pair(old, new, sandbox=False, jobs=1); notes = []
+        try:
+            for o in outs:
+                got, shown = judge(pair, ch, o.text, notes)
+                if shown: return t["id"], shown, notes
+        except Exception as e: print("skipped", t["id"], repr(e)[:200], flush=True)
+        finally: pair.close()
+        return t["id"], None, notes
+    for k in range(rounds):
+        left = [t for t in todo if t["id"] not in won]
+        if time.time() - t0 > hours * 3600: break
+        got = llm.chat([[{"role": "user", "content": again(t, told[t["id"]])}] for t in left], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=700), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
+        with ThreadPoolExecutor(2) as ex:
+            for i, shown, notes in ex.map(mark, zip(left, [r.outputs for r in got])):
+                told[i] += notes
+                if shown: won[i] = {"round": k + 1, "shown": shown}
+        print(f"round {k + 1}: {len(won)} of {len(todo)} shown, {round(time.time() - t0)} s", flush=True)
+        Path(f"/kaggle/working/loop{g}.json").write_text(json.dumps({"model": MODEL, "trained": bool(lora), "tasks": [t["id"] for t in todo], "won": won}))
 
 
 def carry_on(pair, ch, replies, budget=30):
@@ -341,13 +379,14 @@ def build(mode, rnd, out, taught=""):
     exam = rnd.startswith(("exam", "wexam")); part = "wild" if rnd.startswith("wexam") else "fresh"; base = f"asta-tasks-{'wexam' if part == 'wild' else 'exam'}" if exam else "asta-tasks-0"
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0] + (f"\nPART = {part!r}\n" if exam else "")
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n" + ("    subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'])      # Kaggle's old torchao stops peft from loading, and nothing here needs it\n" if "peft" in what else "")
-    if mode in ("sample", "compare"): code += "\n\nif __name__ != '__main__': pass                      # the engine's helper processes load this file again\nelif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
+    if mode == "loop": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1 and sys.argv[1] in '01': loop(int(sys.argv[1]))\nelse:\n" + pip("vllm " + NEEDS) + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
+    elif mode in ("sample", "compare"): code += "\n\nif __name__ != '__main__': pass                      # the engine's helper processes load this file again\nelif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     else: code += "\n\nif True:\n" + pip(NEEDS + (" " + " ".join(__import__("wild").needs()) if exam and part == "wild" else "")) + f"    {mode}()\n"
-    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
+    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "loop": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-luna-exam"] if rnd.endswith("luna") else ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl", "loop")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-luna-exam"] if rnd.endswith("luna") else ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:6]))
