@@ -41,3 +41,15 @@ With the models, same six projects:
 | search + trained model | 6 | 4 |
 
 New flags, read by hand: 2907dede (untrained) is a real change, `OrderingList()` with no arguments now raises TypeError. b2aa0e25 (trained, through the search) compares the internals of an `index_property` object, a false alarm. 308472e2 (trained) now yields a NamedTuple instead of a plain tuple; they compare equal, so only the repr differs, a false alarm. On these projects training didn't help and cost two false alarms.
+
+## GPT-6 Luna on what Asta missed
+
+Luna got one reply per function (Qwen got four), with the same prompt Qwen got, only on the fix commits that the search plus the trained model left unproven: 28 SymPy commits and 34 from the six projects. Its scripts were scored by the same Kaggle job, with the search carrying on from them.
+
+| | SymPy (of 60) | six projects (of 40) |
+|---|---|---|
+| search + trained model | 32 | 6 |
+| + Luna, by the rule | 40 | 13 |
+| + Luna, only the ones I'd call clearly real | 37 | 11 |
+
+Read by hand. Clear: a05b0f13 (subs recursion), df65e155 (Equivalent drops a term), ad0c4cfb (function_range goes to floats), ed59bde0, f6929b52, cad3c43f (sphinx TextWrapper hangs), cf2984c3 (ExcludeConstraint loses info), c5215b8e (drop_sel crash on repeated labels), 4eba519b (integrate of booleans gives 0.5, should be 1), bb807eff (astroid inference error). Weak or doubtful: 0eb43346 (the buggy side says an empty Sum is zero, which is arguably right), ee699d48 (only left unsimplified), bc771c73 (odd dontcare input), 70a5254c (only the dtype differs), 0cc44c22 (calls a keyword the fix added).
