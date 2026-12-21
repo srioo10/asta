@@ -1,4 +1,4 @@
-import subprocess, sys
+import json, subprocess, sys
 from pathlib import Path
 
 import pytest
@@ -315,3 +315,43 @@ def test_calls_and_helper_functions_are_inside_business(monkeypatch, old, new, m
     monkeypatch.setattr(b, "under_pytest", lambda *a: logs.pop(0))
     pair = type("P", (), {"trees": ("o", "n"), "how": (sys.executable, True)})
     assert b.replayed(pair, {"name": "f", "old": "x", "new": "y"}, ["t.py::t"])["odd"] is minor
+
+
+def changed(tmp_path, was, now):
+    for side, src in (("old", was), ("new", now)): (tmp_path / side / "pkg").mkdir(parents=True); (tmp_path / side / "pkg/__init__.py").write_text(""); (tmp_path / side / "pkg/calc.py").write_text(src)
+    old, new = tmp_path / "old", tmp_path / "new"; return b.Pair(old, new), b.changes(old, new, ["pkg/calc.py"])[0], new
+
+
+BUG, FINE = "BUG\nWHY: mean([]) crashes now\n```python\nfrom pkg.calc import mean\nmean([])\n```", "OK\nWHY: same thing, written shorter\n```python\nfrom pkg.calc import mean\nmean([1, 2])\n```"
+MEAN = "def mean(x):\n    if not x: return 0\n    return sum(x) / len(x)\n"
+
+
+def test_the_reviewer_backs_up_a_bug_with_a_run(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); asked = []
+    r = b.review(pair, todo, new, lambda p: asked.append(p) or BUG); pair.close()
+    assert r["bug"] and r["proof"][1]["old"] == "int: 0" and "ZeroDivisionError" in r["proof"][1]["new"] and "mean([])" in r["why"] and len(asked) == 1
+
+
+def test_the_reviewer_sees_its_scripts_fail_and_can_change_its_mind(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n"); asked = []
+    r = b.review(pair, todo, new, lambda p: asked.append(p) or (BUG if len(asked) == 1 else FINE)); pair.close()
+    assert not r["bug"] and r["proof"] is None and "both gave int: 0" in asked[1]
+
+
+def test_the_reviewer_sees_what_changed_outside_functions(tmp_path):
+    pair, todo, new = changed(tmp_path, "LIMIT = 10\n\n\n" + MEAN, "LIMIT = 1\n\n\ndef mean(x):\n    return sum(x) / len(x)\n"); asked = []
+    b.review(pair, todo, new, lambda p: asked.append(p) or FINE); assert "-LIMIT = 10\n+LIMIT = 1\n" in asked[0]
+    asked.clear(); r = b.review(pair, [], new, lambda p: asked.append(p) or BUG, also=[todo[0]["file"]]); pair.close(); assert r["bug"] and not r["proof"] and "+LIMIT = 1\n" in asked[0]
+
+
+def test_a_likely_bug_is_kept_when_nothing_can_show_it(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n")
+    r = b.review(pair, todo, new, lambda p: "BUG\nWHY: only on Python 3.9, where x is None"); assert r["bug"] and not r["proof"] and r["rounds"] == 3
+    assert b.review(pair, todo, new, lambda p: "") is None; pair.close()
+
+
+def test_an_answer_that_used_a_tool_is_thrown_away(tmp_path, monkeypatch):
+    fake = tmp_path / "agy"; monkeypatch.setenv("PATH", f"{tmp_path}:{b.os.environ['PATH']}")
+    def says(*steps): fake.write_text("#!/bin/sh\ncat <<'X'\n" + "\n".join(json.dumps(x) for x in [*({"event": "step_update", "step_update": {"step_type": s}} for s in steps), {"event": "result", "result": {"status": "SUCCESS", "response": "BUG"}}]) + "\nX\n"); fake.chmod(0o755)
+    says("user_input", "agent_response"); assert b.ask("agy/x", "hi") == "BUG"
+    says("user_input", "web_search", "agent_response"); assert b.ask("agy/x", "hi") == ""

@@ -29,10 +29,10 @@ FIX = re.compile(r"\b(fix|fixes|fixed|bug|regression|crash|incorrect|wrong)\b", 
 def is_test(f): return bool(re.search(r"(^|/)(tests?|testing)/|(^|/)test_|_test\.py$|conftest", f))
 
 
-def passes(tree, names):
+def passes(tree, names, python=sys.executable):
     """Which of these tests pass on this copy."""
     src = os.pathsep.join(str(p) for p in (tree / "src", tree / "lib", tree) if p.is_dir())
-    try: r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rA", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", *names], cwd=tree, env={**os.environ, "PYTHONPATH": src, "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True, timeout=240)
+    try: r = subprocess.run([python, "-m", "pytest", "-q", "-rA", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", *names], cwd=tree, env={**os.environ, "PYTHONPATH": src, "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True, timeout=240)
     except subprocess.TimeoutExpired: return set()
     return {l.split(" ", 1)[1].split(" - ")[0].strip() for l in r.stdout.splitlines() if l.startswith("PASSED ")}
 
@@ -142,6 +142,57 @@ def hunt(wild, searched, out, python):
     each(cases, Path.home() / ".cache/bugproof/wild", Path(out), python, lambda pair, ch, new, st: b.dig(pair, ch, new, lambda p: train.patient(train.TEACHER, p), stats=st), many=4)
 
 
+def reviewed(c, work, python, model, searched, seconds):
+    """What a user gets with --model: the search first, then the reviewer with what the search found."""
+    import asta as b
+    old, new = copies(c, work); t0 = time.time(); todo = b.changes(old, new, c["files"])[0]; pair = b.Pair(old, new, python, jobs=1); row = {k: c[k] for k in ("repo", "kind", "sha", "title")}; found, problems = [], []
+    if searched is None:
+        for ch in todo:
+            try: hit = b.check(pair, ch, new, seconds, cover=True)
+            except Exception as e: hit = None; problems.append(repr(e)[:200])
+            if hit: found.append((ch, hit))
+            if hit and not hit.get("odd"): break
+    else: found = [(ch, f["hit"]) for f in searched["functions"] if f["hit"] for ch in todo if ch["name"] == f["name"]]
+    try:
+        for wait in range(12):
+            try: r = b.review(pair, todo, new, lambda p: b.ask(model, p), found=found); break
+            except b.Limited as e: print(e, flush=True); time.sleep(e.seconds)
+        else: r = None; problems.append("model limit")
+    finally: pair.close()
+    proof = r and r["proof"]
+    return row | {"search": [{"name": ch["name"], "hit": h} for ch, h in found], "bug": r and r["bug"], "why": r and r["why"], "rounds": r and r["rounds"], "proof": proof and {"name": proof[0]["name"], **proof[1]}, "problems": problems, "seconds": round(time.time() - t0)}
+
+
+def review(wild, out, python, model, searched="", seconds="30"):
+    """`python wild.py review WILD.json OUT.json PYTHON MODEL [SEARCH.json]`. Can be stopped and started again."""
+    from threading import Lock
+    out = Path(out); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}; work = Path.home() / ".cache/bugproof/wild"; work.mkdir(parents=True, exist_ok=True); lock = Lock()
+    s = {r["sha"]: r for r in json.loads(Path(searched).read_text())} if searched else {}; cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in had]
+    for c in cases: copies(c, work)
+    def one(c):
+        try: r = reviewed(c, work, python, model, s.get(c["sha"]) if searched else None, int(seconds))
+        except Exception as e: print("failed", c["sha"][:8], repr(e)[:300], flush=True); return
+        with lock: done.append(r); out.write_text(json.dumps(done, indent=1)); print(len(done), r["repo"], r["kind"], r["sha"][:8], "BUG" if r["bug"] else "OK" if r["bug"] is False else "?", "proven" if r["proof"] or any(not h["hit"].get("odd") for h in r["search"]) else "", r["seconds"], "s |", r["title"][:60], "|", (r["why"] or "")[:160].replace("\n", " "), r["problems"] or "", flush=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, cases))
+
+
+def here(wild, out, python):
+    """Keeps the bugs that can be seen on this machine: with the fix's own tests, at least one that shows the bug fails on the code before the fix and passes after. Asta isn't involved."""
+    import shutil, tempfile
+    work = Path.home() / ".cache/bugproof/wild"; work.mkdir(parents=True, exist_ok=True); sets = json.loads(Path(wild).read_text()); cases = [c for r in sets for c in r["cases"] if c["kind"] == "fix"]
+    for c in cases: copies(c, work)
+    def shows(c):
+        old, new = copies(c, work)
+        with tempfile.TemporaryDirectory(prefix="asta-here-") as t:
+            shutil.copytree(new, t + "/new", symlinks=True)
+            for f in {s.split("::")[0] for s in c["shows"]}: Path(t, "new", f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(old / f, Path(t, "new", f))
+            good, bad = (passes(d, c["shows"], python) for d in (old, Path(t, "new")))
+        print(c["repo"], c["sha"][:8], "shows here" if good - bad else f"doesn't show here ({len(good)} pass after the fix, {len(bad)} before)", c["title"][:70], flush=True); return bool(good - bad)
+    with ThreadPoolExecutor(6) as ex: keep = {c["sha"] for c, ok in zip(cases, ex.map(shows, cases)) if ok}
+    for r in sets: r["cases"] = [c for c in r["cases"] if c["kind"] != "fix" or c["sha"] in keep]
+    Path(out).write_text(json.dumps(sets, indent=1)); print(len(keep), "of", len(cases), "bugs kept")
+
+
 def table(wild, searched, out=None):
     s = {r["sha"]: proven(r) for r in json.loads(Path(searched).read_text())}; m = {r["sha"]: proven(r) for r in json.loads(Path(out).read_text())} if out else {}; total = {}
     for r in json.loads(Path(wild).read_text()) + [None]:
@@ -157,4 +208,4 @@ def build(mode, out):
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 
-if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table)[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here)[sys.argv[1]](*sys.argv[2:])
