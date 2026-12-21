@@ -78,7 +78,7 @@ This is the weak spot. In 23 of the 40 fixes, none of the project's tests reache
 ## What's not done
 
 - DeepSeek isn't in the exam: its free tier was rate-limited for most of the night. GPT-6 Luna was run on what Asta missed, and took it to 40 of 60 on SymPy (37 clearly real) and 13 of 40 on the six projects (11 clearly real). Details in `results/exam/README.md`.
-- 55 of 60 was the goal. Asta with its own trained model got 32 of 60 on SymPy and 6 of 40 on the six projects. A model about a thousand times bigger still does better on what's left.
+- 55 of 60 was the goal. Asta with its own trained model got 32 of 60 on SymPy and 6 of 40 on the six projects. A much larger hosted model still finds more of what's left.
 - Asta only handles Python, and only changes to functions it can import and call.
 
 ## Files
