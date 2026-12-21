@@ -12,6 +12,8 @@ from pathlib import Path
 
 REPOS = {"sqlalchemy/sqlalchemy": "greenlet typing_extensions", "pydata/xarray": "numpy pandas packaging scipy dask netCDF4", "dask/dask": "numpy pandas pyarrow cloudpickle partd toolz pyyaml click fsspec distributed", "pygments/pygments": "wcag-contrast-ratio",
          "sphinx-doc/sphinx": "sphinx defusedxml html5lib cython setuptools", "pylint-dev/astroid": "typing-extensions numpy attrs", "pylint-dev/pylint": "astroid isort mccabe tomlkit platformdirs dill requests GitPython", "pallets/werkzeug": "markupsafe ephemeral-port-reserve cryptography watchdog pytest-timeout", "Textualize/rich": "pygments markdown-it-py attrs"}
+EXAM2 = {"pallets/click": "", "pallets/jinja": "markupsafe", "networkx/networkx": "numpy scipy", "python-attrs/attrs": "", "marshmallow-code/marshmallow": "", "pypa/packaging": ""}      # picked 2026-12-21 for the second exam, after the first was spent
+REPOS |= EXAM2
 PRACTICE = {"dask/dask", "Textualize/rich", "pygments/pygments"}                  # split before Asta ran on any of them: these three are for fixing what breaks, the other six are the test
 BUGS, SAFE, TRIES = 8, 4, 90                            # wanted per project, and how many commits to try for them
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regression|crash|incorrect|wrong)\b", re.I); CALM = re.compile(r"\b(refactor|simplif|clean ?up|rename|reorgani|type hints?|annotat|typing|modernize)", re.I); NOT = re.compile(r"\b(typos?|docs?|docstring|ci|changelog|lint|mypy|pyright|tests?|flaky|release|bump|workflow|revert)\b", re.I)
@@ -66,14 +68,14 @@ def dig_up(repo, work):
     return {"repo": repo, "lines": size, "tried": tried, "cases": out["fix"] + out["refactor"]}
 
 
-def mine():
+def mine(only=None):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False)
     work = Path("/tmp/wild"); work.mkdir(); done = []
     def one(r):
         try: done.append(dig_up(r, work))
         except Exception as e: print("==", r, "failed", repr(e)[:300], flush=True)
         Path("/kaggle/working/wild.json").write_text(json.dumps(done, indent=1))
-    with ThreadPoolExecutor(4) as ex: list(ex.map(one, REPOS))
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, only or [r for r in REPOS if r not in EXAM2]))
 
 
 def copies(c, work):
@@ -137,8 +139,8 @@ def table(wild, searched, out=None):
 
 def build(mode, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}
-    cases = [] if mode == "mine" else json.loads((here / f"results/wild_{mode}.json").read_text())
-    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{'mine' if mode == 'mine' else 'search'}()\n")
+    cases = [] if mode.startswith("mine") else json.loads((here / f"results/wild_{mode}.json").read_text())
+    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{dict(mine='mine()', mine2='mine(list(EXAM2))').get(mode, 'search()')}\n")
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 

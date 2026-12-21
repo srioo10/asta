@@ -12,7 +12,7 @@ import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SIZE = {"dev": ((60, 0), (30, 0)), "final": ((60, 60), (30, 30)), "fresh": ((60, 120), (14, 60))}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
+SIZE = {"dev": ((60, 0), (30, 0)), "final": ((60, 60), (30, 30)), "fresh": ((60, 120), (14, 60)), "exam2": ((60, 180), (14, 74))}; MODELS = ["Qwen/Qwen3-4B-Instruct-2507", "Qwen/Qwen2.5-Coder-3B-Instruct"]; MOST = 6; BUDGET = (60, 40)
 
 
 def load(part, work):
