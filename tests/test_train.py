@@ -116,3 +116,9 @@ def test_wild_exam_jobs_point_at_the_sealed_projects(tmp_path):
     t.build("score", "wexam1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-wexam", "srioocode/asta-sample-wexam1"] and "'greenlet'" in (tmp_path / "run.py").read_text()[-3000:]
     t.build("score", "exam1", tmp_path); assert "'greenlet'" not in (tmp_path / "run.py").read_text()[-3000:]
     t.build("sample", "wexam1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-wexam", "srioocode/asta-rl-0"]
+
+
+def test_luna_exam_scoring_reads_the_private_dataset(tmp_path):
+    for rnd, base in (("examluna", "asta-tasks-exam"), ("wexamluna", "asta-tasks-wexam")):
+        t.build("score", rnd, tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text())
+        assert m["kernel_sources"] == ["srioocode/" + base] and m["dataset_sources"] == ["srioocode/asta-luna-exam"] and m["is_private"] == "true"
