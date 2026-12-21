@@ -95,6 +95,11 @@ PART = "dev"      # the SymPy commits used; the one-time exam sets it to "fresh"
 
 def real():
     import asta as b, bench
+    if PART == "wild":                                                  # the six sealed projects, laid out the way the SymPy cases are
+        import wild; work = Path("/tmp/wild"); out = []
+        for c in (c for r in json.loads(Path("/tmp/b/wild_sealed.json").read_text()) for c in r["cases"]):
+            old, new = wild.copies(c, work); out += [({**c, "dir": str(old.parent)}, ch) for ch in b.changes(old, new, c["files"])[0]]
+        return out
     bench.CANDIDATES = CANDIDATES; work = Path("/tmp/real"); work.mkdir(exist_ok=True)
     return [(c, ch) for c in bench.load(PART, work) for ch in c["todo"]]
 
@@ -332,14 +337,14 @@ def build(mode, rnd, out, taught=""):
     """`learn` uses only the student's own winning scripts, unless a fourth argument says the teacher's are there too."""
     taught = bool(taught)
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
-    files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py")}; cand = json.loads((here / "results/candidates.json").read_text())
-    exam = rnd.startswith("exam"); base = "asta-tasks-exam" if exam else "asta-tasks-0"
-    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0] + ("\nPART = 'fresh'\n" if exam else "")
+    files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py", "wild.py")} | {"wild_sealed.json": (here / "results/wild_sealed.json").read_text()}; cand = json.loads((here / "results/candidates.json").read_text())
+    exam = rnd.startswith(("exam", "wexam")); part = "wild" if rnd.startswith("wexam") else "fresh"; base = f"asta-tasks-{'wexam' if part == 'wild' else 'exam'}" if exam else "asta-tasks-0"
+    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0] + (f"\nPART = {part!r}\n" if exam else "")
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n" + ("    subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'])      # Kaggle's old torchao stops peft from loading, and nothing here needs it\n" if "peft" in what else "")
     if mode in ("sample", "compare"): code += "\n\nif __name__ != '__main__': pass                      # the engine's helper processes load this file again\nelif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
-    else: code += "\n\nif True:\n" + pip(NEEDS) + f"    {mode}()\n"
+    else: code += "\n\nif True:\n" + pip(NEEDS + (" " + " ".join(__import__("wild").needs()) if exam and part == "wild" else "")) + f"    {mode}()\n"
     src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
     (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))

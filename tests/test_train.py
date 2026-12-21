@@ -109,3 +109,10 @@ def test_exam_jobs_use_fresh_sympy_and_the_right_model(tmp_path):
     t.build("sample", "exam1", tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["kernel_sources"] == ["srioocode/asta-tasks-exam", "srioocode/asta-rl-0"]
     t.build("score", "exam1", tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["kernel_sources"] == ["srioocode/asta-tasks-exam", "srioocode/asta-sample-exam1"]
     t.build("sample", "1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-0", "srioocode/asta-rl-0"]
+
+
+def test_wild_exam_jobs_point_at_the_sealed_projects(tmp_path):
+    t.build("tasks", "wexam", tmp_path); code = (tmp_path / "run.py").read_text(); assert "PART = 'wild'" in code and "wild_sealed.json" in code and "sqlalchemy" in code
+    t.build("score", "wexam1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-wexam", "srioocode/asta-sample-wexam1"] and "'greenlet'" in (tmp_path / "run.py").read_text()[-3000:]
+    t.build("score", "exam1", tmp_path); assert "'greenlet'" not in (tmp_path / "run.py").read_text()[-3000:]
+    t.build("sample", "wexam1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-wexam", "srioocode/asta-rl-0"]
