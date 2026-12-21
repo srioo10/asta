@@ -488,9 +488,9 @@ def made(root, ch, most=24):
 
 def check(pair, ch, root, budget=60, first=(), stats=None):
     """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
-    Calls built from the signature go first when no test reached the function, last when one did."""
-    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); guessed = made(root, ch); stats["made"] = len(guessed)
-    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached), *(guessed if reached else [])], max(budget * .3, budget - (time.time() - t0)), stats=stats)
+    When no test reached the function, calls built from its signature go first. On practice data they added one proof in 40 and cost time when tests did reach it."""
+    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); guessed = [] if reached else made(root, ch); stats["made"] = len(guessed)
+    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
     return hit if hit and not hit.get("odd") else broke or hit
 
 
