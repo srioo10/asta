@@ -1,3 +1,4 @@
+import json
 import ast, sys
 import pytest
 from pathlib import Path
@@ -100,3 +101,11 @@ def test_chunked_answer_logprob_matches_the_plain_one():
 
 def test_rl_trains_in_training_mode_so_checkpointing_is_on():
     import inspect; assert "m.train()" in inspect.getsource(t.rl)
+
+
+def test_exam_jobs_use_fresh_sympy_and_the_right_model(tmp_path):
+    t.build("tasks", "exam", tmp_path); assert "PART = 'fresh'" in (tmp_path / "run.py").read_text()
+    t.build("sample", "exam0", tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["id"].endswith("sample-exam0") and m["kernel_sources"] == ["srioocode/asta-tasks-exam"]
+    t.build("sample", "exam1", tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["kernel_sources"] == ["srioocode/asta-tasks-exam", "srioocode/asta-rl-0"]
+    t.build("score", "exam1", tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["kernel_sources"] == ["srioocode/asta-tasks-exam", "srioocode/asta-sample-exam1"]
+    t.build("sample", "1", tmp_path); assert json.loads((tmp_path / "kernel-metadata.json").read_text())["kernel_sources"] == ["srioocode/asta-tasks-0", "srioocode/asta-rl-0"]
