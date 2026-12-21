@@ -98,15 +98,30 @@ def prove(part):
     with ThreadPoolExecutor(2) as ex: list(ex.map(one, cases))
 
 
+def rewritable(c, ch): return bool(ch["new"]) and 4 <= len(ch["new"].splitlines()) <= 60
+
+
+def slow(part):
+    """Times each function the speed test uses, on inputs the search ran cleanly, and writes its rewrite prompt. No model here."""
+    import asta as b
+    work = Path("/tmp/w"); work.mkdir(); out = []
+    for c, ch in [(c, ch) for c in load(part, work) for ch in c["todo"] if rewritable(c, ch)][:40]:
+        new = Path(c["dir"], "new"); pair, st = b.Pair(Path(c["dir"], "old"), new, sandbox=False, jobs=1), {}
+        try: b.check(pair, ch, new, BUDGET[1], stats=st); took = b.hot(pair, ch, st)
+        except Exception as e: took = None; st["problem"] = repr(e)[:200]
+        finally: pair.close()
+        out.append({"id": f"{c['sha']} {ch['name']}", "took": took, "inputs": len(st.get("good", [])), "prompt": b.rewrite_prompt(ch, new, took)}); print(len(out), ch["name"], took, flush=True)
+        Path(f"/kaggle/working/slow_{part}.json").write_text(json.dumps(out, indent=1))
+
+
 def faster(part):
-    import torch, asta as b
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if ch["new"] and 4 <= len(ch["new"].splitlines()) <= 60][:40]
-    tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
-    for s in range(0, len(jobs), 4):
-        x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch, Path(c["dir"], "new"))}], tokenize=False, add_generation_prompt=True) for c, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
-        with torch.no_grad(): said += tok.batch_decode(m.generate(**x, max_new_tokens=1100, do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=tok.pad_token_id)[:, x.input_ids.shape[1]:], skip_special_tokens=True)
-    del m; torch.cuda.empty_cache(); print(len(said), "replies", flush=True); res = []
+    import asta as b
+    work = Path("/tmp/w"); work.mkdir(); name = "Qwen/Qwen2.5-Coder-7B-Instruct"; jobs = [(c, ch) for c in load(part, work) for ch in c["todo"] if rewritable(c, ch)][:40]
+    given = sorted(Path("/kaggle/input").rglob("rewrites.json"))
+    if given:                                                           # rewrites someone else wrote, keyed "sha name", so no GPU needed
+        got = json.loads(given[0].read_text()); jobs = [j for j in jobs if f"{j[0]['sha']} {j[1]['name']}" in got]; said = [got[f"{c['sha']} {ch['name']}"] for c, ch in jobs]
+    else: said = gen_rewrites(jobs, name)
+    res = []
     def one(j):
         (c, ch), t = j, said[jobs.index(j)]; src = b.rewritten(ch, t); r = {"verdict": "no rewrite"}
         if src:
@@ -116,13 +131,24 @@ def faster(part):
     for j in jobs: one(j)                                                   # one at a time, or the timings mean little
 
 
+def gen_rewrites(jobs, name):
+    import torch, asta as b
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(name, padding_side="left"); m = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto").eval(); said = []
+    for s in range(0, len(jobs), 4):
+        x = tok([tok.apply_chat_template([{"role": "user", "content": b.rewrite_prompt(ch, Path(c["dir"], "new"))}], tokenize=False, add_generation_prompt=True) for c, ch in jobs[s:s + 4]], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+        with torch.no_grad(): said += tok.batch_decode(m.generate(**x, max_new_tokens=1100, do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=tok.pad_token_id)[:, x.input_ids.shape[1]:], skip_special_tokens=True)
+    del m; torch.cuda.empty_cache(); print(len(said), "replies", flush=True); return said
+
+
+
 def build(mode, part, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{part}"
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}; cand = json.loads((here / "results/candidates.json").read_text()); said = json.loads((here / f"results/comments_{part}.json").read_text()) if mode in ("prove", "claims") or mode == "gen" and part == "final" else {}
     code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nCOMMENTS = {said!r}\n" + Path(__file__).read_text().split("\ndef build(")[0].replace('"""Bench', 'r"""Bench', 1)
-    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]), {mode == "claims"})\n' + (f'else: {dict(prove="prove", faster="faster").get(mode, "search")}({part!r})\n' if mode not in ("gen", "claims") else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
+    code += f'\n\nif len(sys.argv) > 1: gen({part!r}, int(sys.argv[1]), {mode == "claims"})\n' + (f'else: {dict(prove="prove", faster="faster", slow="slow", lunafaster="faster").get(mode, "search")}({part!r})\n' if mode not in ("gen", "claims") else 'else:\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n')
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
-    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("gen", "claims", "faster")).lower(), "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": [f"srioocode/asta-gen-{part}"] if mode == "ideas" or mode == "prove" and part == "final" else [f"srioocode/asta-claims-{part}"] if mode == "prove" else []}))
+    (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("gen", "claims", "faster")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-luna-faster"] if mode == "lunafaster" else [], "competition_sources": [], "kernel_sources": [f"srioocode/asta-gen-{part}"] if mode == "ideas" or mode == "prove" and part == "final" else [f"srioocode/asta-claims-{part}"] if mode == "prove" else []}))
 
 
 if __name__ == "__main__" and "CANDIDATES" not in globals(): build(*sys.argv[2:5])
