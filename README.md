@@ -24,7 +24,7 @@ A difference only counts if it shows up again in a fresh process with a differen
 Asta can use any model through opencode or a local llama-server. I also trained one for it: Qwen3-4B-Instruct-2507 with a LoRA adapter (rank 16), in two steps on Kaggle's free T4s.
 
 - Warm-up: supervised training on the model's own scripts that proved planted bugs. There were 672 of them, from 1,231 bugs planted in 9 libraries that aren't used for testing.
-- Reinforcement learning: a GRPO-style loop for 59 steps, about 3.2 hours. The reward comes from running each script on both copies. On the training bugs it moved from proving a bug in about 65% of tries to about 79%.
+- Reinforcement learning: a GRPO-style loop for 59 steps, about 3.2 hours. The reward comes from running each script on both copies. The gain was small: 71% of tries proved the bug over the first 15 steps and 78% over the last 15, on bugs the model could already solve some of the time. It didn't carry over to planted bugs from libraries it hadn't seen (79 of 239 before training, 76 after).
 
 SymPy was never used for training. The adapter isn't published.
 
@@ -75,7 +75,34 @@ There were 40 fixes and 19 refactors from sqlalchemy, xarray, sphinx, astroid, p
 
 This is the weak spot. In 23 of the 40 fixes, none of the project's tests reached the changed function, so the search had nothing to start from. Training didn't help here, and the trained model added two false alarms: a NamedTuple that only differs in its repr, and a comparison of an object's internals. Per-case notes are in `results/exam/README.md`.
 
+### The same six projects again, after more work
+
+Those cases were already used up, so this isn't a fresh score. It only shows what changed. Asta can now find tests that reach a function without naming it, and run them under pytest.
+
+| search alone | fixes proven (of 40) | refactors flagged (of 19) |
+|---|---|---|
+| at the exam | 5 | 2 |
+| re-run on 22 December | 9 | 4 |
+| the same run, without differences that are only internal | 7 | 3 |
+
+I read the new hits by hand. Two of the four new fixes were real bugs (a Sphinx text wrapper that never stops, and pylint using one process inside a container). The other two only noticed that a private helper was called a different number of times or returned other helper functions. Those no longer count, which gives the last row. That row was worked out from the saved results and not run again.
+
+### Against CodeRabbit
+
+CodeRabbit reviewed 20 of the SymPy bugs and 10 of the refactors.
+
+| | bugs caught (of 20) | refactors flagged (of 10) |
+|---|---|---|
+| CodeRabbit | 13 | 0 |
+| Asta, search alone | 7 | 0 |
+| Asta, search + DeepSeek V4.1 Flash | 15 | not measured |
+
+Asta's 15 each come with a script that shows the bug, and hits I doubted by hand are left out. This is not a clean win, though. Asta was improved while looking at these bugs, 20 is a small number, and the first time it ran on them it got 8. With its own 4B model instead of DeepSeek it doesn't beat CodeRabbit. A fair rematch needs bugs neither has seen.
+
 ## What's not done
+
+- The next round of training uses real bugs from the history of 24 projects that aren't in any test. The planted ones were one-character changes, and they didn't teach much about real ones.
+- Lint is only Ruff's new warnings, and nothing has been trained to make code faster yet.
 
 - DeepSeek isn't in the exam: its free tier was rate-limited for most of the night. GPT-6 Luna was run on what Asta missed, and took it to 40 of 60 on SymPy (37 clearly real) and 13 of 40 on the six projects (11 clearly real). Details in `results/exam/README.md`.
 - 55 of 60 was the goal. Asta with its own trained model got 32 of 60 on SymPy and 6 of 40 on the six projects. A much larger hosted model still finds more of what's left.

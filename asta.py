@@ -486,9 +486,10 @@ def covering(ch, root, python=sys.executable, sandbox=True, budget=240):
 
 def replayed(pair, ch, ids, budget=120):
     """Runs the tests that reach the function under pytest itself, so their fixtures work, on both versions and twice each with another hash seed.
-    A test in which the function steadily returns or raises something else, or that now fails, shows the change."""
+    A test in which the function steadily returns or raises something else, or that now fails, shows the change.
+    Being called more or less often, or handing back other helper functions, is only how the code works inside, so that is minor."""
     if not ch["old"] or not ch["new"]: return None
-    got = []
+    got, small = [], None; bare = lambda t: re.sub(r"(<function \S+ at 0x>(, )?)+", "<functions>", t)
     for tree in pair.trees:
         for seed in ("0", "7"):
             try: got.append(json.loads(under_pytest(tree, ch, {"ASTA_NAME": ch["name"], "PYTHONHASHSEED": seed}, list(ids), *pair.how, budget) or "{}"))
@@ -497,11 +498,15 @@ def replayed(pair, ch, ids, budget=120):
     for t in ids:
         x, y = a.get(t), b.get(t)
         if not x or not y or x != a2.get(t) or y != b2.get(t) or x == y: continue
+        inside = False
         if x.get("outcome") != y.get("outcome"): kind, old, new = f"the test now {'fails' if y.get('outcome') == 'failed' else 'passes'}", x.get("outcome"), y.get("outcome")
         else:
             i = next((i for i, (p, q) in enumerate(zip(x["calls"], y["calls"])) if p != q), min(len(x["calls"]), len(y["calls"]))); old, new = (x["calls"][i:i + 1] or ["no call"])[0], (y["calls"][i:i + 1] or ["no call"])[0]
-            kind = "now crashes" if new == "raised" and old != "raised" else "now gives a different result"
-        return {"kind": kind, "case": {"setup": "", "code": "result = None", "pkg": "", "test": t}, "old": f"{ch['name']} gave {old}", "new": f"{ch['name']} gave {new}", "odd": False}
+            kind = "now crashes" if new == "raised" and old != "raised" else "now gives a different result"; inside = "no call" in (old, new) or bare(old) == bare(new)
+        hit = {"kind": kind, "case": {"setup": "", "code": "result = None", "pkg": "", "test": t}, "old": f"{ch['name']} gave {old}", "new": f"{ch['name']} gave {new}", "odd": inside}
+        if not inside: return hit
+        small = small or hit
+    return small
 
 
 def scout(pair, ch, root, budget):
@@ -567,14 +572,15 @@ def made(root, ch, most=24):
 def check(pair, ch, root, budget=60, first=(), stats=None, cover=False):
     """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
     When no test reached the function, calls built from its signature go first. On practice data they added one proof in 40 and cost time when tests did reach it."""
-    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
+    stats = stats if stats is not None else {}; t0 = time.time(); small = None; reached, broke = scout(pair, ch, root, budget * .3)
     if not reached and not broke and cover and (found := covering(ch, root, *pair.how)):
         ch["covered"] = found; ch.pop("scouted")
-        if hit := replayed(pair, ch, found): stats["covered"] = len(found); return hit
+        small = replayed(pair, ch, found)
+        if small and not small["odd"]: stats["covered"] = len(found); return small
         t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); reached = reached or {short(n) for n in found}
     stats["covered"] = len(ch.get("covered", ())); guessed = [] if reached else made(root, ch); stats["made"] = len(guessed)
     stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
-    return hit if hit and not hit.get("odd") else broke or hit
+    return hit if hit and not hit.get("odd") else broke or hit or small
 
 
 NUMBER = re.compile(r"-?\d+\.\d*(?:e[+-]?\d+)?|-?\d+e[+-]?\d+")

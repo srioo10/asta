@@ -307,3 +307,11 @@ def test_running_the_suite_finds_tests_that_reach_a_private_helper(tmp_path):
     try: hit = b.check(pair, ch, new, 30, stats=stats, cover=True)
     finally: pair.close()
     assert stats["covered"] == 1 and hit["case"]["test"] == "tests/test_api.py::test_area" and hit["old"].endswith("14") and hit["new"].endswith("7"), (stats, hit)
+
+
+@pytest.mark.parametrize("old, new, minor", [(["1"], [], True), (["(<function f.<locals>.a at 0x>, <function f.<locals>.b at 0x>)"], ["(<function f.<locals>.a at 0x>)"], True), (["1"], ["2"], False)])
+def test_calls_and_helper_functions_are_inside_business(monkeypatch, old, new, minor):
+    logs = [__import__("json").dumps({"t.py::t": {"calls": c, "outcome": "passed"}}) for c in (old, old, new, new)]
+    monkeypatch.setattr(b, "under_pytest", lambda *a: logs.pop(0))
+    pair = type("P", (), {"trees": ("o", "n"), "how": (sys.executable, True)})
+    assert b.replayed(pair, {"name": "f", "old": "x", "new": "y"}, ["t.py::t"])["odd"] is minor

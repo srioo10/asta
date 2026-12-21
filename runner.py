@@ -9,6 +9,7 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]; sys.dont_write_bytecode = True
 
 def show(x, deep=True):
     if isinstance(x, (set, frozenset)): return type(x).__name__ + str(sorted(show(i, False) for i in x))
+    if type(x) is type(iter(set())): return "set_iterator" + str(sorted(show(i, False) for i in itertools.islice(x, 5000)))      # a set has no order, so walking one hasn't either
     if hasattr(x, "__next__"): return type(x).__name__ + show(list(itertools.islice(x, 50)))
     text = repr(vars(x)) if deep and type(x).__repr__ is object.__repr__ and hasattr(x, "__dict__") else repr(x)
     return clean(text)

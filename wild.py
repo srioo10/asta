@@ -13,8 +13,15 @@ from pathlib import Path
 REPOS = {"sqlalchemy/sqlalchemy": "greenlet typing_extensions", "pydata/xarray": "numpy pandas packaging scipy dask netCDF4", "dask/dask": "numpy pandas pyarrow cloudpickle partd toolz pyyaml click fsspec distributed", "pygments/pygments": "wcag-contrast-ratio",
          "sphinx-doc/sphinx": "sphinx defusedxml html5lib cython setuptools", "pylint-dev/astroid": "typing-extensions numpy attrs", "pylint-dev/pylint": "astroid isort mccabe tomlkit platformdirs dill requests GitPython", "pallets/werkzeug": "markupsafe ephemeral-port-reserve cryptography watchdog pytest-timeout", "Textualize/rich": "pygments markdown-it-py attrs"}
 EXAM2 = {"pallets/click": "", "pallets/jinja": "markupsafe", "networkx/networkx": "numpy scipy", "python-attrs/attrs": "", "marshmallow-code/marshmallow": "", "pypa/packaging": ""}      # picked 2026-12-21 for the second exam, after the first was spent
+PRACTISE_ON = {"tobymao/sqlglot": "sqlglot duckdb pandas", "py-pdf/pypdf": "pypdf pillow cryptography", "fonttools/fonttools": "fonttools brotli zopfli unicodedata2 lxml", "hgrecco/pint": "pint numpy babel uncertainties", "psf/black": "black aiohttp",
+               "scrapy/scrapy": "scrapy testfixtures pytest-twisted", "pytest-dev/pytest": "pytest attrs xmlschema", "PyCQA/isort": "isort natsort", "lark-parser/lark": "lark regex interegular", "encode/httpx": "httpx trio trustme uvicorn chardet zstandard brotli",
+               "Kludex/starlette": "starlette httpx itsdangerous jinja2 python-multipart anyio trio", "python-jsonschema/jsonschema": "jsonschema", "Python-Markdown/markdown": "markdown", "arrow-py/arrow": "arrow pytz simplejson dateparser pytest-mock", "agronholm/anyio": "anyio trio trustme psutil",
+               "hynek/structlog": "structlog freezegun pretend pytest-asyncio", "getsentry/responses": "responses tomli-w pytest-httpserver", "rthalley/dnspython": "dnspython trio httpx", "Textualize/textual": "textual pytest-asyncio textual-dev", "sqlfluff/sqlfluff": "sqlfluff",
+               "fastapi/fastapi": "fastapi httpx dirty-equals inline-snapshot python-multipart orjson sqlmodel", "pallets/flask": "flask asgiref", "psf/requests": "requests pytest-httpbin pytest-mock trustme PySocks", "beetbox/beets": "beets responses pillow"}      # real bugs to train on. None of them is in a test set
+assert not PRACTISE_ON.keys() & (REPOS.keys() | EXAM2.keys())
 REPOS |= EXAM2
 PRACTICE = {"dask/dask", "Textualize/rich", "pygments/pygments"}                  # split before Asta ran on any of them: these three are for fixing what breaks, the other six are the test
+SINCE, SECONDS = "2025-06-01", 5400
 BUGS, SAFE, TRIES = 8, 4, 90                            # wanted per project, and how many commits to try for them
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regression|crash|incorrect|wrong)\b", re.I); CALM = re.compile(r"\b(refactor|simplif|clean ?up|rename|reorgani|type hints?|annotat|typing|modernize)", re.I); NOT = re.compile(r"\b(typos?|docs?|docstring|ci|changelog|lint|mypy|pyright|tests?|flaky|release|bump|workflow|revert)\b", re.I)
 
@@ -39,11 +46,11 @@ def touched(before, after):
 
 def dig_up(repo, work):
     import asta as b
-    name = repo.split("/")[1]; git = work / name; subprocess.run(["git", "clone", "-q", "--shallow-since=2025-06-01", "--single-branch", f"https://github.com/{repo}.git", str(git)], check=True)
+    name = repo.split("/")[1]; git = work / name; subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{repo}.git", str(git)], check=True)
     out, tried, t0 = {"fix": [], "refactor": []}, {"fix": 0, "refactor": 0}, time.time()
     for row in b.git(git, "log", "--no-merges", "--format=%H%x09%P%x09%cs%x09%s").splitlines():
         sha, parent, date, title = row.split("\t", 3); kind = "fix" if FIX.search(title) and not NOT.search(title) else "refactor" if CALM.search(title) and not FIX.search(title) else None
-        if not kind or not parent or len(out[kind]) >= (BUGS if kind == "fix" else SAFE) or tried[kind] >= TRIES or time.time() - t0 > 5400: continue
+        if not kind or not parent or len(out[kind]) >= (BUGS if kind == "fix" else SAFE) or tried[kind] >= TRIES or time.time() - t0 > SECONDS: continue
         try: files = b.git(git, "diff", "--name-only", "--diff-filter=AM", parent, sha).split()
         except subprocess.CalledProcessError: continue                                                # the edge of the shallow clone
         code = [f for f in files if f.endswith(".py") and not is_test(f) and not re.search(r"(^|/)(docs?|examples?|benchmarks?|asv_bench|tools|scripts)/|setup\.py", f)]; tests = [f for f in files if f.endswith(".py") and is_test(f)]
@@ -69,7 +76,7 @@ def dig_up(repo, work):
 
 
 def mine(only=None):
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False)
+    for w in ["pytest pytest-xdist hypothesis", *REPOS.values()]: w and subprocess.run([sys.executable, "-m", "pip", "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project and not all of them
     work = Path("/tmp/wild"); work.mkdir(); done = []
     def one(r):
         try: done.append(dig_up(r, work))
@@ -78,10 +85,16 @@ def mine(only=None):
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, only or [r for r in REPOS if r not in EXAM2]))
 
 
+def mine_training():
+    """Many real bugs instead of a few: the planted ones taught the model a skill that didn't carry over to libraries it hadn't seen."""
+    global REPOS, SINCE, SECONDS, BUGS, SAFE, TRIES
+    REPOS, SINCE, SECONDS, BUGS, SAFE, TRIES = PRACTISE_ON, "2023-01-01", 5400, 60, 6, 400; mine(list(PRACTISE_ON))
+
+
 def copies(c, work):
     import asta as b
     git = work / c["repo"].split("/")[1]; d = work / "cases" / f"{git.name}-{c['sha'][:8]}"
-    if not git.exists(): subprocess.run(["git", "clone", "-q", "--shallow-since=2025-06-01", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
+    if not git.exists(): subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
     if not d.exists():
         for side, ref in (("old", c["sha"]), ("new", c["parent"])) if c["kind"] == "fix" else (("old", c["parent"]), ("new", c["sha"])): b.export(git, ref, d / side)
     return d / "old", d / "new"
@@ -140,7 +153,7 @@ def table(wild, searched, out=None):
 def build(mode, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}
     cases = [] if mode.startswith("mine") else json.loads((here / f"results/wild_{mode}.json").read_text())
-    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{dict(mine='mine()', mine2='mine(list(EXAM2))').get(mode, 'search()')}\n")
+    (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{dict(mine='mine()', mine2='mine(list(EXAM2))', minetrain='mine_training()').get(mode, 'search()')}\n")
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 

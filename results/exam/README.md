@@ -53,3 +53,7 @@ Luna got one reply per function (Qwen got four), with the same prompt Qwen got, 
 | + Luna, only the ones I'd call clearly real | 37 | 11 |
 
 Read by hand. Clear: a05b0f13 (subs recursion), df65e155 (Equivalent drops a term), ad0c4cfb (function_range goes to floats), ed59bde0, f6929b52, cad3c43f (sphinx TextWrapper hangs), cf2984c3 (ExcludeConstraint loses info), c5215b8e (drop_sel crash on repeated labels), 4eba519b (integrate of booleans gives 0.5, should be 1), bb807eff (astroid inference error). Weak or doubtful: 0eb43346 (the buggy side says an empty Sum is zero, which is arguably right), ee699d48 (only left unsimplified), bc771c73 (odd dontcare input), 70a5254c (only the dtype differs), 0cc44c22 (calls a keyword the fix added).
+
+## Re-run on 22 December (not an exam)
+
+`sealed_search_rerun.json` is the search at commit 119f45e on the same six projects: 9 of 40 fixes, 4 of 19 refactors. New fixes, read by hand: cad3c43f (hang) and 5b22bc1f (pylint `--jobs=0`) are real. 0dcfa5e9 (other helper functions returned) and 09e9906a (a private function called or not) only show internals. New refactor flags: 0a4b378b is also only "called or not", a1639a7c returns a dict with fewer keys. Differences like the three internal ones are now marked minor.

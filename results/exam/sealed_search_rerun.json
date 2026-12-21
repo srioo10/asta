@@ -1,0 +1,1838 @@
+[
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "9af5b469df42c810c62453661c1974c0f254e674",
+  "title": "Derive JS class name from stemmer filename to fix Chinese search (#14416)",
+  "date": "2026-07-22",
+  "functions": [
+   {
+    "name": "IndexBuilder.get_js_stemmer_code",
+    "hit": null,
+    "stats": {
+     "covered": 9,
+     "made": 0,
+     "tests": 9,
+     "runs": 2756,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 128
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "2ac430c6df2ebd2bf3205386b8464ffb3df69035",
+  "title": "Fix autodoc event handler in sphinx.ext.napoleon (#14127)",
+  "date": "2025-11-30",
+  "functions": [
+   {
+    "name": "GoogleDocstring.__init__",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "import re\nfrom collections import namedtuple\nfrom inspect import cleandoc\nfrom textwrap import dedent\nfrom unittest import mock\nimport pytest\nfrom sphinx.ext.napoleon import Config\nfrom sphinx.ext.napoleon.docstring import GoogleDocstring, NumpyDocstring, _convert_type_spec, _recombine_set_tokens, _token_type, _tokenize_type_spec\nfrom tests.test_ext_napoleon.pep526_data_google import PEP526GoogleClass\nfrom tests.test_ext_napoleon.pep526_data_numpy import PEP526NumpyClass\nclass NamedtupleSubclass(namedtuple('NamedtupleSubclass', ('attr1', 'attr2'))):\n    \"\"\"Sample namedtuple subclass\n\n    Attributes\n    ----------\n    attr1 : Arbitrary type\n        Quick description of attr1\n    attr2 : Another arbitrary type\n        Quick description of attr2\n    attr3 : Type\n\n        Adds a newline after the type\n\n    \"\"\"\n    __slots__ = ()\n\n    def __new__(cls, attr1, attr2=None):\n        return super().__new__(cls, attr1, attr2)\nclass TestNamedtupleSubclass:\n\n    def test_attributes_docstring(self):\n        config = Config()\n        actual = NumpyDocstring(cleandoc(NamedtupleSubclass.__doc__), config=config, app=None, what='class', name='NamedtupleSubclass', obj=NamedtupleSubclass)\n        expected = 'Sample namedtuple subclass\\n\\n.. attribute:: attr1\\n\\n   Quick description of attr1\\n\\n   :type: Arbitrary type\\n\\n.. attribute:: attr2\\n\\n   Quick description of attr2\\n\\n   :type: Another arbitrary type\\n\\n.. attribute:: attr3\\n\\n   Adds a newline after the type\\n\\n   :type: Type\\n'\n        assert str(actual) == expected\nclass TestInlineAttribute:\n    inline_google_docstring = 'inline description with ``a : in code``, a :ref:`reference`, a `link <https://foo.bar>`_, a :meta public:, a :meta field: value and an host:port and HH:MM strings.'\n\n    @staticmethod\n    def _docstring(source):\n        rst = GoogleDocstring(source, config=Config(), app=None, what='attribute', name='some_data', obj=0)\n        return str(rst)\n\n    def test_class_data_member(self):\n        source = 'data member description:\\n\\n- a: b'\n        actual = self._docstring(source).splitlines()\n        assert actual == ['data member description:', '', '- a: b']\n\n    def test_class_data_member_inline(self):\n        source = f'CustomType: {self.inline_google_docstring}'\n        actual = self._docstring(source).splitlines()\n        assert actual == [self.inline_google_docstring, '', ':type: CustomType']\n\n    def test_class_data_member_inline_no_type(self):\n        source = self.inline_google_docstring\n        actual = self._docstring(source).splitlines()\n        assert actual == [source]\n\n    def test_class_data_member_inline_ref_in_type(self):\n        source = f':py:class:`int`: {self.inline_google_docstring}'\n        actual = self._docstring(source).splitlines()\n        assert actual == [self.inline_google_docstring, '', ':type: :py:class:`int`']\nclass TestGoogleDocstring:\n    docstrings = [('Single line summary', 'Single line summary'), ('\\n        Single line summary\\n\\n        Extended description\\n\\n        ', '\\n        Single line summary\\n\\n        Extended description\\n        '), ('\\n        Single line summary\\n\\n        Args:\\n          arg1(str):Extended\\n            description of arg1\\n        ', '\\n        Single line summary\\n\\n        :Parameters: **arg1** (*str*) -- Extended\\n                     description of arg1\\n        '), ('\\n        Single line summary\\n\\n        Args:\\n          arg1(str):Extended\\n            description of arg1\\n          arg2 ( int ) : Extended\\n            description of arg2\\n\\n        Keyword Args:\\n          kwarg1(str):Extended\\n            description of kwarg1\\n          kwarg2 ( int ) : Extended\\n            description of kwarg2', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (*str*) -- Extended\\n                       description of arg1\\n                     * **arg2** (*int*) -- Extended\\n                       description of arg2\\n\\n        :Keyword Arguments: * **kwarg1** (*str*) -- Extended\\n                              description of kwarg1\\n                            * **kwarg2** (*int*) -- Extended\\n                              description of kwarg2\\n        '), ('\\n        Single line summary\\n\\n        Arguments:\\n          arg1(str):Extended\\n            description of arg1\\n          arg2 ( int ) : Extended\\n            description of arg2\\n\\n        Keyword Arguments:\\n          kwarg1(str):Extended\\n            description of kwarg1\\n          kwarg2 ( int ) : Extended\\n            description of kwarg2', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (*str*) -- Extended\\n                       description of arg1\\n                     * **arg2** (*int*) -- Extended\\n                       description of arg2\\n\\n        :Keyword Arguments: * **kwarg1** (*str*) -- Extended\\n                              description of kwarg1\\n                            * **kwarg2** (*int*) -- Extended\\n                              description of kwarg2\\n        '), ('\\n        Single line summary\\n\\n        Return:\\n          str:Extended\\n          description of return value\\n        ', '\\n        Single line summary\\n\\n        :returns: *str* -- Extended\\n                  description of return value\\n        '), ('\\n        Single line summary\\n\\n        Returns:\\n          str:Extended\\n          description of return value\\n        ', '\\n        Single line summary\\n\\n        :returns: *str* -- Extended\\n                  description of return value\\n        '), ('\\n        Single line summary\\n\\n        Returns:\\n          Extended\\n          description of return value\\n        ', '\\n        Single line summary\\n\\n        :returns: Extended\\n                  description of return value\\n        '), ('\\n        Single line summary\\n\\n        Returns:\\n          Extended\\n        ', '\\n        Single line summary\\n\\n        :returns: Extended\\n        '), ('\\n        Single line summary\\n\\n        Args:\\n          arg1(str):Extended\\n            description of arg1\\n          *args: Variable length argument list.\\n          **kwargs: Arbitrary keyword arguments.\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (*str*) -- Extended\\n                       description of arg1\\n                     * **\\\\*args** -- Variable length argument list.\\n                     * **\\\\*\\\\*kwargs** -- Arbitrary keyword arguments.\\n        '), ('\\n        Single line summary\\n\\n        Args:\\n          arg1 (list(int)): Description\\n          arg2 (list[int]): Description\\n          arg3 (dict(str, int)): Description\\n          arg4 (dict[str, int]): Description\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (*list(int)*) -- Description\\n                     * **arg2** (*list[int]*) -- Description\\n                     * **arg3** (*dict(str, int)*) -- Description\\n                     * **arg4** (*dict[str, int]*) -- Description\\n        '), ('\\n        Single line summary\\n\\n        Receive:\\n          arg1 (list(int)): Description\\n          arg2 (list[int]): Description\\n        ', '\\n        Single line summary\\n\\n        :Receives: * **arg1** (*list(int)*) -- Description\\n                   * **arg2** (*list[int]*) -- Description\\n        '), ('\\n        Single line summary\\n\\n        Receives:\\n          arg1 (list(int)): Description\\n          arg2 (list[int]): Description\\n        ', '\\n        Single line summary\\n\\n        :Receives: * **arg1** (*list(int)*) -- Description\\n                   * **arg2** (*list[int]*) -- Description\\n        '), ('\\n        Single line summary\\n\\n        Yield:\\n          str:Extended\\n          description of yielded value\\n        ', '\\n        Single line summary\\n\\n        :Yields: *str* -- Extended\\n                 description of yielded value\\n        '), ('\\n        Single line summary\\n\\n        Yields:\\n          Extended\\n          description of yielded value\\n        ', '\\n        Single line summary\\n\\n        :Yields: Extended\\n                 description of yielded value\\n        '), ('\\n        Single line summary\\n\\n        Args:\\n\\n          arg1 (list of str): Extended\\n              description of arg1.\\n          arg2 (tuple of int): Extended\\n              description of arg2.\\n          arg3 (tuple of list of float): Extended\\n              description of arg3.\\n          arg4 (int, float, or list of bool): Extended\\n              description of arg4.\\n          arg5 (list of int, float, or bool): Extended\\n              description of arg5.\\n          arg6 (list of int or float): Extended\\n              description of arg6.\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (*list of str*) -- Extended\\n                       description of arg1.\\n                     * **arg2** (*tuple of int*) -- Extended\\n                       description of arg2.\\n                     * **arg3** (*tuple of list of float*) -- Extended\\n                       description of arg3.\\n                     * **arg4** (*int, float, or list of bool*) -- Extended\\n                       description of arg4.\\n                     * **arg5** (*list of int, float, or bool*) -- Extended\\n                       description of arg5.\\n                     * **arg6** (*list of int or float*) -- Extended\\n                       description of arg6.\\n        ')]\n\n    def test_sphinx_admonitions(self):\n        admonition_map = {'Attention': 'attention', 'Caution': 'caution', 'Danger': 'danger', 'Error': 'error', 'Hint': 'hint', 'Important': 'important', 'Note': 'note', 'Tip': 'tip', 'Todo': 'todo', 'Warning': 'warning', 'Warnings': 'warning'}\n        config = Config()\n        for section, admonition in admonition_map.items():\n            actual = GoogleDocstring(f'{section}:\\n    this is the first line\\n\\n    and this is the second line\\n', config)\n            expect = f'.. {admonition}::\\n\\n   this is the first line\\n   \\n   and this is the second line\\n'\n            assert str(actual) == expect\n            actual = GoogleDocstring(f'{section}:\\n    this is a single line\\n', config)\n            expect = f'.. {admonition}:: this is a single line\\n'\n            assert str(actual) == expect\n\n    def test_docstrings(self):\n        config = Config(napoleon_use_param=False, napoleon_use_rtype=False, napoleon_use_keyword=False)\n        for docstring, expected in self.docstrings:\n            actual = GoogleDocstring(dedent(docstring), config)\n            expected = dedent(expected)\n            assert str(actual) == expected\n\n    def test_parameters_with_class_reference(self):\n        docstring = 'Construct a new XBlock.\\n\\nThis class should only be used by runtimes.\\n\\nArguments:\\n    runtime (:py:class:`~typing.Dict`\\\\[:py:class:`int`,:py:class:`str`\\\\]): Use it to\\n        access the environment. It is available in XBlock code\\n        as ``self.runtime``.\\n\\n    field_data (:py:class:`FieldData`): Interface used by the XBlock\\n        fields to access their data from wherever it is persisted.\\n\\n    scope_ids (:py:class:`ScopeIds`): Identifiers needed to resolve scopes.\\n\\n'\n        actual = GoogleDocstring(docstring)\n        expected = 'Construct a new XBlock.\\n\\nThis class should only be used by runtimes.\\n\\n:param runtime: Use it to\\n                access the environment. It is available in XBlock code\\n                as ``self.runtime``.\\n:type runtime: :py:class:`~typing.Dict`\\\\[:py:class:`int`,:py:class:`str`\\\\]\\n:param field_data: Interface used by the XBlock\\n                   fields to access their data from wherever it is persisted.\\n:type field_data: :py:class:`FieldData`\\n:param scope_ids: Identifiers needed to resolve scopes.\\n:type scope_ids: :py:class:`ScopeIds`\\n'\n        assert str(actual) == expected\n\n    def test_attributes_with_class_reference(self):\n        docstring = 'Attributes:\\n    in_attr(:py:class:`numpy.ndarray`): super-dooper attribute\\n'\n        actual = GoogleDocstring(docstring)\n        expected = '.. attribute:: in_attr\\n\\n   super-dooper attribute\\n\\n   :type: :py:class:`numpy.ndarray`\\n'\n        assert str(actual) == expected\n        docstring = 'Attributes:\\n    in_attr(numpy.ndarray): super-dooper attribute\\n'\n        actual = GoogleDocstring(docstring)\n        expected = '.. attribute:: in_attr\\n\\n   super-dooper attribute\\n\\n   :type: numpy.ndarray\\n'\n\n    def test_attributes_with_use_ivar(self):\n        docstring = 'Attributes:\\n    foo (int): blah blah\\n    bar (str): blah blah\\n'\n        config = Config(napoleon_use_ivar=True)\n        actual = GoogleDocstring(docstring, config, obj=self.__class__)\n        expected = ':ivar foo: blah blah\\n:vartype foo: int\\n:ivar bar: blah blah\\n:vartype bar: str\\n'\n        assert str(actual) == expected\n\n    def test_code_block_in_returns_section(self):\n        docstring = '\\nReturns:\\n    foobar: foo::\\n\\n        codecode\\n        codecode\\n'\n        expected = '\\n:returns:\\n\\n          foo::\\n\\n              codecode\\n              codecode\\n:rtype: foobar\\n'\n        actual = GoogleDocstring(docstring)\n        assert str(actual) == expected\n\n    def test_colon_in_return_type(self):\n        docstring = 'Example property.\\n\\nReturns:\\n    :py:class:`~.module.submodule.SomeClass`: an example instance\\n    if available, None if not available.\\n'\n        expected = 'Example property.\\n\\n:returns: an example instance\\n          if available, None if not available.\\n:rtype: :py:class:`~.module.submodule.SomeClass`\\n'\n        actual = GoogleDocstring(docstring)\n        assert str(actual) == expected\n\n    def test_xrefs_in_return_type(self):\n        docstring = 'Example Function\\n\\nReturns:\\n    :py:class:`numpy.ndarray`: A :math:`n \\\\times 2` array containing\\n    a bunch of math items\\n'\n        expected = 'Example Function\\n\\n:returns: A :math:`n \\\\times 2` array containing\\n          a bunch of math items\\n:rtype: :py:class:`numpy.ndarray`\\n'\n        actual = GoogleDocstring(docstring)\n        assert str(actual) == expected\n\n    def test_raises_types(self):\n        docstrings = [(\"\\nExample Function\\n\\nRaises:\\n    RuntimeError:\\n        A setting wasn't specified, or was invalid.\\n    ValueError:\\n        Something something value error.\\n    :py:class:`AttributeError`\\n        errors for missing attributes.\\n    ~InvalidDimensionsError\\n        If the dimensions couldn't be parsed.\\n    `InvalidArgumentsError`\\n        If the arguments are invalid.\\n    :py:exc:`~ValueError`\\n        If the arguments are wrong.\\n\\n\", \"\\nExample Function\\n\\n:raises RuntimeError: A setting wasn't specified, or was invalid.\\n:raises ValueError: Something something value error.\\n:raises AttributeError: errors for missing attributes.\\n:raises ~InvalidDimensionsError: If the dimensions couldn't be parsed.\\n:raises InvalidArgumentsError: If the arguments are invalid.\\n:raises ~ValueError: If the arguments are wrong.\\n\"), ('\\nExample Function\\n\\nRaises:\\n    InvalidDimensionsError\\n\\n', '\\nExample Function\\n\\n:raises InvalidDimensionsError:\\n'), ('\\nExample Function\\n\\nRaises:\\n    Invalid Dimensions Error\\n\\n', '\\nExample Function\\n\\n:raises Invalid Dimensions Error:\\n'), ('\\nExample Function\\n\\nRaises:\\n    Invalid Dimensions Error: With description\\n\\n', '\\nExample Function\\n\\n:raises Invalid Dimensions Error: With description\\n'), (\"\\nExample Function\\n\\nRaises:\\n    InvalidDimensionsError: If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises InvalidDimensionsError: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises:\\n    Invalid Dimensions Error: If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises Invalid Dimensions Error: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises:\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises If the dimensions couldn't be parsed.:\\n\"), ('\\nExample Function\\n\\nRaises:\\n    :py:class:`exc.InvalidDimensionsError`\\n\\n', '\\nExample Function\\n\\n:raises exc.InvalidDimensionsError:\\n'), (\"\\nExample Function\\n\\nRaises:\\n    :py:class:`exc.InvalidDimensionsError`: If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises:\\n    :py:class:`exc.InvalidDimensionsError`: If the dimensions couldn't be parsed,\\n       then a :py:class:`exc.InvalidDimensionsError` will be raised.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed,\\n    then a :py:class:`exc.InvalidDimensionsError` will be raised.\\n\"), (\"\\nExample Function\\n\\nRaises:\\n    :py:class:`exc.InvalidDimensionsError`: If the dimensions couldn't be parsed.\\n    :py:class:`exc.InvalidArgumentsError`: If the arguments are invalid.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed.\\n:raises exc.InvalidArgumentsError: If the arguments are invalid.\\n\"), ('\\nExample Function\\n\\nRaises:\\n    :py:class:`exc.InvalidDimensionsError`\\n    :py:class:`exc.InvalidArgumentsError`\\n\\n', '\\nExample Function\\n\\n:raises exc.InvalidDimensionsError:\\n:raises exc.InvalidArgumentsError:\\n')]\n        for docstring, expected in docstrings:\n            actual = GoogleDocstring(docstring)\n            assert str(actual) == expected\n\n    def test_kwargs_in_arguments(self):\n        docstring = 'Allows to create attributes binded to this device.\\n\\nSome other paragraph.\\n\\nCode sample for usage::\\n\\n  dev.bind(loopback=Loopback)\\n  dev.loopback.configure()\\n\\nArguments:\\n  **kwargs: name/class pairs that will create resource-managers\\n    bound as instance attributes to this instance. See code\\n    example above.\\n'\n        expected = 'Allows to create attributes binded to this device.\\n\\nSome other paragraph.\\n\\nCode sample for usage::\\n\\n  dev.bind(loopback=Loopback)\\n  dev.loopback.configure()\\n\\n:param \\\\*\\\\*kwargs: name/class pairs that will create resource-managers\\n                   bound as instance attributes to this instance. See code\\n                   example above.\\n'\n        actual = GoogleDocstring(docstring)\n        assert str(actual) == expected\n\n    def test_section_header_formatting(self):\n        docstrings = [('\\nSummary line\\n\\nExample:\\n    Multiline reStructuredText\\n    literal code block\\n\\n', '\\nSummary line\\n\\n.. rubric:: Example\\n\\nMultiline reStructuredText\\nliteral code block\\n'), ('\\nSummary line\\n\\nExample::\\n\\n    Multiline reStructuredText\\n    literal code block\\n\\n', '\\nSummary line\\n\\nExample::\\n\\n    Multiline reStructuredText\\n    literal code block\\n'), ('\\nSummary line\\n\\n:Example:\\n\\n    Multiline reStructuredText\\n    literal code block\\n\\n', '\\nSummary line\\n\\n:Example:\\n\\n    Multiline reStructuredText\\n    literal code block\\n')]\n        for docstring, expected in docstrings:\n            actual = GoogleDocstring(docstring)\n            assert str(actual) == expected\n\n    def test_list_in_parameter_description(self):\n        docstring = 'One line summary.\\n\\nParameters:\\n    no_list (int):\\n    one_bullet_empty (int):\\n        *\\n    one_bullet_single_line (int):\\n        - first line\\n    one_bullet_two_lines (int):\\n        +   first line\\n            continued\\n    two_bullets_single_line (int):\\n        -  first line\\n        -  second line\\n    two_bullets_two_lines (int):\\n        * first line\\n          continued\\n        * second line\\n          continued\\n    one_enumeration_single_line (int):\\n        1.  first line\\n    one_enumeration_two_lines (int):\\n        1)   first line\\n             continued\\n    two_enumerations_one_line (int):\\n        (iii) first line\\n        (iv) second line\\n    two_enumerations_two_lines (int):\\n        a. first line\\n           continued\\n        b. second line\\n           continued\\n    one_definition_one_line (int):\\n        item 1\\n            first line\\n    one_definition_two_lines (int):\\n        item 1\\n            first line\\n            continued\\n    two_definitions_one_line (int):\\n        item 1\\n            first line\\n        item 2\\n            second line\\n    two_definitions_two_lines (int):\\n        item 1\\n            first line\\n            continued\\n        item 2\\n            second line\\n            continued\\n    one_definition_blank_line (int):\\n        item 1\\n\\n            first line\\n\\n            extra first line\\n\\n    two_definitions_blank_lines (int):\\n        item 1\\n\\n            first line\\n\\n            extra first line\\n\\n        item 2\\n\\n            second line\\n\\n            extra second line\\n\\n    definition_after_inline_text (int): text line\\n\\n        item 1\\n            first line\\n\\n    definition_after_normal_text (int):\\n        text line\\n\\n        item 1\\n            first line\\n'\n        expected = 'One line summary.\\n\\n:param no_list:\\n:type no_list: int\\n:param one_bullet_empty:\\n                         *\\n:type one_bullet_empty: int\\n:param one_bullet_single_line:\\n                               - first line\\n:type one_bullet_single_line: int\\n:param one_bullet_two_lines:\\n                             +   first line\\n                                 continued\\n:type one_bullet_two_lines: int\\n:param two_bullets_single_line:\\n                                -  first line\\n                                -  second line\\n:type two_bullets_single_line: int\\n:param two_bullets_two_lines:\\n                              * first line\\n                                continued\\n                              * second line\\n                                continued\\n:type two_bullets_two_lines: int\\n:param one_enumeration_single_line:\\n                                    1.  first line\\n:type one_enumeration_single_line: int\\n:param one_enumeration_two_lines:\\n                                  1)   first line\\n                                       continued\\n:type one_enumeration_two_lines: int\\n:param two_enumerations_one_line:\\n                                  (iii) first line\\n                                  (iv) second line\\n:type two_enumerations_one_line: int\\n:param two_enumerations_two_lines:\\n                                   a. first line\\n                                      continued\\n                                   b. second line\\n                                      continued\\n:type two_enumerations_two_lines: int\\n:param one_definition_one_line:\\n                                item 1\\n                                    first line\\n:type one_definition_one_line: int\\n:param one_definition_two_lines:\\n                                 item 1\\n                                     first line\\n                                     continued\\n:type one_definition_two_lines: int\\n:param two_definitions_one_line:\\n                                 item 1\\n                                     first line\\n                                 item 2\\n                                     second line\\n:type two_definitions_one_line: int\\n:param two_definitions_two_lines:\\n                                  item 1\\n                                      first line\\n                                      continued\\n                                  item 2\\n                                      second line\\n                                      continued\\n:type two_definitions_two_lines: int\\n:param one_definition_blank_line:\\n                                  item 1\\n\\n                                      first line\\n\\n                                      extra first line\\n:type one_definition_blank_line: int\\n:param two_definitions_blank_lines:\\n                                    item 1\\n\\n                                        first line\\n\\n                                        extra first line\\n\\n                                    item 2\\n\\n                                        second line\\n\\n                                        extra second line\\n:type two_definitions_blank_lines: int\\n:param definition_after_inline_text: text line\\n\\n                                     item 1\\n                                         first line\\n:type definition_after_inline_text: int\\n:param definition_after_normal_text: text line\\n\\n                                     item 1\\n                                         first line\\n:type definition_after_normal_text: int\\n'\n        config = Config(napoleon_use_param=True)\n        actual = GoogleDocstring(docstring, config)\n        assert str(actual) == expected\n        expected = 'One line summary.\\n\\n:Parameters: * **no_list** (*int*)\\n             * **one_bullet_empty** (*int*) --\\n\\n               *\\n             * **one_bullet_single_line** (*int*) --\\n\\n               - first line\\n             * **one_bullet_two_lines** (*int*) --\\n\\n               +   first line\\n                   continued\\n             * **two_bullets_single_line** (*int*) --\\n\\n               -  first line\\n               -  second line\\n             * **two_bullets_two_lines** (*int*) --\\n\\n               * first line\\n                 continued\\n               * second line\\n                 continued\\n             * **one_enumeration_single_line** (*int*) --\\n\\n               1.  first line\\n             * **one_enumeration_two_lines** (*int*) --\\n\\n               1)   first line\\n                    continued\\n             * **two_enumerations_one_line** (*int*) --\\n\\n               (iii) first line\\n               (iv) second line\\n             * **two_enumerations_two_lines** (*int*) --\\n\\n               a. first line\\n                  continued\\n               b. second line\\n                  continued\\n             * **one_definition_one_line** (*int*) --\\n\\n               item 1\\n                   first line\\n             * **one_definition_two_lines** (*int*) --\\n\\n               item 1\\n                   first line\\n                   continued\\n             * **two_definitions_one_line** (*int*) --\\n\\n               item 1\\n                   first line\\n               item 2\\n                   second line\\n             * **two_definitions_two_lines** (*int*) --\\n\\n               item 1\\n                   first line\\n                   continued\\n               item 2\\n                   second line\\n                   continued\\n             * **one_definition_blank_line** (*int*) --\\n\\n               item 1\\n\\n                   first line\\n\\n                   extra first line\\n             * **two_definitions_blank_lines** (*int*) --\\n\\n               item 1\\n\\n                   first line\\n\\n                   extra first line\\n\\n               item 2\\n\\n                   second line\\n\\n                   extra second line\\n             * **definition_after_inline_text** (*int*) -- text line\\n\\n               item 1\\n                   first line\\n             * **definition_after_normal_text** (*int*) -- text line\\n\\n               item 1\\n                   first line\\n'\n        config = Config(napoleon_use_param=False)\n        actual = GoogleDocstring(docstring, config)\n        assert str(actual) == expected\n\n    def test_custom_generic_sections(self):\n        docstrings = (('Really Important Details:\\n    You should listen to me!\\n', '.. rubric:: Really Important Details\\n\\nYou should listen to me!\\n'), ('Sooper Warning:\\n    Stop hitting yourself!\\n', ':Warns: **Stop hitting yourself!**\\n'), ('Params Style:\\n    arg1 (int): Description of arg1\\n    arg2 (str): Description of arg2\\n\\n', ':Params Style: * **arg1** (*int*) -- Description of arg1\\n               * **arg2** (*str*) -- Description of arg2\\n'), ('Returns Style:\\n    description of custom section\\n\\n', ':Returns Style: description of custom section\\n'))\n        test_config = Config(napoleon_custom_sections=['Really Important Details', ('Sooper Warning', 'warns'), ('Params Style', 'params_style'), ('Returns Style', 'returns_style')])\n        for docstring, expected in docstrings:\n            actual = GoogleDocstring(docstring, test_config)\n            assert str(actual) == expected\n\n    def test_noindex(self):\n        docstring = '\\nAttributes:\\n    arg\\n        description\\n\\nMethods:\\n    func(i, j)\\n        description\\n'\n        expected = '\\n.. attribute:: arg\\n   :no-index:\\n\\n   description\\n\\n.. method:: func(i, j)\\n   :no-index:\\n\\n   \\n   description\\n'\n        config = Config()\n        actual = GoogleDocstring(docstring, config=config, app=None, what='module', options={'no-index': True})\n        assert str(actual) == expected\n\n    def test_keywords_with_types(self):\n        docstring = 'Do as you please\\n\\nKeyword Args:\\n    gotham_is_yours (None): shall interfere.\\n'\n        actual = GoogleDocstring(docstring)\n        expected = 'Do as you please\\n\\n:keyword gotham_is_yours: shall interfere.\\n:kwtype gotham_is_yours: None\\n'\n        assert str(actual) == expected\n\n    def test_pep526_annotations(self):\n        config = Config(napoleon_attr_annotations=True)\n        actual = GoogleDocstring(cleandoc(PEP526GoogleClass.__doc__), config, app=None, what='class', obj=PEP526GoogleClass)\n        expected = 'Sample class with PEP 526 annotations and google docstring.\\n\\n.. attribute:: attr1\\n\\n   Attr1 description.\\n\\n   :type: int\\n\\n.. attribute:: attr2\\n\\n   Attr2 description.\\n\\n   :type: str\\n'\n        assert str(actual) == expected\n\n    def test_preprocess_types(self):\n        docstring = 'Do as you please\\n\\nYield:\\n   str:Extended\\n'\n        actual = GoogleDocstring(docstring)\n        expected = 'Do as you please\\n\\n:Yields: *str* -- Extended\\n'\n        assert str(actual) == expected\n        config = Config(napoleon_preprocess_types=True)\n        actual = GoogleDocstring(docstring, config)\n        expected = 'Do as you please\\n\\n:Yields: :py:class:`str` -- Extended\\n'\n        assert str(actual) == expected\nclass TestNumpyDocstring:\n    docstrings = [('Single line summary', 'Single line summary'), ('\\n        Single line summary\\n\\n        Extended description\\n\\n        ', '\\n        Single line summary\\n\\n        Extended description\\n        '), ('\\n        Single line summary\\n\\n        Parameters\\n        ----------\\n        arg1:str\\n            Extended\\n            description of arg1\\n        ', '\\n        Single line summary\\n\\n        :Parameters: **arg1** (:py:class:`str`) -- Extended\\n                     description of arg1\\n        '), ('\\n        Single line summary\\n\\n        Parameters\\n        ----------\\n        arg1:str\\n            Extended\\n            description of arg1\\n        arg2 : int\\n            Extended\\n            description of arg2\\n\\n        Keyword Arguments\\n        -----------------\\n          kwarg1:str\\n              Extended\\n              description of kwarg1\\n          kwarg2 : int\\n              Extended\\n              description of kwarg2\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (:py:class:`str`) -- Extended\\n                       description of arg1\\n                     * **arg2** (:py:class:`int`) -- Extended\\n                       description of arg2\\n\\n        :Keyword Arguments: * **kwarg1** (:py:class:`str`) -- Extended\\n                              description of kwarg1\\n                            * **kwarg2** (:py:class:`int`) -- Extended\\n                              description of kwarg2\\n        '), ('\\n        Single line summary\\n\\n        Return\\n        ------\\n        str\\n            Extended\\n            description of return value\\n        ', '\\n        Single line summary\\n\\n        :returns: :py:class:`str` -- Extended\\n                  description of return value\\n        '), ('\\n        Single line summary\\n\\n        Returns\\n        -------\\n        str\\n            Extended\\n            description of return value\\n        ', '\\n        Single line summary\\n\\n        :returns: :py:class:`str` -- Extended\\n                  description of return value\\n        '), ('\\n        Single line summary\\n\\n        Parameters\\n        ----------\\n        arg1:str\\n             Extended description of arg1\\n        *args:\\n            Variable length argument list.\\n        **kwargs:\\n            Arbitrary keyword arguments.\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (:py:class:`str`) -- Extended description of arg1\\n                     * **\\\\*args** -- Variable length argument list.\\n                     * **\\\\*\\\\*kwargs** -- Arbitrary keyword arguments.\\n        '), ('\\n        Single line summary\\n\\n        Parameters\\n        ----------\\n        arg1:str\\n             Extended description of arg1\\n        *args, **kwargs:\\n            Variable length argument list and arbitrary keyword arguments.\\n        ', '\\n        Single line summary\\n\\n        :Parameters: * **arg1** (:py:class:`str`) -- Extended description of arg1\\n                     * **\\\\*args, \\\\*\\\\*kwargs** -- Variable length argument list and arbitrary keyword arguments.\\n        '), ('\\n        Single line summary\\n\\n        Receive\\n        -------\\n        arg1:str\\n            Extended\\n            description of arg1\\n        arg2 : int\\n            Extended\\n            description of arg2\\n        ', '\\n        Single line summary\\n\\n        :Receives: * **arg1** (:py:class:`str`) -- Extended\\n                     description of arg1\\n                   * **arg2** (:py:class:`int`) -- Extended\\n                     description of arg2\\n        '), ('\\n        Single line summary\\n\\n        Receives\\n        --------\\n        arg1:str\\n            Extended\\n            description of arg1\\n        arg2 : int\\n            Extended\\n            description of arg2\\n        ', '\\n        Single line summary\\n\\n        :Receives: * **arg1** (:py:class:`str`) -- Extended\\n                     description of arg1\\n                   * **arg2** (:py:class:`int`) -- Extended\\n                     description of arg2\\n        '), ('\\n        Single line summary\\n\\n        Yield\\n        -----\\n        str\\n            Extended\\n            description of yielded value\\n        ', '\\n        Single line summary\\n\\n        :Yields: :py:class:`str` -- Extended\\n                 description of yielded value\\n        '), ('\\n        Single line summary\\n\\n        Yields\\n        ------\\n        str\\n            Extended\\n            description of yielded value\\n        ', '\\n        Single line summary\\n\\n        :Yields: :py:class:`str` -- Extended\\n                 description of yielded value\\n        ')]\n\n    def test_sphinx_admonitions(self):\n        admonition_map = {'Attention': 'attention', 'Caution': 'caution', 'Danger': 'danger', 'Error': 'error', 'Hint': 'hint', 'Important': 'important', 'Note': 'note', 'Tip': 'tip', 'Todo': 'todo', 'Warning': 'warning', 'Warnings': 'warning'}\n        config = Config()\n        for section, admonition in admonition_map.items():\n            underline = '-' * len(section)\n            actual = NumpyDocstring(f'{section}\\n{underline}\\n    this is the first line\\n\\n    and this is the second line\\n', config)\n            expect = f'.. {admonition}::\\n\\n   this is the first line\\n   \\n   and this is the second line\\n'\n            assert str(actual) == expect\n            actual = NumpyDocstring(f\"{section}\\n{'-' * len(section)}\\n    this is a single line\\n\", config)\n            expect = f'.. {admonition}:: this is a single line\\n'\n            assert str(actual) == expect\n\n    def test_docstrings(self):\n        config = Config(napoleon_use_param=False, napoleon_use_rtype=False, napoleon_use_keyword=False, napoleon_preprocess_types=True)\n        for docstring, expected in self.docstrings:\n            actual = NumpyDocstring(dedent(docstring), config)\n            expected = dedent(expected)\n            assert str(actual) == expected\n\n    def test_type_preprocessor(self):\n        docstring = dedent('\\n        Single line summary\\n\\n        Parameters\\n        ----------\\n        arg1:str\\n            Extended\\n            description of arg1\\n        ')\n        config = Config(napoleon_preprocess_types=False, napoleon_use_param=False)\n        actual = NumpyDocstring(docstring, config)\n        expected = dedent('\\n        Single line summary\\n\\n        :Parameters: **arg1** (*str*) -- Extended\\n                     description of arg1\\n        ')\n        assert str(actual) == expected\n\n    def test_parameters_with_class_reference(self):\n        docstring = 'Parameters\\n----------\\nparam1 : :class:`MyClass <name.space.MyClass>` instance\\n\\nOther Parameters\\n----------------\\nparam2 : :class:`MyClass <name.space.MyClass>` instance\\n\\n'\n        config = Config(napoleon_use_param=False)\n        actual = NumpyDocstring(docstring, config)\n        expected = ':Parameters: **param1** (:class:`MyClass <name.space.MyClass>` instance)\\n\\n:Other Parameters: **param2** (:class:`MyClass <name.space.MyClass>` instance)\\n'\n        assert str(actual) == expected\n        config = Config(napoleon_use_param=True)\n        actual = NumpyDocstring(docstring, config)\n        expected = ':param param1:\\n:type param1: :class:`MyClass <name.space.MyClass>` instance\\n\\n:param param2:\\n:type param2: :class:`MyClass <name.space.MyClass>` instance\\n'\n        assert str(actual) == expected\n\n    def test_multiple_parameters(self):\n        docstring = 'Parameters\\n----------\\nx1, x2 : array_like\\n    Input arrays, description of ``x1``, ``x2``.\\n\\n'\n        config = Config(napoleon_use_param=False)\n        actual = NumpyDocstring(docstring, config)\n        expected = ':Parameters: **x1, x2** (*array_like*) -- Input arrays, description of ``x1``, ``x2``.\\n'\n        assert str(actual) == expected\n        config = Config(napoleon_use_param=True)\n        actual = NumpyDocstring(dedent(docstring), config)\n        expected = ':param x1: Input arrays, description of ``x1``, ``x2``.\\n:type x1: array_like\\n:param x2: Input arrays, description of ``x1``, ``x2``.\\n:type x2: array_like\\n'\n        assert str(actual) == expected\n\n    def test_parameters_without_class_reference(self):\n        docstring = 'Parameters\\n----------\\nparam1 : MyClass instance\\n\\n'\n        config = Config(napoleon_use_param=False)\n        actual = NumpyDocstring(docstring, config)\n        expected = ':Parameters: **param1** (*MyClass instance*)\\n'\n        assert str(actual) == expected\n        config = Config(napoleon_use_param=True)\n        actual = NumpyDocstring(dedent(docstring), config)\n        expected = ':param param1:\\n:type param1: MyClass instance\\n'\n        assert str(actual) == expected\n\n    def test_see_also_refs(self):\n        docstring = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\nSee Also\\n--------\\nsome, other, funcs\\notherfunc : relationship\\n\\n'\n        actual = NumpyDocstring(docstring)\n        expected = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\n.. seealso::\\n\\n   :py:obj:`some`, :py:obj:`other`, :py:obj:`funcs`\\n   \\n   :py:obj:`otherfunc`\\n       relationship\\n'\n        assert str(actual) == expected\n        docstring = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\nSee Also\\n--------\\nsome, other, funcs\\notherfunc : relationship\\n\\n'\n        config = Config()\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'method')\n        expected = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\n.. seealso::\\n\\n   :py:obj:`some`, :py:obj:`other`, :py:obj:`funcs`\\n   \\n   :py:obj:`otherfunc`\\n       relationship\\n'\n        assert str(actual) == expected\n        docstring = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\nSee Also\\n--------\\nsome, other, :func:`funcs`\\notherfunc : relationship\\n\\n'\n        translations = {'other': 'MyClass.other', 'otherfunc': ':func:`~my_package.otherfunc`'}\n        config = Config(napoleon_type_aliases=translations)\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'method')\n        expected = 'numpy.multivariate_normal(mean, cov, shape=None, spam=None)\\n\\n.. seealso::\\n\\n   :py:obj:`some`, :py:obj:`MyClass.other`, :func:`funcs`\\n   \\n   :func:`~my_package.otherfunc`\\n       relationship\\n'\n        assert str(actual) == expected\n\n    def test_colon_in_return_type(self):\n        docstring = '\\nSummary\\n\\nReturns\\n-------\\n:py:class:`~my_mod.my_class`\\n    an instance of :py:class:`~my_mod.my_class`\\n'\n        expected = '\\nSummary\\n\\n:returns: an instance of :py:class:`~my_mod.my_class`\\n:rtype: :py:class:`~my_mod.my_class`\\n'\n        config = Config()\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'method')\n        assert str(actual) == expected\n\n    def test_underscore_in_attribute(self):\n        docstring = '\\nAttributes\\n----------\\n\\narg_ : type\\n    some description\\n'\n        expected = '\\n:ivar arg_: some description\\n:vartype arg_: type\\n'\n        config = Config(napoleon_use_ivar=True)\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'class')\n        assert str(actual) == expected\n\n    def test_underscore_in_attribute_strip_signature_backslash(self):\n        docstring = '\\nAttributes\\n----------\\n\\narg_ : type\\n    some description\\n'\n        expected = '\\n:ivar arg\\\\_: some description\\n:vartype arg\\\\_: type\\n'\n        config = Config(napoleon_use_ivar=True)\n        config.strip_signature_backslash = True\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'class')\n        assert str(actual) == expected\n\n    def test_return_types(self):\n        docstring = dedent('\\n            Returns\\n            -------\\n            DataFrame\\n                a dataframe\\n        ')\n        expected = dedent('\\n           :returns: a dataframe\\n           :rtype: :py:class:`~pandas.DataFrame`\\n        ')\n        translations = {'DataFrame': '~pandas.DataFrame'}\n        config = Config(napoleon_use_param=True, napoleon_use_rtype=True, napoleon_preprocess_types=True, napoleon_type_aliases=translations)\n        actual = NumpyDocstring(docstring, config)\n        assert str(actual) == expected\n\n    def test_yield_types(self):\n        docstring = dedent('\\n            Example Function\\n\\n            Yields\\n            ------\\n            scalar or array-like\\n                The result of the computation\\n        ')\n        expected = dedent('\\n            Example Function\\n\\n            :Yields: :term:`scalar` or :py:class:`array-like <numpy.ndarray>` -- The result of the computation\\n        ')\n        translations = {'scalar': ':term:`scalar`', 'array-like': ':py:class:`array-like <numpy.ndarray>`'}\n        config = Config(napoleon_type_aliases=translations, napoleon_preprocess_types=True)\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'method')\n        assert str(actual) == expected\n\n    def test_raises_types(self):\n        docstrings = [(\"\\nExample Function\\n\\nRaises\\n------\\n  RuntimeError\\n\\n      A setting wasn't specified, or was invalid.\\n  ValueError\\n\\n      Something something value error.\\n\\n\", \"\\nExample Function\\n\\n:raises RuntimeError: A setting wasn't specified, or was invalid.\\n:raises ValueError: Something something value error.\\n\"), ('\\nExample Function\\n\\nRaises\\n------\\nInvalidDimensionsError\\n\\n', '\\nExample Function\\n\\n:raises InvalidDimensionsError:\\n'), ('\\nExample Function\\n\\nRaises\\n------\\nInvalid Dimensions Error\\n\\n', '\\nExample Function\\n\\n:raises Invalid Dimensions Error:\\n'), ('\\nExample Function\\n\\nRaises\\n------\\nInvalid Dimensions Error\\n    With description\\n\\n', '\\nExample Function\\n\\n:raises Invalid Dimensions Error: With description\\n'), (\"\\nExample Function\\n\\nRaises\\n------\\nInvalidDimensionsError\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises InvalidDimensionsError: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\nInvalid Dimensions Error\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises Invalid Dimensions Error: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\nIf the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises If the dimensions couldn't be parsed.:\\n\"), ('\\nExample Function\\n\\nRaises\\n------\\n:class:`exc.InvalidDimensionsError`\\n\\n', '\\nExample Function\\n\\n:raises exc.InvalidDimensionsError:\\n'), (\"\\nExample Function\\n\\nRaises\\n------\\n:class:`exc.InvalidDimensionsError`\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\n:class:`exc.InvalidDimensionsError`\\n    If the dimensions couldn't be parsed,\\n    then a :class:`exc.InvalidDimensionsError` will be raised.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed,\\n    then a :class:`exc.InvalidDimensionsError` will be raised.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\n:class:`exc.InvalidDimensionsError`\\n    If the dimensions couldn't be parsed.\\n:class:`exc.InvalidArgumentsError`\\n    If the arguments are invalid.\\n\\n\", \"\\nExample Function\\n\\n:raises exc.InvalidDimensionsError: If the dimensions couldn't be parsed.\\n:raises exc.InvalidArgumentsError: If the arguments are invalid.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\nCustomError\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises package.CustomError: If the dimensions couldn't be parsed.\\n\"), (\"\\nExample Function\\n\\nRaises\\n------\\nAnotherError\\n    If the dimensions couldn't be parsed.\\n\\n\", \"\\nExample Function\\n\\n:raises ~package.AnotherError: If the dimensions couldn't be parsed.\\n\"), ('\\nExample Function\\n\\nRaises\\n------\\n:class:`exc.InvalidDimensionsError`\\n:class:`exc.InvalidArgumentsError`\\n\\n', '\\nExample Function\\n\\n:raises exc.InvalidDimensionsError:\\n:raises exc.InvalidArgumentsError:\\n')]\n        for docstring, expected in docstrings:\n            translations = {'CustomError': 'package.CustomError', 'AnotherError': ':py:exc:`~package.AnotherError`'}\n            config = Config(napoleon_type_aliases=translations, napoleon_preprocess_types=True)\n            app = mock.Mock()\n            actual = NumpyDocstring(docstring, config, app, 'method')\n            assert str(actual) == expected\n\n    def test_xrefs_in_return_type(self):\n        docstring = '\\nExample Function\\n\\nReturns\\n-------\\n:class:`numpy.ndarray`\\n    A :math:`n \\\\times 2` array containing\\n    a bunch of math items\\n'\n        expected = '\\nExample Function\\n\\n:returns: A :math:`n \\\\times 2` array containing\\n          a bunch of math items\\n:rtype: :class:`numpy.ndarray`\\n'\n        config = Config()\n        app = mock.Mock()\n        actual = NumpyDocstring(docstring, config, app, 'method')\n        assert str(actual) == expected\n\n    def test_section_header_underline_length(self):\n        docstrings = [('\\nSummary line\\n\\nExample\\n-\\nMultiline example\\nbody\\n\\n', '\\nSummary line\\n\\nExample\\n-\\nMultiline example\\nbody\\n'), ('\\nSummary line\\n\\nExample\\n--\\nMultiline example\\nbody\\n\\n', '\\nSummary line\\n\\n.. rubric:: Example\\n\\nMultiline example\\nbody\\n'), ('\\nSummary line\\n\\nExample\\n-------\\nMultiline example\\nbody\\n\\n', '\\nSummary line\\n\\n.. rubric:: Example\\n\\nMultiline example\\nbody\\n'), ('\\nSummary line\\n\\nExample\\n------------\\nMultiline example\\nbody\\n\\n', '\\nSummary line\\n\\n.. rubric:: Example\\n\\nMultiline example\\nbody\\n')]\n        for docstring, expected in docstrings:\n            actual = NumpyDocstring(docstring)\n            assert str(actual) == expected\n\n    def test_list_in_parameter_description(self):\n        docstring = 'One line summary.\\n\\nParameters\\n----------\\nno_list : int\\none_bullet_empty : int\\n    *\\none_bullet_single_line : int\\n    - first line\\none_bullet_two_lines : int\\n    +   first line\\n        continued\\ntwo_bullets_single_line : int\\n    -  first line\\n    -  second line\\ntwo_bullets_two_lines : int\\n    * first line\\n      continued\\n    * second line\\n      continued\\none_enumeration_single_line : int\\n    1.  first line\\none_enumeration_two_lines : int\\n    1)   first line\\n         continued\\ntwo_enumerations_one_line : int\\n    (iii) first line\\n    (iv) second line\\ntwo_enumerations_two_lines : int\\n    a. first line\\n       continued\\n    b. second line\\n       continued\\none_definition_one_line : int\\n    item 1\\n        first line\\none_definition_two_lines : int\\n    item 1\\n        first line\\n        continued\\ntwo_definitions_one_line : int\\n    item 1\\n        first line\\n    item 2\\n        second line\\ntwo_definitions_two_lines : int\\n    item 1\\n        first line\\n        continued\\n    item 2\\n        second line\\n        continued\\none_definition_blank_line : int\\n    item 1\\n\\n        first line\\n\\n        extra first line\\n\\ntwo_definitions_blank_lines : int\\n    item 1\\n\\n        first line\\n\\n        extra first line\\n\\n    item 2\\n\\n        second line\\n\\n        extra second line\\n\\ndefinition_after_normal_text : int\\n    text line\\n\\n    item 1\\n        first line\\n'\n        expected = 'One line summary.\\n\\n:param no_list:\\n:type no_list: int\\n:param one_bullet_empty:\\n                         *\\n:type one_bullet_empty: int\\n:param one_bullet_single_line:\\n                               - first line\\n:type one_bullet_single_line: int\\n:param one_bullet_two_lines:\\n                             +   first line\\n                                 continued\\n:type one_bullet_two_lines: int\\n:param two_bullets_single_line:\\n                                -  first line\\n                                -  second line\\n:type two_bullets_single_line: int\\n:param two_bullets_two_lines:\\n                              * first line\\n                                continued\\n                              * second line\\n                                continued\\n:type two_bullets_two_lines: int\\n:param one_enumeration_single_line:\\n                                    1.  first line\\n:type one_enumeration_single_line: int\\n:param one_enumeration_two_lines:\\n                                  1)   first line\\n                                       continued\\n:type one_enumeration_two_lines: int\\n:param two_enumerations_one_line:\\n                                  (iii) first line\\n                                  (iv) second line\\n:type two_enumerations_one_line: int\\n:param two_enumerations_two_lines:\\n                                   a. first line\\n                                      continued\\n                                   b. second line\\n                                      continued\\n:type two_enumerations_two_lines: int\\n:param one_definition_one_line:\\n                                item 1\\n                                    first line\\n:type one_definition_one_line: int\\n:param one_definition_two_lines:\\n                                 item 1\\n                                     first line\\n                                     continued\\n:type one_definition_two_lines: int\\n:param two_definitions_one_line:\\n                                 item 1\\n                                     first line\\n                                 item 2\\n                                     second line\\n:type two_definitions_one_line: int\\n:param two_definitions_two_lines:\\n                                  item 1\\n                                      first line\\n                                      continued\\n                                  item 2\\n                                      second line\\n                                      continued\\n:type two_definitions_two_lines: int\\n:param one_definition_blank_line:\\n                                  item 1\\n\\n                                      first line\\n\\n                                      extra first line\\n:type one_definition_blank_line: int\\n:param two_definitions_blank_lines:\\n                                    item 1\\n\\n                                        first line\\n\\n                                        extra first line\\n\\n                                    item 2\\n\\n                                        second line\\n\\n                                        extra second line\\n:type two_definitions_blank_lines: int\\n:param definition_after_normal_text: text line\\n\\n                                     item 1\\n                                         first line\\n:type definition_after_normal_text: int\\n'\n        config = Config(napoleon_use_param=True)\n        actual = NumpyDocstring(docstring, config)\n        assert str(actual) == expected\n        expected = 'One line summary.\\n\\n:Parameters: * **no_list** (:py:class:`int`)\\n             * **one_bullet_empty** (:py:class:`int`) --\\n\\n               *\\n             * **one_bullet_single_line** (:py:class:`int`) --\\n\\n               - first line\\n             * **one_bullet_two_lines** (:py:class:`int`) --\\n\\n               +   first line\\n                   continued\\n             * **two_bullets_single_line** (:py:class:`int`) --\\n\\n               -  first line\\n               -  second line\\n             * **two_bullets_two_lines** (:py:class:`int`) --\\n\\n               * first line\\n                 continued\\n               * second line\\n                 continued\\n             * **one_enumeration_single_line** (:py:class:`int`) --\\n\\n               1.  first line\\n             * **one_enumeration_two_lines** (:py:class:`int`) --\\n\\n               1)   first line\\n                    continued\\n             * **two_enumerations_one_line** (:py:class:`int`) --\\n\\n               (iii) first line\\n               (iv) second line\\n             * **two_enumerations_two_lines** (:py:class:`int`) --\\n\\n               a. first line\\n                  continued\\n               b. second line\\n                  continued\\n             * **one_definition_one_line** (:py:class:`int`) --\\n\\n               item 1\\n                   first line\\n             * **one_definition_two_lines** (:py:class:`int`) --\\n\\n               item 1\\n                   first line\\n                   continued\\n             * **two_definitions_one_line** (:py:class:`int`) --\\n\\n               item 1\\n                   first line\\n               item 2\\n                   second line\\n             * **two_definitions_two_lines** (:py:class:`int`) --\\n\\n               item 1\\n                   first line\\n                   continued\\n               item 2\\n                   second line\\n                   continued\\n             * **one_definition_blank_line** (:py:class:`int`) --\\n\\n               item 1\\n\\n                   first line\\n\\n                   extra first line\\n             * **two_definitions_blank_lines** (:py:class:`int`) --\\n\\n               item 1\\n\\n                   first line\\n\\n                   extra first line\\n\\n               item 2\\n\\n                   second line\\n\\n                   extra second line\\n             * **definition_after_normal_text** (:py:class:`int`) -- text line\\n\\n               item 1\\n                   first line\\n'\n        config = Config(napoleon_use_param=False, napoleon_preprocess_types=True)\n        actual = NumpyDocstring(docstring, config)\n        assert str(actual) == expected\n\n    def test_token_type(self):\n        tokens = (('1', 'literal'), ('-4.6', 'literal'), ('2j', 'literal'), (\"'string'\", 'literal'), ('\"another_string\"', 'literal'), ('{1, 2}', 'literal'), (\"{'va{ue', 'set'}\", 'literal'), ('optional', 'control'), ('default', 'control'), (', ', 'delimiter'), (' of ', 'delimiter'), (' or ', 'delimiter'), (': ', 'delimiter'), ('True', 'obj'), ('None', 'obj'), ('name', 'obj'), (':py:class:`Enum`', 'reference'))\n        for token, expected in tokens:\n            actual = _token_type(token)\n            assert actual == expected\n\n    def test_tokenize_type_spec(self):\n        specs = ('str', 'defaultdict', 'int, float, or complex', 'int or float or None, optional', 'list of list of int or float, optional', 'tuple of list of str, float, or int', '{\"F\", \"C\", \"N\"}', \"{'F', 'C', 'N'}, default: 'F'\", \"{'F', 'C', 'N or C'}, default 'F'\", \"str, default: 'F or C'\", 'int, default: None', 'int, default None', 'int, default :obj:`None`', '\"ma{icious\"', \"'with \\\\'quotes\\\\''\")\n        tokens = (['str'], ['defaultdict'], ['int', ', ', 'float', ', or ', 'complex'], ['int', ' or ', 'float', ' or ', 'None', ', ', 'optional'], ['list', ' of ', 'list', ' of ', 'int', ' or ', 'float', ', ', 'optional'], ['tuple', ' of ', 'list', ' of ', 'str', ', ', 'float', ', or ', 'int'], ['{', '\"F\"', ', ', '\"C\"', ', ', '\"N\"', '}'], ['{', \"'F'\", ', ', \"'C'\", ', ', \"'N'\", '}', ', ', 'default', ': ', \"'F'\"], ['{', \"'F'\", ', ', \"'C'\", ', ', \"'N or C'\", '}', ', ', 'default', ' ', \"'F'\"], ['str', ', ', 'default', ': ', \"'F or C'\"], ['int', ', ', 'default', ': ', 'None'], ['int', ', ', 'default', ' ', 'None'], ['int', ', ', 'default', ' ', ':obj:`None`'], ['\"ma{icious\"'], [\"'with \\\\'quotes\\\\''\"])\n        for spec, expected in zip(specs, tokens, strict=True):\n            actual = _tokenize_type_spec(spec)\n            assert actual == expected\n\n    def test_recombine_set_tokens(self):\n        tokens = (['{', '1', ', ', '2', '}'], ['{', '\"F\"', ', ', '\"C\"', ', ', '\"N\"', '}', ', ', 'optional'], ['{', \"'F'\", ', ', \"'C'\", ', ', \"'N'\", '}', ', ', 'default', ': ', 'None'], ['{', \"'F'\", ', ', \"'C'\", ', ', \"'N'\", '}', ', ', 'default', ' ', 'None'])\n        combined_tokens = (['{1, 2}'], ['{\"F\", \"C\", \"N\"}', ', ', 'optional'], [\"{'F', 'C', 'N'}\", ', ', 'default', ': ', 'None'], [\"{'F', 'C', 'N'}\", ', ', 'default', ' ', 'None'])\n        for tokens_, expected in zip(tokens, combined_tokens, strict=True):\n            actual = _recombine_set_tokens(tokens_)\n            assert actual == expected\n\n    def test_recombine_set_tokens_invalid(self):\n        tokens = (['{', '1', ', ', '2'], ['\"F\"', ', ', '\"C\"', ', ', '\"N\"', '}', ', ', 'optional'], ['{', '1', ', ', '2', ', ', 'default', ': ', 'None'])\n        combined_tokens = (['{1, 2'], ['\"F\"', ', ', '\"C\"', ', ', '\"N\"', '}', ', ', 'optional'], ['{1, 2', ', ', 'default', ': ', 'None'])\n        for tokens_, expected in zip(tokens, combined_tokens, strict=True):\n            actual = _recombine_set_tokens(tokens_)\n            assert actual == expected\n\n    def test_convert_numpy_type_spec(self):\n        translations = {'DataFrame': 'pandas.DataFrame'}\n        specs = ('', 'optional', 'str, optional', 'int or float or None, default: None', 'list of tuple of str, optional', 'int, default None', '{\"F\", \"C\", \"N\"}', \"{'F', 'C', 'N'}, default: 'N'\", \"{'F', 'C', 'N'}, default 'N'\", 'DataFrame, optional')\n        converted = ('', '*optional*', ':py:class:`str`, *optional*', ':py:class:`int` or :py:class:`float` or :py:obj:`None`, *default*: :py:obj:`None`', ':py:class:`list` of :py:class:`tuple` of :py:class:`str`, *optional*', ':py:class:`int`, *default* :py:obj:`None`', '``{\"F\", \"C\", \"N\"}``', \"``{'F', 'C', 'N'}``, *default*: ``'N'``\", \"``{'F', 'C', 'N'}``, *default* ``'N'``\", ':py:class:`pandas.DataFrame`, *optional*')\n        for spec, expected in zip(specs, converted, strict=True):\n            actual = _convert_type_spec(spec, translations=translations)\n            assert actual == expected\n\n    def test_parameter_types(self):\n        docstring = dedent('            Parameters\\n            ----------\\n            param1 : DataFrame\\n                the data to work on\\n            param2 : int or float or None, optional\\n                a parameter with different types\\n            param3 : dict-like, optional\\n                a optional mapping\\n            param4 : int or float or None, optional\\n                a optional parameter with different types\\n            param5 : {\"F\", \"C\", \"N\"}, optional\\n                a optional parameter with fixed values\\n            param6 : int, default None\\n                different default format\\n            param7 : mapping of hashable to str, optional\\n                a optional mapping\\n            param8 : ... or Ellipsis\\n                ellipsis\\n            param9 : tuple of list of int\\n                a parameter with tuple of list of int\\n        ')\n        expected = dedent('            :param param1: the data to work on\\n            :type param1: :py:class:`DataFrame`\\n            :param param2: a parameter with different types\\n            :type param2: :py:class:`int` or :py:class:`float` or :py:obj:`None`, *optional*\\n            :param param3: a optional mapping\\n            :type param3: :term:`dict-like <mapping>`, *optional*\\n            :param param4: a optional parameter with different types\\n            :type param4: :py:class:`int` or :py:class:`float` or :py:obj:`None`, *optional*\\n            :param param5: a optional parameter with fixed values\\n            :type param5: ``{\"F\", \"C\", \"N\"}``, *optional*\\n            :param param6: different default format\\n            :type param6: :py:class:`int`, *default* :py:obj:`None`\\n            :param param7: a optional mapping\\n            :type param7: :term:`mapping` of :term:`hashable` to :py:class:`str`, *optional*\\n            :param param8: ellipsis\\n            :type param8: :py:obj:`... <Ellipsis>` or :py:obj:`Ellipsis`\\n            :param param9: a parameter with tuple of list of int\\n            :type param9: :py:class:`tuple` of :py:class:`list` of :py:class:`int`\\n        ')\n        translations = {'dict-like': ':term:`dict-like <mapping>`', 'mapping': ':term:`mapping`', 'hashable': ':term:`hashable`'}\n        config = Config(napoleon_use_param=True, napoleon_use_rtype=True, napoleon_preprocess_types=True, napoleon_type_aliases=translations)\n        actual = NumpyDocstring(docstring, config)\n        assert str(actual) == expected\n\n    @pytest.mark.sphinx('html', testroot='root')\n    def test_token_type_invalid(self, app):\n        tokens = ('{1, 2', '}', \"'abc\", \"def'\", '\"ghi', 'jkl\"')\n        errors = ('.+: invalid value set \\\\(missing closing brace\\\\):', '.+: invalid value set \\\\(missing opening brace\\\\):', '.+: malformed string literal \\\\(missing closing quote\\\\):', '.+: malformed string literal \\\\(missing opening quote\\\\):', '.+: malformed string literal \\\\(missing closing quote\\\\):', '.+: malformed string literal \\\\(missing opening quote\\\\):')\n        for token, error in zip(tokens, errors, strict=True):\n            try:\n                _token_type(token)\n            finally:\n                raw_warnings = app.warning.getvalue()\n                warnings = [w for w in raw_warnings.split('\\n') if w.strip()]\n                assert len(warnings) == 1\n                assert re.compile(error).match(warnings[0])\n                app.warning.truncate(0)\n\n    @pytest.mark.parametrize(('name', 'expected'), [('x, y, z', 'x, y, z'), ('*args, **kwargs', '\\\\*args, \\\\*\\\\*kwargs'), ('*x, **y', '\\\\*x, \\\\*\\\\*y')])\n    def test_escape_args_and_kwargs(self, name, expected):\n        numpy_docstring = NumpyDocstring('')\n        actual = numpy_docstring._escape_args_and_kwargs(name)\n        assert actual == expected\n\n    def test_pep526_annotations(self):\n        config = Config(napoleon_attr_annotations=True)\n        actual = NumpyDocstring(cleandoc(PEP526NumpyClass.__doc__), config, app=None, what='class', obj=PEP526NumpyClass)\n        expected = 'Sample class with PEP 526 annotations and numpy docstring\\n\\n.. attribute:: attr1\\n\\n   Attr1 description\\n\\n   :type: int\\n\\n.. attribute:: attr2\\n\\n   Attr2 description\\n\\n   :type: str\\n'\n        print(actual)\n        assert str(actual) == expected\ndocstring = '\\nAttributes:\\n    arg\\n        description\\n\\nMethods:\\n    func(i, j)\\n        description\\n'\nconfig = Config()\nactual = GoogleDocstring(docstring, config=config, app=None, what='module', options={'no-index': True})",
+      "code": "result = str(actual)",
+      "pkg": "tests.test_ext_napoleon"
+     },
+     "old": "str: '\\n.. attribute:: arg\\n\\n   description\\n\\n.. method:: func(i, j)\\n\\n   \\n   description\\n'",
+     "new": "str: '\\n.. attribute:: arg\\n   :no-index:\\n\\n   description\\n\\n.. method:: func(i, j)\\n   :no-index:\\n\\n   \\n   description\\n'",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 3,
+     "runs": 24,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 18
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "5aff16e012d07a738c4590c9da01d9118dc27eaa",
+  "title": "Fix LaTeX figure anchors inside topics (#14875)",
+  "date": "2026-12-03",
+  "functions": [
+   {
+    "name": "LaTeXTranslator.visit_figure",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 292,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 274
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "87c931b05bd0b706d5aa7aaf15768ba7bbe0d6c0",
+  "title": "autodoc: Fix subclassing a MockObject together with ``typing.Generic`` (#14108)",
+  "date": "2025-11-27",
+  "functions": [
+   {
+    "name": "_MockObject.__getattr__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 5,
+     "runs": 3745,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 60
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "cad3c43f4be2572a1b49a33cfd5bb6b34cf90f80",
+  "title": "Fix infinite loop in ``sphinx.writers.text.TextWrapper`` (#13762)",
+  "date": "2025-11-29",
+  "functions": [
+   {
+    "name": "TextWrapper._wrap_chunks",
+    "hit": {
+     "kind": "now hangs",
+     "case": {
+      "setup": "from sphinx.writers.text import Cell\ncell = Cell('Foo bar baz')",
+      "code": "result = cell.wrap(1)",
+      "pkg": "tests.test_builders"
+     },
+     "old": "NoneType: None",
+     "new": "no answer in 10 seconds",
+     "odd": false
+    },
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 3,
+     "runs": 192,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 231
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "f578eedb106f696796d47ac2f1d14de269b97e08",
+  "title": "Fix incorrect index treatment of the ``:canonical:`` option in the ``py:type`` directive (#13926)",
+  "date": "2025-10-05",
+  "functions": [
+   {
+    "name": "PyObject.add_target_and_index",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 3058,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 154
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "refactor",
+  "sha": "dbb4e99d43a23f0c03ea9992a29bbf34ca675308",
+  "title": "Use the ``FORWARDREF`` annotation format with ``inspect.signature()`` (#13946)",
+  "date": "2025-11-29",
+  "functions": [
+   {
+    "name": "signature",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 10,
+     "runs": 3202,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 60
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "fix",
+  "sha": "8949df498fdf70acd3412b85ce42f20d0b4a0cdc",
+  "title": "Fix intersphinx reftitle for non-numeric versions (#13737)",
+  "date": "2025-07-19",
+  "functions": [
+   {
+    "name": "_create_element_from_result",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 999,
+     "reached": true,
+     "touched": false,
+     "dry": 1
+    }
+   }
+  ],
+  "seconds": 259
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "refactor",
+  "sha": "ce818389eb8e4ac9287e62ed2f89c1bb916bcfad",
+  "title": "Simplify ``Autosummary.get_items()`` (#13974)",
+  "date": "2025-10-19",
+  "functions": [
+   {
+    "name": "Autosummary.get_items",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 428,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 261
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "refactor",
+  "sha": "a1639a7cc5bdd6a05f1bbdc54528cd49ef0d06cc",
+  "title": "Refactor ``render_partial()`` to do less work (#13664)",
+  "date": "2025-06-15",
+  "functions": [
+   {
+    "name": "StandaloneHTMLBuilder.render_partial",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "result = None",
+      "pkg": "",
+      "test": "tests/test_builders/test_build_all.py::test_build_dirhtml"
+     },
+     "old": "StandaloneHTMLBuilder.render_partial gave {'whole': '<?xml version=\"1.0\"?>\\n<!DOCTYPE html>\\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\" lang=\"en\">\\n<head>\\n<meta name=\"generator\" content=\"Docutils 0.21.2: https://docutils.sourceforge.io/\" />\\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\\n<title>&lt;pa",
+     "new": "StandaloneHTMLBuilder.render_partial gave {'fragment': '', 'title': '<span class=\"section-number\">19. </span>Autodoc tests'}",
+     "odd": false
+    },
+    "stats": {
+     "covered": 8
+    }
+   }
+  ],
+  "seconds": 62
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "bd0da4263052b4571f3b16eda3552e134b9b1689",
+  "title": "Fix ORM UPDATE..RETURNING cache adaptation with synchronize_session=fetch",
+  "date": "2026-07-18",
+  "functions": [
+   {
+    "name": "_BulkUDCompileState.orm_pre_session_exec",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 299,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 123
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "8ba06dcce50d7f9f30f953a2961db020f1e42afb",
+  "title": "fix catastrophic backtracking in mysql index comment reflection regex",
+  "date": "2026-06-23",
+  "functions": [
+   {
+    "name": "MySQLTableDefinitionParser._prep_regexes",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 2,
+     "tests": 0,
+     "runs": 161,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 100
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "7a823b5f81c05407513efb84d13b67731635154d",
+  "title": "Fix is_pep695 misidentifying Annotated[TypeAliasType] as PEP 695",
+  "date": "2026-06-17",
+  "functions": [
+   {
+    "name": "is_pep695",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 6,
+     "runs": 192,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 62
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "0dcfa5e9ea49e481a7a35130f654cbdd3a8c1405",
+  "title": "Fixes: 13363 Process ORM result rows as plain tuples without Row construction",
+  "date": "2026-06-15",
+  "functions": [
+   {
+    "name": "BaseResultInternal._row_getter",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "result = None",
+      "pkg": "",
+      "test": "test/orm/inheritance/test_abc_inheritance.py::ABCTest_TestaToaM2O::test_roundtrip"
+     },
+     "old": "BaseResultInternal._row_getter gave (<function BaseResultInternal._row_getter.<locals>.single_row_simple at 0x>, <function BaseResultInternal._row_getter.<locals>.many_rows_simple at 0x>, <function BaseResultInternal._row_getter.<locals>.interim_rows_simple at 0x>)",
+     "new": "BaseResultInternal._row_getter gave (<function BaseResultInternal._row_getter.<locals>.single_row_simple at 0x>, <function BaseResultInternal._row_getter.<locals>.many_rows_simple at 0x>)",
+     "odd": false
+    },
+    "stats": {
+     "covered": 8
+    }
+   }
+  ],
+  "seconds": 62
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "c41f25b17031d8e9ca3d7e613c0d4dcd78b693fe",
+  "title": "Fix lambda statements with non-lambda criteria",
+  "date": "2026-05-27",
+  "functions": [
+   {
+    "name": "LambdaElement.__getattr__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 15,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 66
+ },
+ {
+  "repo": "sphinx-doc/sphinx",
+  "kind": "refactor",
+  "sha": "eaebbec4d165efcb5048fc06431e3bf796c9d224",
+  "title": "Refactor ``add_sidebars()`` into ``_get_sidebars()`` (#13863)",
+  "date": "2025-09-01",
+  "functions": [
+   {
+    "name": "StandaloneHTMLBuilder._get_sidebars",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 3283,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "StandaloneHTMLBuilder.add_sidebars",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 1114,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "StandaloneHTMLBuilder.handle_page",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 2203,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_has_wildcard",
+    "hit": null,
+    "stats": {
+     "covered": 9,
+     "made": 0,
+     "tests": 9,
+     "runs": 2828,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 734
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "cf2984c31d1f3edcfd26801a8ac560d95b52892e",
+  "title": "Fix ExcludeConstraint not forwarding info to parent constructor",
+  "date": "2026-05-20",
+  "functions": [
+   {
+    "name": "ExcludeConstraint.__init__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 13,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 68
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "4ce719fbb3889765b43d7005954b4a8ae7de8c93",
+  "title": "Fix joinedload + of_type() + and_() invalid SQL for subclass columns",
+  "date": "2026-05-20",
+  "functions": [
+   {
+    "name": "_JoinCondition.join_targets",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 1,
+     "runs": 240,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 132
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "fix",
+  "sha": "cf3cfa307f5b8cdfbd47b104db38c193503de1c8",
+  "title": "Fix subqueryload losing .and_() criteria when combined with of_type()",
+  "date": "2026-05-27",
+  "functions": [
+   {
+    "name": "_SubqueryLoader._setup_options",
+    "hit": null,
+    "stats": {
+     "covered": 3,
+     "made": 0,
+     "tests": 1,
+     "runs": 372,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 342
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "refactor",
+  "sha": "e4b5af34075079103e9740dd3fd428c452a419a8",
+  "title": "dry up typing definition in declarative classes",
+  "date": "2026-02-12",
+  "functions": [
+   {
+    "name": "TypingOnly.__init_subclass__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 2,
+     "runs": 288,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 98
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "refactor",
+  "sha": "16be119cc04d9327df78e0891bec40765bfd5d4f",
+  "title": "Improve typing and code in cursor module",
+  "date": "2025-10-09",
+  "functions": [
+   {
+    "name": "CursorResultMetaData._splice_horizontally",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 96,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "CursorResultMetaData.__init__",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 1,
+     "runs": 96,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 346
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "refactor",
+  "sha": "b2aa0e2575d3e779a9fc757b04896e9b61045aa8",
+  "title": "Add type annotations to indexable extension code",
+  "date": "2025-10-04",
+  "functions": [
+   {
+    "name": "_HybridGetterType.__call__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 2,
+     "tests": 0,
+     "runs": 326,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_HybridSetterType.__call__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 2,
+     "tests": 0,
+     "runs": 302,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_HybridDeleterType.__call__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 2,
+     "tests": 0,
+     "runs": 350,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_HybridExprCallableType.__call__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 2,
+     "tests": 0,
+     "runs": 350,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "index_property.fget",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from sqlalchemy.ext.indexable import index_property",
+      "code": "result = index_property('array', 0)",
+      "pkg": "test.ext"
+     },
+     "old": "index_property: {'fget': <bound method fget of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'fset': <bound method fset of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'fdel': <bound method fdel of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'expr': <bound method expr of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'custom_comparator': None, 'update_expr': None, 'bulk_dml_setter': None, '__module__': 'sqlalchemy.ext.indexable', '__name__': 'fget', '__qualname__': 'index_property.fget', '__doc__': None, '__annotations__': {}, '__type_params__': (), '__wrapped__': <bound method fget of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'attr_name': 'array', 'index': 0, 'default': <object object at 0x>, 'datatype': <function __init__.<locals>.<lambda> at 0x>, 'onebased': True}",
+     "new": "index_property: {'fget': <bound method fget of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'fset': <bound method fset of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'fdel': <bound method fdel of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'expr': <bound method expr of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'custom_comparator': None, 'update_expr': None, 'bulk_dml_setter': None, '__module__': 'sqlalchemy.ext.indexable', '__name__': 'fget', '__qualname__': 'index_property.fget', '__doc__': None, '__annotations__': {'instance': 'Any', 'return': '_T'}, '__type_params__': (), '__wrapped__': <bound method fget of <sqlalchemy.ext.indexable.index_property object at 0x>>, 'attr_name': 'array', 'index': 0, 'default': <object object at 0x>, 'datatype': <function __init__.<locals>.<lambda> at 0x>, 'onebased': True}",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 6,
+     "runs": 384,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 534
+ },
+ {
+  "repo": "sqlalchemy/sqlalchemy",
+  "kind": "refactor",
+  "sha": "2907dededf5ca923add1106f8b71adb373d3088a",
+  "title": "Add orderinglist type annotations",
+  "date": "2025-07-26",
+  "functions": [
+   {
+    "name": "OrderingList.__init__",
+    "hit": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "from sqlalchemy.ext.orderinglist import OrderingList",
+      "code": "result = OrderingList()",
+      "pkg": "test.ext"
+     },
+     "old": "OrderingList: []",
+     "new": "TypeError: OrderingList.__init__() missing 1 required positional argument: 'ordering_attr'",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 2,
+     "runs": 392,
+     "reached": true,
+     "touched": false
+    }
+   },
+   {
+    "name": "OrderingList.__setitem__",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from sqlalchemy.ext.orderinglist import OrderingList",
+      "code": "result = (OrderingList('order', reorder_on_append=True)).__setitem__(OrderingList(''), OrderingList(''))",
+      "pkg": "test.ext"
+     },
+     "old": "AttributeError: 'OrderingList' object has no attribute 'order'",
+     "new": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'OrderingList'",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 5,
+     "tests": 0,
+     "runs": 384,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "OrderingList.__setslice__",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from sqlalchemy.ext.orderinglist import OrderingList",
+      "code": "result = OrderingList('rder', reorder_on_append=True).__setslice__(-1, 1, OrderingList('order', reorder_on_append=False), OrderingList('order', reorder_on_append=False))",
+      "pkg": "test.ext"
+     },
+     "old": "TypeError: OrderingList.__setslice__() takes 4 positional arguments but 5 were given",
+     "new": "AttributeError: 'OrderingList' object has no attribute '__setslice__'",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 384,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "OrderingList.__delslice__",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from sqlalchemy.ext.orderinglist import OrderingList",
+      "code": "result = OrderingList('order', reorder_on_append=True).__delslice__(2)",
+      "pkg": "test.ext"
+     },
+     "old": "TypeError: OrderingList.__delslice__() missing 1 required positional argument: 'end'",
+     "new": "AttributeError: 'OrderingList' object has no attribute '__delslice__'",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 480,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 268
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "09e9906a2bd2d475a0bb6084951b449d886c8d6c",
+  "title": "Fix closing memory-mapped scipy files opened in another thread without the GIL (#12124)",
+  "date": "2026-12-20",
+  "functions": [
+   {
+    "name": "_PickleWorkaround.add_cls",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "result = None",
+      "pkg": "",
+      "test": "xarray/tests/backends/test_common.py::test_encoding_failure_note"
+     },
+     "old": "_PickleWorkaround.add_cls gave None",
+     "new": "_PickleWorkaround.add_cls gave no call",
+     "odd": false
+    },
+    "stats": {
+     "covered": 1
+    }
+   }
+  ],
+  "seconds": 287
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "70a5254c19176f45607b0ecf40bc2718d9101dd2",
+  "title": "Fix idxmin/idxmax for coordinates backed by pandas extension arrays (#12106)",
+  "date": "2026-12-19",
+  "functions": [
+   {
+    "name": "_calc_idxminmax",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 2,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 561
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "c5215b8e2fc69c130b94a98560cc82bc388940c4",
+  "title": "Fix drop_sel with duplicated labels and partial datetime strings (#12057)",
+  "date": "2026-12-18",
+  "functions": [
+   {
+    "name": "Dataset.drop_sel",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 4,
+     "runs": 48,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_label_positions",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 24,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 698
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "6e744ed3d3e2d9ac90a381b0dc9bd4f552e10030",
+  "title": "BUG: Reject datetime64 data variables in curvefit (#12067)",
+  "date": "2026-12-17",
+  "functions": [
+   {
+    "name": "curvefit",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 1,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 395
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "242e1acd7d8693f4dfbb4d0eadc040118d89c664",
+  "title": "Fix exact alignment for RangeIndex steps (#12048)",
+  "date": "2026-12-16",
+  "functions": [
+   {
+    "name": "RangeCoordinateTransform.equals",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from xarray.indexes import RangeIndex\nindex1 = RangeIndex.arange(0.0, 0.3, 0.1, dim='x')\nindex2 = RangeIndex.arange(1e-12, 0.3 + 1e-12, 0.1, dim='x')",
+      "code": "result = index1.equals(index2)",
+      "pkg": "xarray.tests"
+     },
+     "old": "bool: False",
+     "new": "bool: True",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 5,
+     "runs": 24,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 135
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "634aca515016c2f25466ac4f3463218fdf71fc5c",
+  "title": "fix(backends): allow format='NETCDF4_CLASSIC' to default to h5netcdf (#12097)",
+  "date": "2026-12-17",
+  "functions": [
+   {
+    "name": "H5NetCDFStore.open",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 2,
+     "runs": 48,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "get_default_netcdf_write_engine",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from __future__ import annotations\nimport contextlib\nimport io\nimport os.path\nimport pickle\nimport re\nimport sys\nimport warnings\nfrom io import BytesIO\nfrom numbers import Number\nfrom pathlib import Path\nfrom typing import TYPE_CHECKING, Any, Final\nimport numpy as np\nimport pandas as pd\nimport pytest\nfrom pandas.errors import OutOfBoundsDatetime\nimport xarray as xr\nfrom xarray import DataArray, Dataset, DataTree, load_dataarray, load_dataset, load_datatree, open_dataarray, open_dataset, open_mfdataset, save_mfdataset\nfrom xarray.backends.writers import get_default_netcdf_write_engine\nfrom xarray.coders import CFDatetimeCoder\nfrom xarray.coding.variables import SerializationWarning\nfrom xarray.core.common import _contains_cftime_datetimes\nfrom xarray.core.options import set_options\nfrom xarray.structure.alignment import AlignmentError\nfrom xarray.tests import assert_allclose, assert_array_equal, assert_equal, assert_identical, assert_no_warnings, dask_array_type, has_netCDF4, has_scipy, requires_aiobotocore, requires_cftime, requires_dask, requires_fsspec, requires_h5netcdf, requires_netCDF4, requires_scipy, requires_scipy_or_netCDF4, requires_zarr\nfrom xarray.tests.backends.base import DATA_DIR, ON_WINDOWS, CFEncodedBase, DatasetIOBase, NetCDF3Only, create_tmp_file, create_tmp_files, open_example_mfdataset\nfrom xarray.tests.test_coding_times import _ALL_CALENDARS, _NON_STANDARD_CALENDARS, _STANDARD_CALENDARS\nfrom xarray.tests.test_dataset import create_test_data\nclass PassThroughBackendEntrypoint(xr.backends.BackendEntrypoint):\n    \"\"\"Access an object passed to the `open_dataset` method.\"\"\"\n\n    def open_dataset(self, dataset, *, drop_variables=None):\n        \"\"\"Return the first argument.\"\"\"\n        return dataset\ndef explicit_chunks(chunks, shape):\n    \"\"\"Return explicit chunks, expanding any integer member to a tuple of integers.\"\"\"\n    return tuple((size // chunk * (chunk,) + ((size % chunk,) if size % chunk or size == 0 else ()) if isinstance(chunk, Number) else chunk for chunk, size in zip(chunks, shape, strict=True)))\n@requires_dask\nclass TestPreferredChunks:\n    \"\"\"Test behaviors related to the backend's preferred chunks.\"\"\"\n    var_name = 'data'\n\n    def create_dataset(self, shape, pref_chunks):\n        \"\"\"Return a dataset with a variable with the given shape and preferred chunks.\"\"\"\n        dims = tuple((f'dim_{idx}' for idx in range(len(shape))))\n        return xr.Dataset({self.var_name: xr.Variable(dims, np.empty(shape, dtype=np.dtype('V1')), encoding={'preferred_chunks': dict(zip(dims, pref_chunks, strict=True))})})\n\n    def check_dataset(self, initial, final, expected_chunks):\n        assert_identical(initial, final)\n        assert final[self.var_name].chunks == expected_chunks\n\n    @pytest.mark.parametrize('shape,pref_chunks', [((5,), (2,)), ((5,), ((2, 2, 1),)), ((5, 6), (4, 2)), ((5, 6), (4, (2, 2, 2)))])\n    @pytest.mark.parametrize('request_with_empty_map', [False, True])\n    def test_honor_chunks(self, shape, pref_chunks, request_with_empty_map):\n        \"\"\"Honor the backend's preferred chunks when opening a dataset.\"\"\"\n        initial = self.create_dataset(shape, pref_chunks)\n        chunks = {} if request_with_empty_map else dict.fromkeys(initial[self.var_name].dims, None)\n        final = xr.open_dataset(initial, engine=PassThroughBackendEntrypoint, chunks=chunks)\n        self.check_dataset(initial, final, explicit_chunks(pref_chunks, shape))\n\n    @pytest.mark.parametrize('shape,pref_chunks,req_chunks', [((5,), (2,), (3,)), ((5,), (2,), ((2, 1, 1, 1),)), ((5,), ((2, 2, 1),), (3,)), ((5,), ((2, 2, 1),), ((2, 1, 1, 1),)), ((1, 5), (1, 2), (1, 3))])\n    def test_split_chunks(self, shape, pref_chunks, req_chunks):\n        \"\"\"Warn when the requested chunks separate the backend's preferred chunks.\"\"\"\n        initial = self.create_dataset(shape, pref_chunks)\n        with pytest.warns(UserWarning):\n            final = xr.open_dataset(initial, engine=PassThroughBackendEntrypoint, chunks=dict(zip(initial[self.var_name].dims, req_chunks, strict=True)))\n        self.check_dataset(initial, final, explicit_chunks(req_chunks, shape))\n\n    @pytest.mark.parametrize('shape,pref_chunks,req_chunks', [((5,), (2,), (2,)), ((5,), (2,), ((2, 2, 1),)), ((5,), (2,), (4,)), ((5,), (2,), (6,)), ((5,), (1,), ((1, 1, 2, 1),)), ((5,), ((1, 1, 2, 1),), (2,)), ((5,), ((1, 1, 2, 1),), ((2, 3),)), ((5, 5), (2, (1, 1, 2, 1)), (4, (2, 3)))])\n    def test_join_chunks(self, shape, pref_chunks, req_chunks):\n        \"\"\"Don't warn when the requested chunks join or keep the preferred chunks.\"\"\"\n        initial = self.create_dataset(shape, pref_chunks)\n        with assert_no_warnings():\n            final = xr.open_dataset(initial, engine=PassThroughBackendEntrypoint, chunks=dict(zip(initial[self.var_name].dims, req_chunks, strict=True)))\n        self.check_dataset(initial, final, explicit_chunks(req_chunks, shape))\n\n    @pytest.mark.parametrize('create_default_indexes', [True, False])\n    def test_default_indexes(self, create_default_indexes):\n        \"\"\"Create default indexes if the backend does not create them.\"\"\"\n        coords = xr.Coordinates({'x': ('x', [0, 1]), 'y': list('abc')}, indexes={})\n        initial = xr.Dataset({'a': ('x', [1, 2])}, coords=coords)\n        with assert_no_warnings():\n            final = xr.open_dataset(initial, engine=PassThroughBackendEntrypoint, create_default_indexes=create_default_indexes)\n        if create_default_indexes:\n            assert all((name in final.xindexes for name in ['x', 'y']))\n        else:\n            assert len(final.xindexes) == 0\n\n    @pytest.mark.parametrize('create_default_indexes', [True, False])\n    def test_default_indexes_passthrough(self, create_default_indexes):\n        \"\"\"Allow creating indexes in the backend.\"\"\"\n        initial = xr.Dataset({'a': (['x', 'y'], [[1, 2, 3], [4, 5, 6]])}, coords={'x': ('x', [0, 1]), 'y': ('y', list('abc'))}).stack(z=['x', 'y'])\n        with assert_no_warnings():\n            final = xr.open_dataset(initial, engine=PassThroughBackendEntrypoint, create_default_indexes=create_default_indexes)\n        assert initial.coords.equals(final.coords)\n@requires_scipy_or_netCDF4\nclass TestGenericNetCDFData(NetCDF3Only, CFEncodedBase):\n    file_format: T_NetcdfTypes = 'NETCDF3_64BIT'\n\n    def test_write_store(self) -> None:\n        pass\n\n    @requires_scipy\n    @requires_netCDF4\n    def test_engine(self) -> None:\n        data = create_test_data()\n        with pytest.raises(ValueError, match='unrecognized engine'):\n            data.to_netcdf('foo.nc', engine='foobar')\n        with create_tmp_file() as tmp_file:\n            data.to_netcdf(tmp_file)\n            with pytest.raises(ValueError, match='unrecognized engine'):\n                open_dataset(tmp_file, engine='foobar')\n        with pytest.raises(TypeError, match=re.escape('file objects are not supported by the netCDF4 backend')):\n            data.to_netcdf(BytesIO(), engine='netcdf4')\n        with pytest.raises(TypeError, match=re.escape('file objects are not supported by the netCDF4 backend')):\n            open_dataset(BytesIO(), engine='netcdf4')\n        bytes_io = BytesIO()\n        data.to_netcdf(bytes_io, engine='scipy')\n        with pytest.raises(ValueError, match='unrecognized engine'):\n            open_dataset(bytes_io, engine='foobar')\n\n    def test_cross_engine_read_write_netcdf3(self) -> None:\n        data = create_test_data()\n        valid_engines: set[T_NetcdfEngine] = set()\n        if has_netCDF4:\n            valid_engines.add('netcdf4')\n        if has_scipy:\n            valid_engines.add('scipy')\n        for write_engine in valid_engines:\n            for format in self.netcdf3_formats:\n                with create_tmp_file() as tmp_file:\n                    data.to_netcdf(tmp_file, format=format, engine=write_engine)\n                    for read_engine in valid_engines:\n                        with open_dataset(tmp_file, engine=read_engine) as actual:\n                            [assert_allclose(data[k].variable, actual[k].variable) for k in data.variables]\n\n    def test_encoding_unlimited_dims(self) -> None:\n        ds = Dataset({'x': ('y', np.arange(10.0))})\n        with self.roundtrip(ds, save_kwargs=dict(unlimited_dims=['y'])) as actual:\n            assert actual.encoding['unlimited_dims'] == set('y')\n            assert_equal(ds, actual)\n        with self.roundtrip(ds, save_kwargs=dict(unlimited_dims='y')) as actual:\n            assert actual.encoding['unlimited_dims'] == set('y')\n            assert_equal(ds, actual)\n        ds.encoding = {'unlimited_dims': ['y']}\n        with self.roundtrip(ds) as actual:\n            assert actual.encoding['unlimited_dims'] == set('y')\n            assert_equal(ds, actual)\n        ds.encoding = {'unlimited_dims': 'y'}\n        with self.roundtrip(ds) as actual:\n            assert actual.encoding['unlimited_dims'] == set('y')\n            assert_equal(ds, actual)\n\n    @requires_scipy\n    def test_roundtrip_via_bytes(self) -> None:\n        original = create_test_data()\n        netcdf_bytes = original.to_netcdf()\n        roundtrip = load_dataset(netcdf_bytes)\n        assert_identical(roundtrip, original)\n\n    @pytest.mark.xfail(reason='scipy.io.netcdf_file closes files upon garbage collection')\n    @requires_scipy\n    def test_roundtrip_via_file_object(self) -> None:\n        original = create_test_data()\n        f = BytesIO()\n        original.to_netcdf(f)\n        assert not f.closed\n        restored = open_dataset(f)\n        assert not f.closed\n        assert_identical(restored, original)\n        restored.close()\n        assert not f.closed\n@pytest.fixture(params=[pytest.param('scipy', marks=requires_scipy), pytest.param('netcdf4', marks=requires_netCDF4), pytest.param('h5netcdf', marks=requires_h5netcdf), pytest.param('zarr', marks=requires_zarr)])\ndef readengine(request):\n    return request.param\n@pytest.fixture(params=[1, 20])\ndef nfiles(request):\n    return request.param\n@pytest.fixture(params=[5, None])\ndef file_cache_maxsize(request):\n    maxsize = request.param\n    if maxsize is not None:\n        with set_options(file_cache_maxsize=maxsize):\n            yield maxsize\n    else:\n        yield maxsize\n@pytest.fixture(params=[True, False])\ndef parallel(request):\n    return request.param\n@pytest.fixture(params=[None, 5])\ndef chunks(request):\n    return request.param\n@requires_scipy_or_netCDF4\n@requires_dask\nclass TestOpenMFDatasetWithDataVarsAndCoordsKw:\n    coord_name = 'lon'\n    var_name = 'v1'\n\n    @contextlib.contextmanager\n    def setup_files_and_datasets(self, *, fuzz=0, new_combine_kwargs: bool=False):\n        ds1, ds2 = self.gen_datasets_with_common_coord_and_time()\n        ds1['x'] = ds1.x + fuzz\n        with create_tmp_file() as tmpfile1:\n            with create_tmp_file() as tmpfile2:\n                ds1.to_netcdf(tmpfile1)\n                ds2.to_netcdf(tmpfile2)\n                with set_options(use_new_combine_kwarg_defaults=new_combine_kwargs):\n                    yield ([tmpfile1, tmpfile2], [ds1, ds2])\n\n    def gen_datasets_with_common_coord_and_time(self):\n        nx = 10\n        nt = 10\n        x = np.arange(nx)\n        t1 = np.arange(nt)\n        t2 = np.arange(nt, 2 * nt, 1)\n        v1 = np.random.randn(nt, nx)\n        v2 = np.random.randn(nt, nx)\n        ds1 = Dataset(data_vars={self.var_name: (['t', 'x'], v1), self.coord_name: ('x', 2 * x)}, coords={'t': (['t'], t1), 'x': (['x'], x)})\n        ds2 = Dataset(data_vars={self.var_name: (['t', 'x'], v2), self.coord_name: ('x', 2 * x)}, coords={'t': (['t'], t2), 'x': (['x'], x)})\n        return (ds1, ds2)\n\n    @pytest.mark.parametrize('combine, concat_dim', [('nested', 't'), ('by_coords', None)])\n    @pytest.mark.parametrize('opt', ['all', 'minimal', 'different'])\n    @pytest.mark.parametrize('join', ['outer', 'inner', 'left', 'right'])\n    def test_open_mfdataset_does_same_as_concat(self, combine, concat_dim, opt, join) -> None:\n        with self.setup_files_and_datasets() as (files, [ds1, ds2]):\n            if combine == 'by_coords':\n                files.reverse()\n            with open_mfdataset(files, data_vars=opt, combine=combine, concat_dim=concat_dim, join=join, compat='equals') as ds:\n                ds_expect = xr.concat([ds1, ds2], data_vars=opt, dim='t', join=join, compat='equals')\n                assert_identical(ds, ds_expect)\n\n    @pytest.mark.parametrize('use_new_combine_kwarg_defaults', [True, False])\n    @pytest.mark.parametrize(['combine_attrs', 'attrs', 'expected', 'expect_error'], (pytest.param('drop', [{'a': 1}, {'a': 2}], {}, False, id='drop'), pytest.param('override', [{'a': 1}, {'a': 2}], {'a': 1}, False, id='override'), pytest.param('no_conflicts', [{'a': 1}, {'a': 2}], None, True, id='no_conflicts'), pytest.param('identical', [{'a': 1, 'b': 2}, {'a': 1, 'c': 3}], None, True, id='identical'), pytest.param('drop_conflicts', [{'a': 1, 'b': 2}, {'b': -1, 'c': 3}], {'a': 1, 'c': 3}, False, id='drop_conflicts')))\n    def test_open_mfdataset_dataset_combine_attrs(self, use_new_combine_kwarg_defaults, combine_attrs, attrs, expected, expect_error):\n        with self.setup_files_and_datasets() as (files, [_ds1, _ds2]):\n            for i, f in enumerate(files):\n                ds = open_dataset(f).load()\n                ds.attrs = attrs[i]\n                ds.close()\n                ds.to_netcdf(f)\n            with set_options(use_new_combine_kwarg_defaults=use_new_combine_kwarg_defaults):\n                warning: contextlib.AbstractContextManager = pytest.warns(FutureWarning) if not use_new_combine_kwarg_defaults else contextlib.nullcontext()\n                error: contextlib.AbstractContextManager = pytest.raises(xr.MergeError) if expect_error else contextlib.nullcontext()\n                with warning:\n                    with error:\n                        with xr.open_mfdataset(files, combine='nested', concat_dim='t', combine_attrs=combine_attrs) as ds:\n                            assert ds.attrs == expected\n\n    def test_open_mfdataset_dataset_attr_by_coords(self) -> None:\n        \"\"\"Case when an attribute differs across the multiple files.\"\"\"\n        with self.setup_files_and_datasets() as (files, [_ds1, _ds2]):\n            for i, f in enumerate(files):\n                ds = open_dataset(f).load()\n                ds.attrs['test_dataset_attr'] = 10 + i\n                ds.close()\n                ds.to_netcdf(f)\n            with set_options(use_new_combine_kwarg_defaults=True):\n                with xr.open_mfdataset(files, combine='nested', concat_dim='t') as ds:\n                    assert ds.test_dataset_attr == 10\n\n    def test_open_mfdataset_dataarray_attr_by_coords(self) -> None:\n        \"\"\"Case when an attribute of a member DataArray differs across the files.\"\"\"\n        with self.setup_files_and_datasets(new_combine_kwargs=True) as (files, [_ds1, _ds2]):\n            for i, f in enumerate(files):\n                ds = open_dataset(f).load()\n                ds['v1'].attrs['test_dataarray_attr'] = i\n                ds.close()\n                ds.to_netcdf(f)\n                with xr.open_mfdataset(files, data_vars=None, combine='nested', concat_dim='t') as ds:\n                    assert ds['v1'].test_dataarray_attr == 0\n\n    @pytest.mark.parametrize('combine, concat_dim', [('nested', 't'), ('by_coords', None)])\n    @pytest.mark.parametrize('kwargs', [{'data_vars': 'all'}, {'data_vars': 'minimal'}, {'data_vars': 'all', 'coords': 'different', 'compat': 'no_conflicts'}, {'data_vars': None, 'coords': 'minimal', 'compat': 'override'}, {'data_vars': 'different', 'compat': 'no_conflicts'}, {}])\n    def test_open_mfdataset_exact_join_raises_error(self, combine, concat_dim, kwargs) -> None:\n        with self.setup_files_and_datasets(fuzz=0.1, new_combine_kwargs=True) as (files, _):\n            if combine == 'by_coords':\n                files.reverse()\n            with pytest.raises(ValueError, match=\"cannot align objects with join='exact'\"):\n                open_mfdataset(files, **kwargs, combine=combine, concat_dim=concat_dim, join='exact')\n\n    def test_open_mfdataset_defaults_with_exact_join_warns_as_well_as_raising(self) -> None:\n        with self.setup_files_and_datasets(fuzz=0.1, new_combine_kwargs=True) as (files, _):\n            files.reverse()\n            with pytest.raises(ValueError, match=\"cannot align objects with join='exact'\"):\n                open_mfdataset(files, combine='by_coords')\n\n    def test_common_coord_when_datavars_all(self) -> None:\n        opt: Final = 'all'\n        with self.setup_files_and_datasets() as (files, [ds1, ds2]):\n            with open_mfdataset(files, data_vars=opt, combine='nested', concat_dim='t') as ds:\n                coord_shape = ds[self.coord_name].shape\n                coord_shape1 = ds1[self.coord_name].shape\n                coord_shape2 = ds2[self.coord_name].shape\n                var_shape = ds[self.var_name].shape\n                assert var_shape == coord_shape\n                assert coord_shape1 != coord_shape\n                assert coord_shape2 != coord_shape\n\n    def test_common_coord_when_datavars_minimal(self) -> None:\n        opt: Final = 'minimal'\n        with self.setup_files_and_datasets(new_combine_kwargs=True) as (files, [ds1, ds2]):\n            with open_mfdataset(files, data_vars=opt, combine='nested', concat_dim='t') as ds:\n                coord_shape = ds[self.coord_name].shape\n                coord_shape1 = ds1[self.coord_name].shape\n                coord_shape2 = ds2[self.coord_name].shape\n                var_shape = ds[self.var_name].shape\n                assert var_shape != coord_shape\n                assert coord_shape1 == coord_shape\n                assert coord_shape2 == coord_shape\n\n    def test_invalid_data_vars_value_should_fail(self) -> None:\n        with self.setup_files_and_datasets() as (files, _):\n            with pytest.raises(ValueError):\n                with open_mfdataset(files, data_vars='minimum', combine='by_coords'):\n                    pass\n            with pytest.raises(ValueError):\n                with open_mfdataset(files, coords='minimum', combine='by_coords'):\n                    pass\n\n    @pytest.mark.parametrize('combine, concat_dim', [('nested', 't'), ('by_coords', None)])\n    @pytest.mark.parametrize('kwargs', [{'data_vars': 'different'}, {'coords': 'different'}])\n    def test_open_mfdataset_warns_when_kwargs_set_to_different(self, combine, concat_dim, kwargs) -> None:\n        with self.setup_files_and_datasets(new_combine_kwargs=True) as (files, [ds1, ds2]):\n            if combine == 'by_coords':\n                files.reverse()\n            with pytest.raises(ValueError, match=\"Previously the default was `compat='no_conflicts'`\"):\n                open_mfdataset(files, combine=combine, concat_dim=concat_dim, **kwargs)\n            with pytest.raises(ValueError, match=\"Previously the default was `compat='equals'`\"):\n                xr.concat([ds1, ds2], dim='t', **kwargs)\n            with set_options(use_new_combine_kwarg_defaults=False):\n                expectation: contextlib.AbstractContextManager = pytest.warns(FutureWarning, match=\"will change from data_vars='all'\") if 'data_vars' not in kwargs else contextlib.nullcontext()\n                with pytest.warns(FutureWarning, match=\"will change from compat='equals'\"):\n                    with expectation:\n                        ds_expect = xr.concat([ds1, ds2], dim='t', **kwargs)\n                with pytest.warns(FutureWarning, match=\"will change from compat='no_conflicts'\"):\n                    with expectation:\n                        ds = open_mfdataset(files, combine=combine, concat_dim=concat_dim, **kwargs)\n                with ds:\n                    assert_identical(ds, ds_expect)\n@requires_dask\n@requires_scipy\n@requires_netCDF4\nclass TestDask(DatasetIOBase):\n\n    @contextlib.contextmanager\n    def create_store(self):\n        yield Dataset()\n\n    @contextlib.contextmanager\n    def roundtrip(self, data, save_kwargs=None, open_kwargs=None, allow_cleanup_failure=False):\n        yield data.chunk()\n\n    def test_roundtrip_string_encoded_characters(self) -> None:\n        pass\n\n    def test_roundtrip_coordinates_with_space(self) -> None:\n        pass\n\n    @pytest.mark.skip(reason='nulls are only replaced when encoding, which does not happen here')\n    def test_roundtrip_stringdtype_nulls(self) -> None:\n        pass\n\n    def test_roundtrip_numpy_datetime_data(self) -> None:\n        times = pd.to_datetime(['2000-01-01', '2000-01-02', 'NaT'], unit='ns')\n        expected = Dataset({'t': ('t', times), 't0': times[0]})\n        with self.roundtrip(expected) as actual:\n            assert_identical(expected, actual)\n\n    def test_roundtrip_cftime_datetime_data(self) -> None:\n        from xarray.tests.test_coding_times import _all_cftime_date_types\n        date_types = _all_cftime_date_types()\n        for date_type in date_types.values():\n            times = [date_type(1, 1, 1), date_type(1, 1, 2)]\n            expected = Dataset({'t': ('t', times), 't0': times[0]})\n            expected_decoded_t = np.array(times)\n            expected_decoded_t0 = np.array([date_type(1, 1, 1)])\n            with self.roundtrip(expected) as actual:\n                assert_array_equal(actual.t.values, expected_decoded_t)\n                assert_array_equal(actual.t0.values, expected_decoded_t0)\n\n    def test_write_store(self) -> None:\n        pass\n\n    def test_dataset_caching(self) -> None:\n        expected = Dataset({'foo': ('x', [5, 6, 7])})\n        with self.roundtrip(expected) as actual:\n            assert not actual.foo.variable._in_memory\n            _ = actual.foo.values\n            assert not actual.foo.variable._in_memory\n\n    def test_open_mfdataset(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                original.isel(x=slice(5)).to_netcdf(tmp1)\n                original.isel(x=slice(5, 10)).to_netcdf(tmp2)\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert isinstance(actual.foo.variable.data, dask_array_type)\n                    assert actual.foo.variable.data.chunks == ((5, 5),)\n                    assert_identical(original, actual)\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested', chunks={'x': 3}) as actual:\n                    assert actual.foo.variable.data.chunks == ((3, 2, 3, 2),)\n        with pytest.raises(OSError, match='no files to open'):\n            open_mfdataset('foo-bar-baz-*.nc')\n        with pytest.raises(ValueError, match='wild-card'):\n            open_mfdataset('http://some/remote/uri')\n\n    @requires_fsspec\n    @requires_aiobotocore\n    def test_open_mfdataset_no_files(self) -> None:\n        with pytest.raises(OSError, match='no files'):\n            open_mfdataset('http://some/remote/uri', engine='zarr')\n\n    def test_open_mfdataset_2d(self) -> None:\n        original = Dataset({'foo': (['x', 'y'], np.random.randn(10, 8))})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                with create_tmp_file() as tmp3:\n                    with create_tmp_file() as tmp4:\n                        original.isel(x=slice(5), y=slice(4)).to_netcdf(tmp1)\n                        original.isel(x=slice(5, 10), y=slice(4)).to_netcdf(tmp2)\n                        original.isel(x=slice(5), y=slice(4, 8)).to_netcdf(tmp3)\n                        original.isel(x=slice(5, 10), y=slice(4, 8)).to_netcdf(tmp4)\n                        with open_mfdataset([[tmp1, tmp2], [tmp3, tmp4]], combine='nested', concat_dim=['y', 'x']) as actual:\n                            assert isinstance(actual.foo.variable.data, dask_array_type)\n                            assert actual.foo.variable.data.chunks == ((5, 5), (4, 4))\n                            assert_identical(original, actual)\n                        with open_mfdataset([[tmp1, tmp2], [tmp3, tmp4]], combine='nested', concat_dim=['y', 'x'], chunks={'x': 3, 'y': 2}) as actual:\n                            assert actual.foo.variable.data.chunks == ((3, 2, 3, 2), (2, 2, 2, 2))\n\n    def test_open_mfdataset_pathlib(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmps1:\n            with create_tmp_file() as tmps2:\n                tmp1 = Path(tmps1)\n                tmp2 = Path(tmps2)\n                original.isel(x=slice(5)).to_netcdf(tmp1)\n                original.isel(x=slice(5, 10)).to_netcdf(tmp2)\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert_identical(original, actual)\n\n    def test_open_mfdataset_2d_pathlib(self) -> None:\n        original = Dataset({'foo': (['x', 'y'], np.random.randn(10, 8))})\n        with create_tmp_file() as tmps1:\n            with create_tmp_file() as tmps2:\n                with create_tmp_file() as tmps3:\n                    with create_tmp_file() as tmps4:\n                        tmp1 = Path(tmps1)\n                        tmp2 = Path(tmps2)\n                        tmp3 = Path(tmps3)\n                        tmp4 = Path(tmps4)\n                        original.isel(x=slice(5), y=slice(4)).to_netcdf(tmp1)\n                        original.isel(x=slice(5, 10), y=slice(4)).to_netcdf(tmp2)\n                        original.isel(x=slice(5), y=slice(4, 8)).to_netcdf(tmp3)\n                        original.isel(x=slice(5, 10), y=slice(4, 8)).to_netcdf(tmp4)\n                        with open_mfdataset([[tmp1, tmp2], [tmp3, tmp4]], combine='nested', concat_dim=['y', 'x']) as actual:\n                            assert_identical(original, actual)\n\n    def test_open_mfdataset_2(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                original.isel(x=slice(5)).to_netcdf(tmp1)\n                original.isel(x=slice(5, 10)).to_netcdf(tmp2)\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert_identical(original, actual)\n\n    def test_open_mfdataset_with_ignore(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_files(2) as (tmp1, tmp2):\n            ds1 = original.isel(x=slice(5))\n            ds2 = original.isel(x=slice(5, 10))\n            ds1.to_netcdf(tmp1)\n            ds2.to_netcdf(tmp2)\n            with open_mfdataset([tmp1, 'non-existent-file.nc', tmp2], concat_dim='x', combine='nested', errors='ignore') as actual:\n                assert_identical(original, actual)\n\n    def test_open_mfdataset_with_warn(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_files(2) as (tmp1, tmp2):\n            ds1 = original.isel(x=slice(5))\n            ds2 = original.isel(x=slice(5, 10))\n            ds1.to_netcdf(tmp1)\n            ds2.to_netcdf(tmp2)\n            with pytest.warns(UserWarning, match='Ignoring.'):\n                actual = open_mfdataset([tmp1, 'non-existent-file.nc', tmp2], concat_dim='x', combine='nested', errors='warn')\n            with actual:\n                assert_identical(original, actual)\n\n    def test_open_mfdataset_2d_with_ignore(self) -> None:\n        original = Dataset({'foo': (['x', 'y'], np.random.randn(10, 8))})\n        with create_tmp_files(4) as (tmp1, tmp2, tmp3, tmp4):\n            original.isel(x=slice(5), y=slice(4)).to_netcdf(tmp1)\n            original.isel(x=slice(5, 10), y=slice(4)).to_netcdf(tmp2)\n            original.isel(x=slice(5), y=slice(4, 8)).to_netcdf(tmp3)\n            original.isel(x=slice(5, 10), y=slice(4, 8)).to_netcdf(tmp4)\n            with open_mfdataset([[tmp1, tmp2], ['non-existent-file.nc', tmp3, tmp4]], combine='nested', concat_dim=['y', 'x'], errors='ignore') as actual:\n                assert_identical(original, actual)\n\n    def test_open_mfdataset_2d_with_warn(self) -> None:\n        original = Dataset({'foo': (['x', 'y'], np.random.randn(10, 8))})\n        with create_tmp_files(4) as (tmp1, tmp2, tmp3, tmp4):\n            original.isel(x=slice(5), y=slice(4)).to_netcdf(tmp1)\n            original.isel(x=slice(5, 10), y=slice(4)).to_netcdf(tmp2)\n            original.isel(x=slice(5), y=slice(4, 8)).to_netcdf(tmp3)\n            original.isel(x=slice(5, 10), y=slice(4, 8)).to_netcdf(tmp4)\n            with pytest.warns(UserWarning, match='Ignoring.'):\n                actual = open_mfdataset([[tmp1, tmp2, 'non-existent-file.nc'], [tmp3, tmp4]], combine='nested', concat_dim=['y', 'x'], errors='warn')\n            with actual:\n                assert_identical(original, actual)\n\n    def test_attrs_mfdataset(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                ds1 = original.isel(x=slice(5))\n                ds2 = original.isel(x=slice(5, 10))\n                ds1.attrs['test1'] = 'foo'\n                ds2.attrs['test2'] = 'bar'\n                ds1.to_netcdf(tmp1)\n                ds2.to_netcdf(tmp2)\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert actual.test1 == ds1.test1\n                    with pytest.raises(AttributeError, match='no attribute'):\n                        _ = actual.test2\n\n    def test_open_mfdataset_attrs_file(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_files(2) as (tmp1, tmp2):\n            ds1 = original.isel(x=slice(5))\n            ds2 = original.isel(x=slice(5, 10))\n            ds1.attrs['test1'] = 'foo'\n            ds2.attrs['test2'] = 'bar'\n            ds1.to_netcdf(tmp1)\n            ds2.to_netcdf(tmp2)\n            with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested', attrs_file=tmp2) as actual:\n                assert actual.attrs['test2'] == ds2.attrs['test2']\n                assert 'test1' not in actual.attrs\n\n    def test_open_mfdataset_attrs_file_path(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_files(2) as (tmps1, tmps2):\n            tmp1 = Path(tmps1)\n            tmp2 = Path(tmps2)\n            ds1 = original.isel(x=slice(5))\n            ds2 = original.isel(x=slice(5, 10))\n            ds1.attrs['test1'] = 'foo'\n            ds2.attrs['test2'] = 'bar'\n            ds1.to_netcdf(tmp1)\n            ds2.to_netcdf(tmp2)\n            with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested', attrs_file=tmp2) as actual:\n                assert actual.attrs['test2'] == ds2.attrs['test2']\n                assert 'test1' not in actual.attrs\n\n    def test_open_mfdataset_auto_combine(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10)), 'x': np.arange(10)})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                original.isel(x=slice(5)).to_netcdf(tmp1)\n                original.isel(x=slice(5, 10)).to_netcdf(tmp2)\n                with open_mfdataset([tmp2, tmp1], combine='by_coords') as actual:\n                    assert_identical(original, actual)\n\n    def test_open_mfdataset_raise_on_bad_combine_args(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10)), 'x': np.arange(10)})\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                original.isel(x=slice(5)).to_netcdf(tmp1)\n                original.isel(x=slice(5, 10)).to_netcdf(tmp2)\n                with pytest.raises(ValueError, match='`concat_dim` has no effect'):\n                    open_mfdataset([tmp1, tmp2], concat_dim='x')\n\n    def test_encoding_mfdataset(self) -> None:\n        original = Dataset({'foo': ('t', np.random.randn(10)), 't': ('t', pd.date_range(start='2010-01-01', periods=10, freq='1D'))})\n        original.t.encoding['units'] = 'days since 2010-01-01'\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                ds1 = original.isel(t=slice(5))\n                ds2 = original.isel(t=slice(5, 10))\n                ds1.t.encoding['units'] = 'days since 2010-01-01'\n                ds2.t.encoding['units'] = 'days since 2000-01-01'\n                ds1.to_netcdf(tmp1)\n                ds2.to_netcdf(tmp2)\n                with open_mfdataset([tmp1, tmp2], combine='nested', concat_dim='t') as actual:\n                    assert actual.t.encoding['units'] == original.t.encoding['units']\n                    assert actual.t.encoding['units'] == ds1.t.encoding['units']\n                    assert actual.t.encoding['units'] != ds2.t.encoding['units']\n\n    def test_encoding_mfdataset_new_defaults(self) -> None:\n        original = Dataset({'foo': ('t', np.random.randn(10)), 't': ('t', pd.date_range(start='2010-01-01', periods=10, freq='1D'))})\n        original.t.encoding['units'] = 'days since 2010-01-01'\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                ds1 = original.isel(t=slice(5))\n                ds2 = original.isel(t=slice(5, 10))\n                ds1.t.encoding['units'] = 'days since 2010-01-01'\n                ds2.t.encoding['units'] = 'days since 2000-01-01'\n                ds1.to_netcdf(tmp1)\n                ds2.to_netcdf(tmp2)\n                for setting in [True, False]:\n                    with set_options(use_new_combine_kwarg_defaults=setting):\n                        with open_mfdataset([tmp1, tmp2], combine='nested', concat_dim='t') as old:\n                            assert old.t.encoding['units'] == original.t.encoding['units']\n                            assert old.t.encoding['units'] == ds1.t.encoding['units']\n                            assert old.t.encoding['units'] != ds2.t.encoding['units']\n                with set_options(use_new_combine_kwarg_defaults=True):\n                    with pytest.raises(AlignmentError, match='If you are intending to concatenate'):\n                        open_mfdataset([tmp1, tmp2], combine='nested')\n\n    def test_preprocess_mfdataset(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp:\n            original.to_netcdf(tmp)\n\n            def preprocess(ds):\n                return ds.assign_coords(z=0)\n            expected = preprocess(original)\n            with open_mfdataset(tmp, preprocess=preprocess, combine='by_coords') as actual:\n                assert_identical(expected, actual)\n\n    def test_save_mfdataset_roundtrip(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        datasets = [original.isel(x=slice(5)), original.isel(x=slice(5, 10))]\n        with create_tmp_file() as tmp1:\n            with create_tmp_file() as tmp2:\n                save_mfdataset(datasets, [tmp1, tmp2])\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert_identical(actual, original)\n\n    def test_save_mfdataset_invalid(self) -> None:\n        ds = Dataset()\n        with pytest.raises(ValueError, match='cannot use mode'):\n            save_mfdataset([ds, ds], ['same', 'same'])\n        with pytest.raises(ValueError, match='same length'):\n            save_mfdataset([ds, ds], ['only one path'])\n\n    def test_save_mfdataset_invalid_dataarray(self) -> None:\n        da = DataArray([1, 2])\n        with pytest.raises(TypeError, match='supports writing Dataset'):\n            save_mfdataset([da], ['dataarray'])\n\n    def test_save_mfdataset_pathlib_roundtrip(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        datasets = [original.isel(x=slice(5)), original.isel(x=slice(5, 10))]\n        with create_tmp_file() as tmps1:\n            with create_tmp_file() as tmps2:\n                tmp1 = Path(tmps1)\n                tmp2 = Path(tmps2)\n                save_mfdataset(datasets, [tmp1, tmp2])\n                with open_mfdataset([tmp1, tmp2], concat_dim='x', combine='nested') as actual:\n                    assert_identical(actual, original)\n\n    def test_save_mfdataset_pass_kwargs(self) -> None:\n        times = [0, 1]\n        time = xr.DataArray(times, dims=('time',))\n        test_ds = xr.Dataset()\n        test_ds['time'] = time\n        encoding = dict(time=dict(dtype='double'))\n        unlimited_dims = ['time']\n        output_path = 'test.nc'\n        xr.save_mfdataset([test_ds], [output_path], encoding=encoding, unlimited_dims=unlimited_dims)\n\n    def test_open_and_do_math(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp:\n            original.to_netcdf(tmp)\n            with open_mfdataset(tmp, combine='by_coords') as ds:\n                actual = 1.0 * ds\n                assert_allclose(original, actual, decode_bytes=False)\n\n    @pytest.mark.parametrize('kwargs', [pytest.param({'concat_dim': None}, id='none'), pytest.param({}, id='default')])\n    def test_open_mfdataset_concat_dim(self, kwargs) -> None:\n        with set_options(use_new_combine_kwarg_defaults=True):\n            with create_tmp_file() as tmp1:\n                with create_tmp_file() as tmp2:\n                    data = Dataset({'x': 0})\n                    data.to_netcdf(tmp1)\n                    Dataset({'x': np.nan}).to_netcdf(tmp2)\n                    with open_mfdataset([tmp1, tmp2], **kwargs, combine='nested') as actual:\n                        assert_identical(data, actual)\n\n    def test_open_dataset(self) -> None:\n        original = Dataset({'foo': ('x', np.random.randn(10))})\n        with create_tmp_file() as tmp:\n            original.to_netcdf(tmp)\n            with open_dataset(tmp, chunks={'x': 5}) as actual:\n                assert isinstance(actual.foo.variable.data, dask_array_type)\n                assert actual.foo.variable.data.chunks == ((5, 5),)\n                assert_identical(original, actual)\n            with open_dataset(tmp, chunks=5) as actual:\n                assert_identical(original, actual)\n            with open_dataset(tmp) as actual:\n                assert isinstance(actual.foo.variable.data, np.ndarray)\n                assert_identical(original, actual)\n\n    def test_open_single_dataset(self) -> None:\n        rnddata = np.random.randn(10)\n        original = Dataset({'foo': ('x', rnddata)})\n        dim = DataArray([100], name='baz', dims='baz')\n        expected = Dataset({'foo': (('baz', 'x'), rnddata[np.newaxis, :])}, {'baz': [100]})\n        with create_tmp_file() as tmp:\n            original.to_netcdf(tmp)\n            with open_mfdataset([tmp], concat_dim=dim, data_vars='all', combine='nested') as actual:\n                assert_identical(expected, actual)\n\n    def test_open_multi_dataset(self) -> None:\n        rnddata = np.random.randn(10)\n        original = Dataset({'foo': ('x', rnddata)})\n        dim = DataArray([100, 150], name='baz', dims='baz')\n        expected = Dataset({'foo': (('baz', 'x'), np.tile(rnddata[np.newaxis, :], (2, 1)))}, {'baz': [100, 150]})\n        with create_tmp_file() as tmp1, create_tmp_file() as tmp2:\n            original.to_netcdf(tmp1)\n            original.to_netcdf(tmp2)\n            with open_mfdataset([tmp1, tmp2], concat_dim=dim, data_vars='all', combine='nested') as actual:\n                assert_identical(expected, actual)\n\n    @requires_cftime\n    def test_open_dataset_cftime_autochunk(self) -> None:\n        \"\"\"Test that auto-chunking works correctly with cftime datetime objects.\"\"\"\n        import cftime\n        original = xr.Dataset({'foo': ('time', [0.0]), 'time_bnds': (('time', 'bnds'), [[cftime.Datetime360Day(2005, 12, 1, 0, 0, 0, 0), cftime.Datetime360Day(2005, 12, 2, 0, 0, 0, 0)]])}, {'time': [cftime.Datetime360Day(2005, 12, 1, 12, 0, 0, 0)]})\n        with self.roundtrip(original, open_kwargs={'chunks': 'auto'}) as actual:\n            assert isinstance(actual.time_bnds.variable.data, dask_array_type)\n            assert _contains_cftime_datetimes(actual.time)\n            assert_identical(original, actual)\n\n    @pytest.mark.flaky\n    def test_dask_roundtrip(self) -> None:\n        with create_tmp_file() as tmp:\n            data = create_test_data()\n            data.to_netcdf(tmp)\n            chunks = {'dim1': 4, 'dim2': 4, 'dim3': 4, 'time': 10}\n            with open_dataset(tmp, chunks=chunks) as dask_ds:\n                assert_identical(data, dask_ds)\n                with create_tmp_file() as tmp2:\n                    dask_ds.to_netcdf(tmp2)\n                    with open_dataset(tmp2) as on_disk:\n                        assert_identical(data, on_disk)\n\n    def test_deterministic_names(self) -> None:\n        with create_tmp_file() as tmp:\n            data = create_test_data()\n            data.to_netcdf(tmp)\n            with open_mfdataset(tmp, combine='by_coords') as ds:\n                original_names = {k: v.data.name for k, v in ds.data_vars.items()}\n            with open_mfdataset(tmp, combine='by_coords') as ds:\n                repeat_names = {k: v.data.name for k, v in ds.data_vars.items()}\n            for var_name, dask_name in original_names.items():\n                assert var_name in dask_name\n                assert dask_name[:13] == 'open_dataset-'\n            assert original_names == repeat_names\n\n    def test_dataarray_compute(self) -> None:\n        actual = DataArray([1, 2]).chunk()\n        computed = actual.compute()\n        assert not actual._in_memory\n        assert computed._in_memory\n        assert_allclose(actual, computed, decode_bytes=False)\n\n    def test_save_mfdataset_compute_false_roundtrip(self) -> None:\n        from dask.delayed import Delayed\n        original = Dataset({'foo': ('x', np.random.randn(10))}).chunk()\n        datasets = [original.isel(x=slice(5)), original.isel(x=slice(5, 10))]\n        with create_tmp_file(allow_cleanup_failure=ON_WINDOWS) as tmp1:\n            with create_tmp_file(allow_cleanup_failure=ON_WINDOWS) as tmp2:\n                delayed_obj = save_mfdataset(datasets, [tmp1, tmp2], engine=self.engine, compute=False)\n                assert isinstance(delayed_obj, Delayed)\n                delayed_obj.compute()\n                with open_mfdataset([tmp1, tmp2], combine='nested', concat_dim='x') as actual:\n                    assert_identical(actual, original)\n\n    def test_load_dataset(self) -> None:\n        with create_tmp_file() as tmp:\n            original = Dataset({'foo': ('x', np.random.randn(10))})\n            original.to_netcdf(tmp)\n            ds = load_dataset(tmp)\n            assert_identical(original, ds)\n            ds.to_netcdf(tmp)\n\n    def test_load_dataarray(self) -> None:\n        with create_tmp_file() as tmp:\n            original = DataArray(np.random.randn(10), dims=['x'])\n            original.to_netcdf(tmp)\n            da = load_dataarray(tmp)\n            assert_identical(original, da)\n            da.to_netcdf(tmp)\n\n    def test_load_datatree(self) -> None:\n        with create_tmp_file() as tmp:\n            original = DataTree(Dataset({'foo': ('x', np.random.randn(10))}))\n            original.to_netcdf(tmp)\n            dt = load_datatree(tmp)\n            xr.testing.assert_identical(original, dt)\n            dt.to_netcdf(tmp)\n\n    @pytest.mark.skipif(ON_WINDOWS, reason='counting number of tasks in graph fails on windows for some reason')\n    @pytest.mark.skip_with_dask_array\n    def test_inline_array(self) -> None:\n        with create_tmp_file() as tmp:\n            original = Dataset({'foo': ('x', np.random.randn(10))})\n            original.to_netcdf(tmp)\n            chunks = {'time': 10}\n\n            def num_graph_nodes(obj):\n                return len(obj.__dask_graph__())\n            with open_dataset(tmp, inline_array=False, chunks=chunks) as not_inlined_ds, open_dataset(tmp, inline_array=True, chunks=chunks) as inlined_ds:\n                assert num_graph_nodes(inlined_ds) < num_graph_nodes(not_inlined_ds)\n            with open_dataarray(tmp, inline_array=False, chunks=chunks) as not_inlined_da, open_dataarray(tmp, inline_array=True, chunks=chunks) as inlined_da:\n                assert num_graph_nodes(inlined_da) < num_graph_nodes(not_inlined_da)\nclass MiscObject:\n    pass\n@requires_netCDF4\nclass TestValidateAttrs:\n\n    def test_validating_attrs(self) -> None:\n\n        def new_dataset():\n            return Dataset({'data': ('y', np.arange(10.0))}, {'y': np.arange(10)})\n\n        def new_dataset_and_dataset_attrs():\n            ds = new_dataset()\n            return (ds, ds.attrs)\n\n        def new_dataset_and_data_attrs():\n            ds = new_dataset()\n            return (ds, ds.data.attrs)\n\n        def new_dataset_and_coord_attrs():\n            ds = new_dataset()\n            return (ds, ds.coords['y'].attrs)\n        for new_dataset_and_attrs in [new_dataset_and_dataset_attrs, new_dataset_and_data_attrs, new_dataset_and_coord_attrs]:\n            ds, attrs = new_dataset_and_attrs()\n            attrs[123] = 'test'\n            with pytest.raises(TypeError, match='Invalid name for attr: 123'):\n                ds.to_netcdf('test.nc')\n            ds, attrs = new_dataset_and_attrs()\n            attrs[MiscObject()] = 'test'\n            with pytest.raises(TypeError, match='Invalid name for attr: '):\n                ds.to_netcdf('test.nc')\n            ds, attrs = new_dataset_and_attrs()\n            attrs[''] = 'test'\n            with pytest.raises(ValueError, match=\"Invalid name for attr '':\"):\n                ds.to_netcdf('test.nc')\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = 'test'\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = {'a': 5}\n            with pytest.raises(TypeError, match=\"Invalid value for attr 'test'\"):\n                ds.to_netcdf('test.nc')\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = MiscObject()\n            with pytest.raises(TypeError, match=\"Invalid value for attr 'test'\"):\n                ds.to_netcdf('test.nc')\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = 5\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = 3.14\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = [1, 2, 3, 4]\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = (1.9, 2.5)\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = np.arange(5)\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = 'This is a string'\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n            ds, attrs = new_dataset_and_attrs()\n            attrs['test'] = ''\n            with create_tmp_file() as tmp_file:\n                ds.to_netcdf(tmp_file)\n@requires_scipy_or_netCDF4\nclass TestDataArrayToNetCDF:\n\n    def test_dataarray_to_netcdf_no_name(self) -> None:\n        original_da = DataArray(np.arange(12).reshape((3, 4)))\n        with create_tmp_file() as tmp:\n            original_da.to_netcdf(tmp)\n            with open_dataarray(tmp) as loaded_da:\n                assert_identical(original_da, loaded_da)\n\n    def test_dataarray_to_netcdf_with_name(self) -> None:\n        original_da = DataArray(np.arange(12).reshape((3, 4)), name='test')\n        with create_tmp_file() as tmp:\n            original_da.to_netcdf(tmp)\n            with open_dataarray(tmp) as loaded_da:\n                assert_identical(original_da, loaded_da)\n\n    def test_dataarray_to_netcdf_coord_name_clash(self) -> None:\n        original_da = DataArray(np.arange(12).reshape((3, 4)), dims=['x', 'y'], name='x')\n        with create_tmp_file() as tmp:\n            original_da.to_netcdf(tmp)\n            with open_dataarray(tmp) as loaded_da:\n                assert_identical(original_da, loaded_da)\n\n    def test_open_dataarray_options(self) -> None:\n        data = DataArray(np.arange(5), coords={'y': ('x', range(5))}, dims=['x'])\n        with create_tmp_file() as tmp:\n            data.to_netcdf(tmp)\n            expected = data.drop_vars('y')\n            with open_dataarray(tmp, drop_variables=['y']) as loaded:\n                assert_identical(expected, loaded)\n\n    @requires_scipy\n    def test_dataarray_to_netcdf_return_bytes(self) -> None:\n        data = xr.DataArray([1, 2, 3])\n        output = data.to_netcdf(engine='scipy')\n        assert isinstance(output, memoryview)\n\n    def test_dataarray_to_netcdf_no_name_pathlib(self) -> None:\n        original_da = DataArray(np.arange(12).reshape((3, 4)))\n        with create_tmp_file() as tmps:\n            tmp = Path(tmps)\n            original_da.to_netcdf(tmp)\n            with open_dataarray(tmp) as loaded_da:\n                assert_identical(original_da, loaded_da)\ndef _assert_no_dates_out_of_range_warning(record):\n    undesired_message = 'dates out of range'\n    for warning in record:\n        assert undesired_message not in str(warning.message)\n_STORE_CLASSES = [pytest.param(xr.backends.NetCDF4DataStore, marks=requires_netCDF4, id='netcdf4'), pytest.param(xr.backends.H5NetCDFStore, marks=requires_h5netcdf, id='h5netcdf'), pytest.param(xr.backends.ScipyDataStore, marks=requires_scipy, id='scipy')]\ndef _open_store(store_class: type[_FileStore], path: Path, **kwargs: Any) -> _FileStore:\n    if issubclass(store_class, xr.backends.ScipyDataStore):\n        return store_class(str(path), **kwargs)\n    return store_class.open(path, **kwargs)\ndef _engine(store_class: type[_FileStore]) -> T_NetcdfEngine:\n    if issubclass(store_class, xr.backends.NetCDF4DataStore):\n        return 'netcdf4'\n    if issubclass(store_class, xr.backends.H5NetCDFStore):\n        return 'h5netcdf'\n    return 'scipy'\ndef _dask_name(store: _FileStore) -> str:\n    with open_dataset(store, chunks={}) as ds:\n        return ds['a'].data.name",
+      "code": "def test_get_default_netcdf_write_engine() -> None:\n    assert xr.get_options()['netcdf_engine_order'] == ('netcdf4', 'h5netcdf', 'scipy')\n    engine = get_default_netcdf_write_engine('', format=None)\n    assert engine == 'netcdf4'\n    engine = get_default_netcdf_write_engine('', format='NETCDF4')\n    assert engine == 'netcdf4'\n    engine = get_default_netcdf_write_engine('', format='NETCDF4_CLASSIC')\n    assert engine == 'netcdf4'\n    engine = get_default_netcdf_write_engine('', format='NETCDF3_CLASSIC')\n    assert engine == 'netcdf4'\n    engine = get_default_netcdf_write_engine('', format='NETCDF3_64BIT_DATA')\n    assert engine == 'netcdf4'\n    engine = get_default_netcdf_write_engine(io.BytesIO(), format=None)\n    assert engine == 'h5netcdf'\n    engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF4')\n    assert engine == 'h5netcdf'\n    engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF3_CLASSIC')\n    assert engine == 'scipy'\n    engine = get_default_netcdf_write_engine('path.zarr#mode=nczarr', format=None)\n    assert engine == 'netcdf4'\n    with xr.set_options(netcdf_engine_order=['netcdf4', 'scipy', 'h5netcdf']):\n        engine = get_default_netcdf_write_engine(io.BytesIO(), format=None)\n        assert engine == 'scipy'\n        engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF4')\n        assert engine == 'h5netcdf'\n        engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF3_CLASSIC')\n        assert engine == 'scipy'\n    with xr.set_options(netcdf_engine_order=['h5netcdf', 'scipy', 'netcdf4']):\n        engine = get_default_netcdf_write_engine('', format=None)\n        assert engine == 'h5netcdf'\n        engine = get_default_netcdf_write_engine('', format='NETCDF4')\n        assert engine == 'h5netcdf'\n        engine = get_default_netcdf_write_engine('', format='NETCDF4_CLASSIC')\n        assert engine == 'netcdf4'\n        engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF4')\n        assert engine == 'h5netcdf'\n        engine = get_default_netcdf_write_engine('', format='NETCDF3_CLASSIC')\n        assert engine == 'scipy'\n        engine = get_default_netcdf_write_engine('', format='NETCDF3_64BIT_DATA')\n        assert engine == 'netcdf4'\n        engine = get_default_netcdf_write_engine(io.BytesIO(), format='NETCDF3_CLASSIC')\n        assert engine == 'scipy'\ntest_get_default_netcdf_write_engine()\nresult = None",
+      "pkg": "xarray.tests.backends",
+      "test": "xarray/tests/backends/test_api.py::test_get_default_netcdf_write_engine"
+     },
+     "old": "AssertionError: ",
+     "new": "the test passes",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 4,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 175
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "edd12b306bf997efd0ce9ab37c077a432f50ae89",
+  "title": "Fix weighted quantiles with empty unreduced dimensions (#12060)",
+  "date": "2026-12-16",
+  "functions": [
+   {
+    "name": "apply_variable_ufunc",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 12,
+     "runs": 480,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 64
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "refactor",
+  "sha": "136203ccabbbcea1908b567422c2e8c2daede6f2",
+  "title": "Simplify implementation of merge() for DataTree (#10844)",
+  "date": "2025-11-11",
+  "functions": [
+   {
+    "name": "merge_trees",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 2,
+     "runs": 24,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 103
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "refactor",
+  "sha": "0a4b378b70abda1f8e4f13b668899d0a6653c26e",
+  "title": "Use add_note() to annotate exceptions when encoding fails (#10464)",
+  "date": "2025-07-02",
+  "functions": [
+   {
+    "name": "AbstractWritableDataStore.encode",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "result = None",
+      "pkg": "",
+      "test": "xarray/tests/test_backends.py::TestNetCDF4Data::test_zero_dimensional_variable"
+     },
+     "old": "AbstractWritableDataStore.encode gave no call",
+     "new": "AbstractWritableDataStore.encode gave ({'dim2': <xarray.Variable (dim2: 9)> Size: 72B\narray([0. , 0.5, 1. , 1.5, 2. , 2.5, 3. , 3.5, 4. ])\nAttributes:\n    _FillValue:  nan, 'dim3': <xarray.Variable (dim3: 10)> Size: 40B\narray(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'], dtype='<U1'), 'time': <xarray.Variable (time: 20)> Size: 160",
+     "odd": false
+    },
+    "stats": {
+     "covered": 8
+    }
+   }
+  ],
+  "seconds": 151
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "fix",
+  "sha": "4eba519b9ad82d63d96c2da5e6108ae76dfc9c7d",
+  "title": "BUG: integrate and cumulative_integrate overflow for small integer and bool data (#12036)",
+  "date": "2026-12-16",
+  "functions": [
+   {
+    "name": "Dataset._integrate_one",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 89,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 453
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "e3190c2a22a2386aca4ca0535c46735d62a64a9a",
+  "title": "Fix memory leak in the cache of guards preceding a statement (#3497)",
+  "date": "2026-12-01",
+  "functions": [
+   {
+    "name": "clear_preceding_guards_cache",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "import importlib.machinery\nimport os\nimport re\nimport sys\nimport tempfile\nimport time\nimport types\nimport unittest\nimport warnings\nfrom collections.abc import Iterator\nfrom contextlib import contextmanager\nfrom unittest import mock\nimport pytest\nimport astroid\nfrom astroid import manager, nodes, test_utils\nfrom astroid.const import IS_JYTHON, IS_PYPY, PY312_PLUS\nfrom astroid.exceptions import AstroidBuildingError, AstroidImportError, AttributeInferenceError\nfrom astroid.interpreter._import import spec, util\nfrom astroid.modutils import EXT_LIB_DIRS, module_in_path\nfrom astroid.nodes import Const\nfrom astroid.nodes.scoped_nodes import ClassDef, Module\nfrom . import resources\ndef _get_file_from_object(obj) -> str:\n    if IS_JYTHON:\n        return obj.__file__.split('$py.class')[0] + '.py'\n    return obj.__file__\n_NSPKG_PTH_PARTS_RE = re.compile('\\\\*\\\\(([^)]+)\\\\)')\ndef _parse_pth_package_parts(line: str) -> tuple[str, ...]:\n    \"\"\"Extract the namespace package tuple from a setuptools nspkg .pth line.\"\"\"\n    match = _NSPKG_PTH_PARTS_RE.search(line)\n    if not match:\n        return ()\n    parts = []\n    for token in match.group(1).split(','):\n        token = token.strip().strip('\\'\"')\n        if token:\n            parts.append(token)\n    return tuple(parts)\ndef _load_namespace_package_pth(pth: str) -> None:\n    \"\"\"Apply a setuptools-style namespace package .pth fixture without exec().\n\n    Each non-comment line in the fixture wires up one namespace package by\n    appending a directory under `resources.RESOURCE_PATH` to that package's\n    ``__path__``. We parse the package tuple out of the line and replay the\n    same effect here.\n    \"\"\"\n    sitedir = str(resources.RESOURCE_PATH)\n    with (resources.RESOURCE_PATH / pth).open(encoding='utf-8') as pth_file:\n        for raw_line in pth_file:\n            line = raw_line.strip()\n            if not line or line.startswith('#'):\n                continue\n            parts = _parse_pth_package_parts(line)\n            if not parts:\n                continue\n            package_name = '.'.join(parts)\n            package_path = os.path.join(sitedir, *parts)\n            if os.path.exists(os.path.join(package_path, '__init__.py')):\n                continue\n            module = sys.modules.setdefault(package_name, types.ModuleType(package_name))\n            mod_path = module.__dict__.setdefault('__path__', [])\n            if package_path not in mod_path:\n                mod_path.append(package_path)\nclass AstroidManagerTest(resources.SysPathSetup, unittest.TestCase):\n\n    def setUp(self) -> None:\n        super().setUp()\n        self.manager = test_utils.brainless_manager()\n        self.manager.clear_cache()\n\n    def test_ast_from_file(self) -> None:\n        filepath = unittest.__file__\n        ast = self.manager.ast_from_file(filepath)\n        self.assertEqual(ast.name, 'unittest')\n        self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_ast_from_file_cache(self) -> None:\n        filepath = unittest.__file__\n        self.manager.ast_from_file(filepath)\n        ast = self.manager.ast_from_file('unhandledName', 'unittest')\n        self.assertEqual(ast.name, 'unittest')\n        self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_ast_from_file_astro_builder(self) -> None:\n        filepath = unittest.__file__\n        ast = self.manager.ast_from_file(filepath, None, True, True)\n        self.assertEqual(ast.name, 'unittest')\n        self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_ast_from_file_name_astro_builder_exception(self) -> None:\n        self.assertRaises(AstroidBuildingError, self.manager.ast_from_file, 'unhandledName')\n\n    def test_ast_from_string(self) -> None:\n        filepath = unittest.__file__\n        dirname = os.path.dirname(filepath)\n        modname = os.path.basename(dirname)\n        with open(filepath, encoding='utf-8') as file:\n            data = file.read()\n            ast = self.manager.ast_from_string(data, modname, filepath)\n            self.assertEqual(ast.name, 'unittest')\n            self.assertEqual(ast.file, filepath)\n            self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_do_not_expose_main(self) -> None:\n        obj = self.manager.ast_from_module_name('__main__')\n        self.assertEqual(obj.name, '__main__')\n        self.assertEqual(obj.items(), [])\n\n    def test_ast_from_module_name(self) -> None:\n        ast = self.manager.ast_from_module_name('unittest')\n        self.assertEqual(ast.name, 'unittest')\n        self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_ast_from_module_name_not_python_source(self) -> None:\n        ast = self.manager.ast_from_module_name('time')\n        self.assertEqual(ast.name, 'time')\n        self.assertIn('time', self.manager.astroid_cache)\n        self.assertEqual(ast.pure_python, False)\n\n    def test_ast_from_module_name_astro_builder_exception(self) -> None:\n        self.assertRaises(AstroidBuildingError, self.manager.ast_from_module_name, 'unhandledModule')\n\n    def test_ast_from_module_name_extension_shadowing_stdlib(self) -> None:\n        \"\"\"An extension outside the stdlib is stubbed, not imported.\"\"\"\n        modname = 'colorsys'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            extension = modname + importlib.machinery.EXTENSION_SUFFIXES[0]\n            with open(os.path.join(tmpdir, extension), 'wb'):\n                pass\n            sys.path.insert(0, tmpdir)\n            try:\n                ast = self.manager.ast_from_module_name(modname)\n            finally:\n                sys.path.remove(tmpdir)\n        self.assertEqual(ast.name, modname)\n        self.assertEqual(ast.items(), [])\n\n    def test_extension_without_source_remains_empty_when_stubs_preferred(self) -> None:\n        modname = 'compiled_mod_without_source'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            extension = modname + importlib.machinery.EXTENSION_SUFFIXES[0]\n            with open(os.path.join(tmpdir, extension), 'wb'):\n                pass\n            with resources.augmented_sys_path([tmpdir]), mock.patch.dict(manager.AstroidManager.brain, prefer_stubs=True):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertEqual(module.name, modname)\n        self.assertEqual(module.items(), [])\n\n    def test_extension_uses_python_source_when_stubs_preferred(self) -> None:\n        modname = 'compiled_mod_with_source'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            extension = modname + importlib.machinery.EXTENSION_SUFFIXES[0]\n            with open(os.path.join(tmpdir, extension), 'wb'):\n                pass\n            with open(os.path.join(tmpdir, f'{modname}.py'), 'w', encoding='utf-8') as source:\n                source.write('value = 1\\n')\n            with resources.augmented_sys_path([tmpdir]), mock.patch.dict(manager.AstroidManager.brain, prefer_stubs=True):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertFalse(module.is_stub)\n        self.assertIn('value', module.locals)\n\n    def test_standalone_pyi_is_discovered(self) -> None:\n        modname = 'stub_only_mod'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            with open(os.path.join(tmpdir, f'{modname}.pyi'), 'w', encoding='utf-8') as stub:\n                stub.write('value: int\\n')\n            with resources.augmented_sys_path([tmpdir]):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertTrue(module.is_stub)\n        self.assertIn('value', module.locals)\n\n    def test_python_source_is_preferred_over_pyi_by_default(self) -> None:\n        modname = 'module_with_source_and_stub'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            with open(os.path.join(tmpdir, f'{modname}.py'), 'w', encoding='utf-8') as source:\n                source.write('source = True\\n')\n            with open(os.path.join(tmpdir, f'{modname}.pyi'), 'w', encoding='utf-8') as stub:\n                stub.write('stub: bool\\n')\n            with resources.augmented_sys_path([tmpdir]):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertFalse(module.is_stub)\n        self.assertIn('source', module.locals)\n        self.assertNotIn('stub', module.locals)\n\n    def test_pyi_is_preferred_over_python_source_when_stubs_preferred(self) -> None:\n        modname = 'preferred_stub'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            with open(os.path.join(tmpdir, f'{modname}.py'), 'w', encoding='utf-8') as source:\n                source.write('source = True\\n')\n            with open(os.path.join(tmpdir, f'{modname}.pyi'), 'w', encoding='utf-8') as stub:\n                stub.write('stub: bool\\n')\n            with resources.augmented_sys_path([tmpdir]), mock.patch.dict(manager.AstroidManager.brain, prefer_stubs=True):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertTrue(module.is_stub)\n        self.assertIn('stub', module.locals)\n        self.assertNotIn('source', module.locals)\n\n    def test_extension_uses_pyi_when_stubs_preferred(self) -> None:\n        modname = 'compiled_mod_with_stub'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            extension = modname + importlib.machinery.EXTENSION_SUFFIXES[0]\n            with open(os.path.join(tmpdir, extension), 'wb'):\n                pass\n            with open(os.path.join(tmpdir, f'{modname}.pyi'), 'w', encoding='utf-8') as stub:\n                stub.write('value: int\\n')\n            with resources.augmented_sys_path([tmpdir]), mock.patch.dict(manager.AstroidManager.brain, prefer_stubs=True):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertTrue(module.is_stub)\n        self.assertIn('value', module.locals)\n\n    def test_extension_does_not_use_pyi_by_default(self) -> None:\n        modname = 'compiled_mod_with_ignored_stub'\n        with tempfile.TemporaryDirectory() as tmpdir:\n            extension = modname + importlib.machinery.EXTENSION_SUFFIXES[0]\n            with open(os.path.join(tmpdir, extension), 'wb'):\n                pass\n            with open(os.path.join(tmpdir, f'{modname}.pyi'), 'w', encoding='utf-8') as stub:\n                stub.write('value: int\\n')\n            with resources.augmented_sys_path([tmpdir]):\n                module = self.manager.ast_from_module_name(modname)\n        self.assertFalse(module.is_stub)\n        self.assertNotIn('value', module.locals)\n\n    def test_c_module_load_error_is_wrapped(self) -> None:\n        module_spec = spec.ModuleSpec('broken_builtin', spec.ModuleType.C_BUILTIN)\n        with mock.patch.object(manager, 'load_module_from_name', side_effect=RuntimeError('broken')):\n            with self.assertRaisesRegex(AstroidImportError, 'Loading broken_builtin'):\n                self.manager._ast_from_c_module('broken_builtin', module_spec)\n\n    def test_can_load_extension_stdlib_name_without_location(self) -> None:\n        \"\"\"A stdlib name with no resolved location is not trusted.\"\"\"\n        self.assertFalse(self.manager._can_load_extension('colorsys', None))\n\n    def _test_ast_from_old_namespace_package_protocol(self, root: str) -> None:\n        origpath = sys.path[:]\n        paths = [resources.find(f'data/path_{root}_{index}') for index in range(1, 4)]\n        sys.path.extend(paths)\n        try:\n            for name in ('foo', 'bar', 'baz'):\n                module = self.manager.ast_from_module_name('package.' + name)\n                self.assertIsInstance(module, nodes.Module)\n        finally:\n            sys.path = origpath\n\n    def test_ast_from_namespace_pkgutil(self) -> None:\n        self._test_ast_from_old_namespace_package_protocol('pkgutil')\n\n    def test_ast_from_namespace_pkg_resources(self) -> None:\n        self._test_ast_from_old_namespace_package_protocol('pkg_resources')\n\n    def test_identify_old_namespace_package_protocol(self) -> None:\n        with warnings.catch_warnings():\n            warnings.filterwarnings('ignore', category=UserWarning, message='.*pkg_resources is deprecated.*')\n            import tests.testdata.python3.data.path_pkg_resources_1.package.foo as _\n        self.assertTrue(util.is_namespace('tests.testdata.python3.data.path_pkg_resources_1'))\n\n    def test_submodule_homonym_with_non_module(self) -> None:\n        self.assertFalse(util.is_namespace('tests.testdata.python3.data.parent_of_homonym.doc'))\n\n    def test_module_is_not_namespace(self) -> None:\n        self.assertFalse(util.is_namespace('tests.testdata.python3.data.all'))\n        self.assertFalse(util.is_namespace('__main__'))\n        self.assertFalse(util.is_namespace(next(iter(EXT_LIB_DIRS)).rsplit('/', maxsplit=1)[-1]))\n        self.assertFalse(util.is_namespace('importlib._bootstrap'))\n\n    def test_module_unexpectedly_missing_spec(self) -> None:\n        astroid_module = sys.modules['astroid']\n        original_spec = astroid_module.__spec__\n        del astroid_module.__spec__\n        try:\n            self.assertFalse(util.is_namespace('astroid'))\n        finally:\n            astroid_module.__spec__ = original_spec\n\n    @mock.patch('astroid.interpreter._import.util._find_spec_from_path', side_effect=AttributeError)\n    def test_module_unexpectedly_missing_path(self, mocked) -> None:\n        \"\"\"Https://github.com/pylint-dev/pylint/issues/7592.\"\"\"\n        self.assertFalse(util.is_namespace('astroid'))\n\n    def test_module_unexpectedly_spec_is_none(self) -> None:\n        astroid_module = sys.modules['astroid']\n        original_spec = astroid_module.__spec__\n        astroid_module.__spec__ = None\n        try:\n            self.assertFalse(util.is_namespace('astroid'))\n        finally:\n            astroid_module.__spec__ = original_spec\n\n    def test_implicit_namespace_package(self) -> None:\n        data_dir = os.path.dirname(resources.find('data/namespace_pep_420'))\n        contribute = os.path.join(data_dir, 'contribute_to_namespace')\n        for value in (data_dir, contribute):\n            sys.path.insert(0, value)\n        try:\n            module = self.manager.ast_from_module_name('namespace_pep_420.module')\n            self.assertIsInstance(module, nodes.Module)\n            self.assertEqual(module.name, 'namespace_pep_420.module')\n            var = next(module.igetattr('var'))\n            self.assertIsInstance(var, nodes.Const)\n            self.assertEqual(var.value, 42)\n        finally:\n            for _ in range(2):\n                sys.path.pop(0)\n\n    @pytest.mark.skipif(IS_PYPY, reason='PyPy provides no way to tell apart frozen stdlib from old-style namespace packages')\n    def test_namespace_package_pth_support(self) -> None:\n        pth = 'foogle_fax-0.12.5-py2.7-nspkg.pth'\n        _load_namespace_package_pth(pth)\n        try:\n            module = self.manager.ast_from_module_name('foogle.fax')\n            submodule = next(module.igetattr('a'))\n            value = next(submodule.igetattr('x'))\n            self.assertIsInstance(value, nodes.Const)\n            with self.assertRaises(AstroidImportError):\n                self.manager.ast_from_module_name('foogle.moogle')\n        finally:\n            sys.modules.pop('foogle', None)\n            sys.modules.pop('foogle.crank', None)\n\n    @pytest.mark.skipif(IS_PYPY, reason='PyPy provides no way to tell apart frozen stdlib from old-style namespace packages')\n    def test_nested_namespace_import(self) -> None:\n        pth = 'foogle_fax-0.12.5-py2.7-nspkg.pth'\n        _load_namespace_package_pth(pth)\n        try:\n            self.manager.ast_from_module_name('foogle.crank')\n        finally:\n            sys.modules.pop('foogle', None)\n            sys.modules.pop('foogle.crank', None)\n\n    def test_namespace_and_file_mismatch(self) -> None:\n        filepath = unittest.__file__\n        ast = self.manager.ast_from_file(filepath)\n        self.assertEqual(ast.name, 'unittest')\n        pth = 'foogle_fax-0.12.5-py2.7-nspkg.pth'\n        _load_namespace_package_pth(pth)\n        try:\n            with self.assertRaises(AstroidImportError):\n                self.manager.ast_from_module_name('unittest.foogle.fax')\n        finally:\n            sys.modules.pop('foogle', None)\n            sys.modules.pop('foogle.crank', None)\n\n    def _test_ast_from_zip(self, archive: str) -> None:\n        sys.modules.pop('mypypa', None)\n        archive_path = resources.find(archive)\n        sys.path.insert(0, archive_path)\n        module = self.manager.ast_from_module_name('mypypa')\n        self.assertEqual(module.name, 'mypypa')\n        end = os.path.join(archive, 'mypypa')\n        self.assertTrue(module.file.endswith(end), f\"{module.file} doesn't endswith {end}\")\n\n    @contextmanager\n    def _restore_package_cache(self) -> Iterator:\n        orig_path = sys.path[:]\n        orig_pathcache = sys.path_importer_cache.copy()\n        orig_modcache = self.manager.astroid_cache.copy()\n        orig_modfilecache = self.manager._mod_file_cache.copy()\n        orig_importhooks = self.manager._failed_import_hooks[:]\n        yield\n        self.manager._failed_import_hooks = orig_importhooks\n        self.manager._mod_file_cache = orig_modfilecache\n        self.manager.astroid_cache = orig_modcache\n        sys.path_importer_cache = orig_pathcache\n        sys.path = orig_path\n\n    def test_ast_from_module_name_egg(self) -> None:\n        with self._restore_package_cache():\n            self._test_ast_from_zip(os.path.sep.join(['data', os.path.normcase('MyPyPa-0.1.0-py2.5.egg')]))\n\n    def test_ast_from_module_name_zip(self) -> None:\n        with self._restore_package_cache():\n            self._test_ast_from_zip(os.path.sep.join(['data', os.path.normcase('MyPyPa-0.1.0-py2.5.zip')]))\n\n    def test_ast_from_module_name_pyz(self) -> None:\n        try:\n            linked_file_name = os.path.join(resources.RESOURCE_PATH, 'MyPyPa-0.1.0-py2.5.pyz')\n            os.symlink(os.path.join(resources.RESOURCE_PATH, 'MyPyPa-0.1.0-py2.5.zip'), linked_file_name)\n            with self._restore_package_cache():\n                self._test_ast_from_zip(linked_file_name)\n        finally:\n            os.remove(linked_file_name)\n\n    def test_ast_from_module_name_pyz_with_submodule(self) -> None:\n        with self._restore_package_cache():\n            archive_path = os.path.join(resources.RESOURCE_PATH, 'x.zip')\n            sys.path.insert(0, archive_path)\n            module = self.manager.ast_from_module_name('xxx.test')\n            self.assertEqual(module.name, 'xxx.test')\n            end = os.path.join(archive_path, 'xxx', 'test')\n            self.assertTrue(module.file.endswith(end), f\"{module.file} doesn't endswith {end}\")\n\n    def test_zip_import_data(self) -> None:\n        \"\"\"Check if zip_import_data works.\"\"\"\n        with self._restore_package_cache():\n            filepath = resources.find('data/MyPyPa-0.1.0-py2.5.zip/mypypa')\n            ast = self.manager.zip_import_data(filepath)\n            self.assertEqual(ast.name, 'mypypa')\n\n    def test_zip_import_data_without_zipimport(self) -> None:\n        \"\"\"Check if zip_import_data return None without zipimport.\"\"\"\n        self.assertEqual(self.manager.zip_import_data('path'), None)\n\n    def test_file_from_module(self) -> None:\n        \"\"\"Check if the unittest filepath is equals to the result of the method.\"\"\"\n        module_spec = self.manager.file_from_module_name('unittest', None)\n        self.assertEqual(_get_file_from_object(unittest), module_spec.location)\n        self.assertIs(self.manager.file_from_module_name('unittest', None), module_spec)\n\n    def test_file_from_module_name_astro_building_exception(self) -> None:\n        \"\"\"Check if the method raises an exception with a wrong module name.\"\"\"\n        self.assertRaises(AstroidBuildingError, self.manager.file_from_module_name, 'unhandledModule', None)\n\n    def test_ast_from_module(self) -> None:\n        ast = self.manager.ast_from_module(unittest)\n        self.assertEqual(ast.pure_python, True)\n        ast = self.manager.ast_from_module(time)\n        self.assertEqual(ast.pure_python, False)\n\n    def test_ast_from_module_cache(self) -> None:\n        \"\"\"Check if the module is in the cache manager.\"\"\"\n        ast = self.manager.ast_from_module(unittest)\n        self.assertEqual(ast.name, 'unittest')\n        self.assertIn('unittest', self.manager.astroid_cache)\n\n    def test_ast_from_class(self) -> None:\n        ast = self.manager.ast_from_class(int)\n        self.assertEqual(ast.name, 'int')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        ast = self.manager.ast_from_class(object)\n        self.assertEqual(ast.name, 'object')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertIn('__setattr__', ast)\n\n    def test_ast_from_class_with_module(self) -> None:\n        \"\"\"Check if the method works with the module name.\"\"\"\n        ast = self.manager.ast_from_class(int, int.__module__)\n        self.assertEqual(ast.name, 'int')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        ast = self.manager.ast_from_class(object, object.__module__)\n        self.assertEqual(ast.name, 'object')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertEqual(ast.parent.frame().name, 'builtins')\n        self.assertIn('__setattr__', ast)\n\n    def test_ast_from_class_attr_error(self) -> None:\n        \"\"\"Give a wrong class at the ast_from_class method.\"\"\"\n        self.assertRaises(AstroidBuildingError, self.manager.ast_from_class, None)\n\n    def test_failed_import_hooks(self) -> None:\n\n        def hook(modname: str):\n            if modname == 'foo.bar':\n                return unittest\n            raise AstroidBuildingError()\n        with self.assertRaises(AstroidBuildingError):\n            self.manager.ast_from_module_name('foo.bar')\n        with self._restore_package_cache():\n            self.manager.register_failed_import_hook(hook)\n            self.assertEqual(unittest, self.manager.ast_from_module_name('foo.bar'))\n            with self.assertRaises(AstroidBuildingError):\n                self.manager.ast_from_module_name('foo.bar.baz')\n\n    def test_same_name_import_module(self) -> None:\n        \"\"\"Test inference of an import statement with the same name as the module.\n\n        See https://github.com/pylint-dev/pylint/issues/5151.\n        \"\"\"\n        math_file = resources.find('data/import_conflicting_names/math.py')\n        module = self.manager.ast_from_file(math_file)\n        self.manager.astroid_cache['math'] = self.manager.astroid_cache.pop(module.name)\n        module.name = 'math'\n        stdlib_math = next(module.body[1].value.args[0].infer())\n        assert self.manager.astroid_cache['math'] != stdlib_math\n\n    def test_raises_exception_for_empty_modname(self) -> None:\n        with pytest.raises(AstroidBuildingError):\n            self.manager.ast_from_module_name(None)\n\n    def test_denied_modules_raise(self) -> None:\n        self.manager.module_denylist.add('random')\n        with pytest.raises(AstroidImportError, match='random'):\n            self.manager.ast_from_module_name('random')\n        self.manager.ast_from_module_name('math')\nclass IsolatedAstroidManagerTest(unittest.TestCase):\n\n    @pytest.mark.skipif(PY312_PLUS, reason='distutils was removed in python 3.12')\n    def test_no_user_warning(self):\n        \"\"\"When Python 3.12 is minimum, this test will no longer provide value.\"\"\"\n        mgr = manager.AstroidManager()\n        self.addCleanup(mgr.clear_cache)\n        with warnings.catch_warnings():\n            warnings.filterwarnings('error', category=UserWarning)\n            mgr.ast_from_module_name('setuptools')\n            try:\n                mgr.ast_from_module_name('pip')\n            except astroid.AstroidImportError:\n                pytest.skip('pip is not installed')\nclass BorgAstroidManagerTC(unittest.TestCase):\n\n    def test_borg(self) -> None:\n        \"\"\"Test that the AstroidManager is really a borg, i.e. that two different\n        instances has same cache.\n        \"\"\"\n        first_manager = manager.AstroidManager()\n        built = first_manager.ast_from_module_name('builtins')\n        second_manager = manager.AstroidManager()\n        second_built = second_manager.ast_from_module_name('builtins')\n        self.assertIs(built, second_built)\n\n    def test_max_inferable_values(self) -> None:\n        mgr = manager.AstroidManager()\n        original_limit = mgr.max_inferable_values\n\n        def reset_limit():\n            nonlocal original_limit\n            manager.AstroidManager().max_inferable_values = original_limit\n        self.addCleanup(reset_limit)\n        mgr.max_inferable_values = 4\n        self.assertEqual(manager.AstroidManager.brain['max_inferable_values'], 4)\nclass ClearCacheTest(unittest.TestCase):\n\n    def test_clear_cache_clears_other_lru_caches(self) -> None:\n        lrus = (astroid.nodes._base_nodes.LookupMixIn.lookup, astroid.modutils._cache_normalize_path_, util.is_namespace, astroid.interpreter.objectmodel.ObjectModel.attributes, ClassDef._metaclass_lookup_attribute)\n        baseline_cache_infos = [lru.cache_info() for lru in lrus]\n        module = Module('', file='', path=[], package=False)\n        ClassDef('', lineno=0, col_offset=0, end_lineno=0, end_col_offset=0, parent=module).lookup('garbage')\n        module_in_path('unittest', 'garbage_path')\n        util.is_namespace('unittest')\n        astroid.interpreter.objectmodel.ObjectModel().attributes()\n        with pytest.raises(AttributeInferenceError):\n            ClassDef('', lineno=0, col_offset=0, end_lineno=0, end_col_offset=0, parent=module).getattr('garbage')\n        incremented_cache_infos = [lru.cache_info() for lru in lrus]\n        for incremented_cache, baseline_cache in zip(incremented_cache_infos, baseline_cache_infos):\n            with self.subTest(incremented_cache=incremented_cache):\n                self.assertGreater(incremented_cache.hits + incremented_cache.misses, baseline_cache.hits + baseline_cache.misses)\n        astroid.MANAGER.clear_cache()\n        self.assertEqual(astroid.context._INFERENCE_CACHE, {})\n        cleared_cache_infos = [lru.cache_info() for lru in lrus]\n        for cleared_cache, baseline_cache in zip(cleared_cache_infos, baseline_cache_infos):\n            with self.subTest(cleared_cache=cleared_cache):\n                self.assertLessEqual(cleared_cache.currsize, baseline_cache.currsize)\n\n    def test_clear_cache_clears_preceding_guards_cache(self) -> None:\n        node = astroid.extract_node('\\n        def f(x = None):\\n            if x is None:\\n                return\\n            x  #@\\n        ')\n        node.inferred()\n        self.assertNotEqual(astroid.constraint._preceding_guards_cache, {})\n        astroid.MANAGER.clear_cache()\n        self.assertEqual(astroid.constraint._preceding_guards_cache, {})\n\n    def test_file_cache_after_clear_cache(self) -> None:\n        \"\"\"Test to mimic the behavior of how pylint lints file and\n        ensure clear cache clears everything stored in the cache.\n        See https://github.com/pylint-dev/pylint/pull/9932#issuecomment-2364985551\n        for more information.\n        \"\"\"\n        orig_sys_path = sys.path[:]\n        try:\n            search_path = resources.RESOURCE_PATH\n            sys.path.insert(0, search_path)\n            node = astroid.MANAGER.ast_from_file(resources.find('data/cache/a.py'))\n            self.assertEqual(node.name, 'cache.a')\n            importfrom_node = astroid.extract_node('from cache import a')\n            importfrom_node.do_import_module(importfrom_node.modname)\n        finally:\n            sys.path = orig_sys_path\n        astroid.MANAGER.clear_cache()\n        importfrom_node = astroid.extract_node('from cache import a')\n        with self.assertRaises(AstroidBuildingError):\n            importfrom_node.do_import_module(importfrom_node.modname)\n\n    def test_brain_plugins_reloaded_after_clearing_cache(self) -> None:\n        astroid.MANAGER.clear_cache()\n        format_call = astroid.extract_node(\"''.format()\")\n        inferred = next(format_call.infer())\n        self.assertIsInstance(inferred, Const)\n\n    def test_builtins_inference_after_clearing_cache(self) -> None:\n        astroid.MANAGER.clear_cache()\n        isinstance_call = astroid.extract_node('isinstance(1, int)')\n        inferred = next(isinstance_call.infer())\n        self.assertIs(inferred.value, True)\n\n    def test_builtins_inference_after_clearing_cache_manually(self) -> None:\n        astroid.MANAGER.brain['astroid_cache'].clear()\n        isinstance_call = astroid.extract_node('isinstance(1, int)')\n        inferred = next(isinstance_call.infer())\n        self.assertIs(inferred.value, True)\nclass FileParseFailureTest(unittest.TestCase):\n\n    @unittest.mock.patch('astroid.manager.AstroidBuilder.file_build', side_effect=RecursionError)\n    def test_recursion_error(self, _mock) -> None:\n        filepath = unittest.__file__\n        with self.assertRaises(RecursionError) as cm:\n            astroid.MANAGER.ast_from_file(filepath)\n        self.assertIn('sys.setrecursionlimit', cm.exception.__notes__[0])\nclass NamespacePthParserTest(unittest.TestCase):\n    \"\"\"Direct coverage for the .pth parsing helpers used by namespace tests.\"\"\"\n\n    def test_parse_extracts_quoted_tuple(self) -> None:\n        line = \"import sys; p = os.path.join(s, *('foogle', 'crank'))\"\n        self.assertEqual(_parse_pth_package_parts(line), ('foogle', 'crank'))\n\n    def test_parse_handles_double_quotes_and_whitespace(self) -> None:\n        line = '*(  \"foo\" ,  \"bar\" )'\n        self.assertEqual(_parse_pth_package_parts(line), ('foo', 'bar'))\n\n    def test_parse_skips_empty_tokens(self) -> None:\n        line = \"*('foo', '', 'bar',)\"\n        self.assertEqual(_parse_pth_package_parts(line), ('foo', 'bar'))\n\n    def test_parse_returns_empty_when_no_match(self) -> None:\n        self.assertEqual(_parse_pth_package_parts('# comment only'), ())\n        self.assertEqual(_parse_pth_package_parts(''), ())",
+      "code": "def test_clear_cache_clears_preceding_guards_cache() -> None:\n    self = ClearCacheTest()\n    node = astroid.extract_node('\\n        def f(x = None):\\n            if x is None:\\n                return\\n            x  #@\\n        ')\n    node.inferred()\n    self.assertNotEqual(astroid.constraint._preceding_guards_cache, {})\n    astroid.MANAGER.clear_cache()\n    self.assertEqual(astroid.constraint._preceding_guards_cache, {})\ntest_clear_cache_clears_preceding_guards_cache()\nresult = None",
+      "pkg": "tests",
+      "test": "tests/test_manager.py::test_clear_cache_clears_preceding_guards_cache"
+     },
+     "old": "AttributeError: module 'astroid.constraint' has no attribute '_preceding_guards_cache'",
+     "new": "the test passes",
+     "odd": false
+    },
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 2,
+     "runs": 382,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 111
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "67cfecffb03f48e6896964e1ff8020da7549396e",
+  "title": "Fix order-dependent inference caused by caching budget-truncated results (#3384)",
+  "date": "2026-11-30",
+  "functions": [
+   {
+    "name": "NodeNG.infer",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 14,
+     "runs": 120,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 65
+ },
+ {
+  "repo": "pydata/xarray",
+  "kind": "refactor",
+  "sha": "df42715238c0c0ab985a48fea8c41820b26a8474",
+  "title": "Simplify chained comparison between the operands (#10447)",
+  "date": "2025-06-27",
+  "functions": [
+   {
+    "name": "_shift_month",
+    "hit": null,
+    "stats": {
+     "covered": 14,
+     "made": 0,
+     "tests": 11,
+     "runs": 144,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "_determine_cmap_params",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 47,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 455
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "55e059486586f327fb837a2ad5ad9b2a36a6ef75",
+  "title": "Fix crash inferring a nested starred target over an opaque element (#3379)",
+  "date": "2026-11-15",
+  "functions": [
+   {
+    "name": "starred_assigned_stmts",
+    "hit": null,
+    "stats": {
+     "covered": 4,
+     "made": 0,
+     "tests": 4,
+     "runs": 192,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 217
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "bb807eff90e74a0625a945fe54d3844d967df826",
+  "title": "fix _is_property crash on methods proxying a Lambda or Uninferable (#3370)",
+  "date": "2026-11-15",
+  "functions": [
+   {
+    "name": "_is_property",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 12,
+     "runs": 216,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 62
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "5748d84d38e7a44ae1f6971ef83c7eea6aeb9bd7",
+  "title": "Fix crash in infer_typing_alias on non-int _alias() argument (#3389) (#3390)",
+  "date": "2026-11-15",
+  "functions": [
+   {
+    "name": "infer_typing_alias",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 7,
+     "runs": 48,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 136
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "2a96e29b89fddd0667b3d34902d53761c3664bac",
+  "title": "Do not crash when inferring the call of a type subclass without a caller (#3429)",
+  "date": "2026-11-14",
+  "functions": [
+   {
+    "name": "ClassDef.infer_call_result",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 4,
+     "runs": 72,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 82
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "fix",
+  "sha": "72b26ab0b0ebba4388622b5479816f372a0a3b4e",
+  "title": "Fix crash inferring a with_metaclass call from a function caller (#3338)",
+  "date": "2026-10-08",
+  "functions": [
+   {
+    "name": "FunctionDef.infer_call_result",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 4,
+     "runs": 48,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 94
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "fix",
+  "sha": "884437aef93e543ebaff3b9cdbe857ee47e7e00c",
+  "title": "fix boolean logic for external url",
+  "date": "2026-07-29",
+  "functions": [
+   {
+    "name": "MapAdapter.build",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 11,
+     "runs": 3886,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 60
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "fix",
+  "sha": "051fd66352cf8b3f0797249858068dedaead6d39",
+  "title": "fix trailing whitespace in WWW-Authenticate bearer",
+  "date": "2026-03-23",
+  "functions": [
+   {
+    "name": "WWWAuthenticate.to_header",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from werkzeug import wrappers\nresp = wrappers.Response()",
+      "code": "result = (resp.www_authenticate).to_header()",
+      "pkg": "tests"
+     },
+     "old": "str: 'Basic'",
+     "new": "str: 'Basic '",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 4,
+     "runs": 72,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 16
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "refactor",
+  "sha": "b71ddc615fb5ac2248cb4e7df20d6eedd8f77b2b",
+  "title": "clean up on client disconnect",
+  "date": "2026-10-14",
+  "functions": [
+   {
+    "name": "WSGIRequestHandler.run_wsgi",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from werkzeug._reloader import _find_stat_paths\nfind = _find_stat_paths\npaths = find(set(), set())",
+      "code": "result = iter(paths)",
+      "pkg": "tests"
+     },
+     "old": "set_iterator: set_iterator['/examples/wsecho.py', '/examples/manage-coolmagic.py', '/tests/test_urls.py', '/examples/cupoftee/utils.py', '/src/werkzeug/middleware/lint.py', '/examples/manage-shorty.py', '/tmp/b/asta.py', '/src/werkzeug/sansio/http.py', '/examples/coolmagic/utils.py', '/tests/test_routing.py', '/examples/manage-couchy.py', '/tests/test_local.py', '/examples/coolmagic/views/__init__.py', '/src/werkzeug/wrappers/__init__.py', '/examples/i18nurls/__init__.py', '/tests/sansio/test_multipart.py', '/src/werkzeug/sansio/utils.py', '/tests/test_wsgi.py', '/tests/conftest.py', '/src/werkzeug/debug/__init__.py', '/src/werkzeug/debug/repr.py', '/examples/plnt/database.py', '/examples/coolmagic/application.py', '/src/werkzeug/datastructures/cache_control.py', '/tests/live_apps/reloader_app.py', '/examples/shorty/views.py', '/src/werkzeug/datastructures/csp.py', '/tests/sansio/__init__.py', '/src/werkzeug/local.py', '/examples/simplewiki/utils.py', '/examples/cupoftee/application.py', '/examples/plnt/views.py', '/tests/test_apply_range.py', '/src/werkzeug/user_agent.py', '/src/werkzeug/routing/exceptions.py', '/src/werkzeug/routing/map.py', '/src/werkzeug/wsgi.py', '/examples/simplewiki/specialpages.py', '/examples/plnt/__init__.py', '/src/werkzeug/debug/tbtools.py', '/tests/live_apps/run.py', '/examples/manage-cupoftee.py', '/examples/simplewiki/__init__.py', '/src/werkzeug/_header_property.py', '/examples/i18nurls/application.py', '/examples/simplewiki/actions.py', '/tests/live_apps/standard_app.py', '/src/werkzeug/middleware/profiler.py', '/examples/cupoftee/network.py', '/tests/test_apply_conditions.py']",
+     "new": "set_iterator: set_iterator['/src/werkzeug/utils.py', '/examples/couchy/__init__.py', '/examples/plnt/utils.py', '/src/werkzeug/routing/exceptions.py', '/tests/live_apps/standard_app.py', '/src/werkzeug/middleware/shared_data.py', '/src/werkzeug/datastructures/set.py', '/tmp/b/asta.py', '/src/werkzeug/datastructures/__init__.py', '/tests/test_datastructures.py', '/src/werkzeug/_reloader.py', '/examples/shorty/utils.py', '/tests/test_apply_conditions.py', '/examples/couchy/application.py', '/tests/middleware/test_shared_data.py', '/src/werkzeug/routing/converters.py', '/examples/i18nurls/application.py', '/examples/simplewiki/utils.py', '/examples/plnt/webapp.py', '/examples/plnt/__init__.py', '/src/werkzeug/debug/console.py', '/examples/coolmagic/helpers.py', '/src/werkzeug/urls.py', '/examples/plnt/views.py', '/tests/middleware/test_profiler.py', '/tests/test_urls.py', '/src/werkzeug/datastructures/headers.py', '/tests/test_exceptions.py', '/src/werkzeug/datastructures/mixins.py', '/examples/couchy/utils.py', '/src/werkzeug/exceptions.py', '/src/werkzeug/__init__.py', '/examples/shorty/application.py', '/src/werkzeug/http.py', '/tests/sansio/test_request.py', '/examples/cupoftee/utils.py', '/examples/upload.py', '/src/werkzeug/routing/matcher.py', '/tests/test_utils.py', '/tests/middleware/test_dispatcher.py', '/src/werkzeug/serving.py', '/src/werkzeug/security.py', '/tests/test_security.py', '/tests/sansio/test_multipart.py', '/examples/webpylike/webpylike.py', '/src/werkzeug/_header_property.py', '/src/werkzeug/test.py', '/tests/middleware/test_proxy_fix.py', '/tests/live_apps/data_app.py', '/tests/test_local.py']",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 1,
+     "tests": 0,
+     "runs": 72,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 56
+ },
+ {
+  "repo": "pylint-dev/astroid",
+  "kind": "refactor",
+  "sha": "c5d140d41e114832879f45c44ad9409cd9dc9b5a",
+  "title": "helpers: simplify Uninferable type error message",
+  "date": "2026-03-21",
+  "functions": [
+   {
+    "name": "_object_type_is_subclass",
+    "hit": null,
+    "stats": {
+     "covered": 3,
+     "made": 0,
+     "tests": 10,
+     "runs": 202,
+     "reached": true,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 195
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "refactor",
+  "sha": "e6596526497dfe12dcdf580a1ba8239f233a48fd",
+  "title": "annotate that response.location can be none",
+  "date": "2026-09-18",
+  "functions": [
+   {
+    "name": "Client.resolve_redirect",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from werkzeug.test import Client\nfrom werkzeug.utils import redirect\nfrom werkzeug.wrappers import Request\nfrom werkzeug.wrappers import Response\n@Request.application\ndef app(request):\n    if request.path == '/redirect':\n        return redirect('done')\n    return Response(request.path)\nc = Client(app)",
+      "code": "result = (c).resolve_redirect(c.get('Content-Language', base_url='http://localhost/other', follow_redirects=True))",
+      "pkg": "tests"
+     },
+     "old": "TypeError: a bytes-like object is required, not 'str'",
+     "new": "AssertionError: ",
+     "odd": true
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 9,
+     "runs": 1446,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 28
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "refactor",
+  "sha": "6a604e005d95af8129ee314863be8ad6b240dead",
+  "title": "hide module getattr from typing",
+  "date": "2026-09-14",
+  "functions": [
+   {
+    "name": "__getattr__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 2767,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 60
+ },
+ {
+  "repo": "pallets/werkzeug",
+  "kind": "refactor",
+  "sha": "02f705324b6cd358aaea169df29f7851e5575ecb",
+  "title": "clean up docs and typing for `Request.mimetype`",
+  "date": "2026-09-14",
+  "functions": [
+   {
+    "name": "Request._parse_content_type",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 13,
+     "runs": 1048,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "Request.mimetype",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from werkzeug import wrappers",
+      "code": "result = wrappers.Request.mimetype",
+      "pkg": "tests"
+     },
+     "old": "property: <property object at 0x>",
+     "new": "cached_property: {'__doc__': 'The value from :attr:`content_type`, lowercase.\\nFor example, ``text/HTML; charset=utf-8`` becomes``text/html``.\\n', 'slot_name': '_cache_mimetype', '__module__': 'werkzeug.sansio.request'}",
+     "odd": false
+    },
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 11,
+     "runs": 2095,
+     "reached": true,
+     "touched": true
+    }
+   }
+  ],
+  "seconds": 108
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "5a33861e29c133e34a915a84de0c536ca877758e",
+  "title": "Fix symilar summary for empty input files (#12016)",
+  "date": "2026-12-15",
+  "functions": [
+   {
+    "name": "Symilar._get_similarity_report",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 72,
+     "reached": false,
+     "touched": false,
+     "dry": 21
+    }
+   },
+   {
+    "name": "SimilaritiesChecker.close",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 307,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "_percent_duplicated",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 68,
+     "reached": false,
+     "touched": false,
+     "dry": 21
+    }
+   }
+  ],
+  "seconds": 212
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "f387929aad43ea627c3ea7f149b9f3a3460a63ae",
+  "title": "Fix the \"Duplication\" report always showing zero duplicated lines (#11880)",
+  "date": "2026-12-08",
+  "functions": [
+   {
+    "name": "SimilaritiesChecker.close",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 259,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 148
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "5bd6fdb0e1fceec189896611a6100084dd37cbc9",
+  "title": "Fix FP ``unreachable`` after a terminating call in a generator expression (#11821)",
+  "date": "2026-12-09",
+  "functions": [
+   {
+    "name": "is_terminating_func",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 186,
+     "reached": true,
+     "touched": false,
+     "dry": 21
+    }
+   },
+   {
+    "name": "_is_deferred_in_generator_expression",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 1952,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 317
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "69493b84cb8e76c93aae423c11984e2486fe0b8c",
+  "title": "Fix a crash in symilar when stdout cannot encode the report (#11912)",
+  "date": "2026-12-08",
+  "functions": [
+   {
+    "name": "Symilar._display_sims",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 468,
+     "reached": true,
+     "touched": false,
+     "dry": 21
+    }
+   }
+  ],
+  "seconds": 248
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "c8818df438844716a83c89d5c5e078e1ce83eb84",
+  "title": "Fix false positive 'too-few-public-methods' (R0903) for subscripted generic classes (#11576)",
+  "date": "2026-12-06",
+  "functions": [
+   {
+    "name": "MisdesignChecker.leave_classdef",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 8,
+     "tests": 0,
+     "runs": 1327,
+     "reached": false,
+     "touched": false,
+     "dry": 1
+    }
+   }
+  ],
+  "seconds": 258
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "5b22bc1f3e85dc0181bccbb1f2f258c66f38792e",
+  "title": "Fix --jobs=0 using a single process on cgroup v1 hosts (#11916)",
+  "date": "2026-12-05",
+  "functions": [
+   {
+    "name": "_query_cpu_cgroupsv1",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "result = None",
+      "pkg": "",
+      "test": "tests/test_pylint_runners.py::test_pylint_run_dont_crash_with_cgroupv1[-1-1024-]"
+     },
+     "old": "_query_cpu_cgroupsv1 gave None",
+     "new": "_query_cpu_cgroupsv1 gave 1",
+     "odd": false
+    },
+    "stats": {
+     "covered": 3
+    }
+   }
+  ],
+  "seconds": 289
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "d81a9893c3ebf41fc1f47d5533189a9dbce9b32d",
+  "title": "Refuse symlinks for the stats cache and crash report",
+  "date": "2026-11-29",
+  "functions": [
+   {
+    "name": "save_results",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 1,
+     "runs": 4530,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "prepare_crash_report",
+    "hit": null,
+    "stats": {
+     "covered": 4,
+     "made": 0,
+     "tests": 4,
+     "runs": 2234,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 414
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "fix",
+  "sha": "0cc44c22574481d8689e193135af011d78ecf077",
+  "title": "Fix a crash when the output stream cannot encode a message (#11672)",
+  "date": "2026-11-20",
+  "functions": [
+   {
+    "name": "BaseReporter.writeln",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 6,
+     "tests": 0,
+     "runs": 96,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "BaseReporter.reencode_output_after_unicode_error",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 4,
+     "tests": 0,
+     "runs": 72,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "BaseReporter._output_encoding",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 72,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 667
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "refactor",
+  "sha": "e4c969e56e772e3d4211714f0fecaff0c3f3ed24",
+  "title": "Treat ``typing.NoReturn`` and ``typing.Never`` the same as ``NoReturn`` / ``Never``  (#11275)",
+  "date": "2026-08-15",
+  "functions": [
+   {
+    "name": "is_terminating_func",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 325,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 157
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "refactor",
+  "sha": "ec78d27eb048ae2740d728c78dd2e7e808ddbb0d",
+  "title": "Key the refactoring checker's return statements by function node",
+  "date": "2026-10-25",
+  "functions": [
+   {
+    "name": "RefactoringChecker.__init__",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 3,
+     "runs": 695,
+     "reached": true,
+     "touched": true
+    }
+   },
+   {
+    "name": "RefactoringChecker._init",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 7,
+     "runs": 0,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "RefactoringChecker.leave_functiondef",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 423,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "RefactoringChecker.visit_functiondef",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 390,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "RefactoringChecker._check_consistent_returns",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 423,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "RefactoringChecker._check_return_at_the_end",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 8,
+     "runs": 399,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 804
+ },
+ {
+  "repo": "pylint-dev/pylint",
+  "kind": "refactor",
+  "sha": "308472e2ed388f0e53d83c023ea5cdb77b7f843d",
+  "title": "[primer] Refactor ``Comparator.__iter__`` return type and split helpers",
+  "date": "2026-04-19",
+  "functions": [
+   {
+    "name": "Comparator.__iter__",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 1,
+     "runs": 6355,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "CompareCommand._create_comment",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 1,
+     "runs": 3928,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "CompareCommand._format_new_messages",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 1,
+     "runs": 3892,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "CompareCommand._format_missing_messages",
+    "hit": null,
+    "stats": {
+     "covered": 8,
+     "made": 0,
+     "tests": 1,
+     "runs": 3975,
+     "reached": false,
+     "touched": false
+    }
+   },
+   {
+    "name": "CompareCommand._create_comment_for_package",
+    "hit": null,
+    "stats": {
+     "covered": 0,
+     "made": 0,
+     "tests": 0,
+     "runs": 3965,
+     "reached": false,
+     "touched": false
+    }
+   }
+  ],
+  "seconds": 1245
+ }
+]
