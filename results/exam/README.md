@@ -29,3 +29,15 @@ Asta's search alone, per project:
 | total | 5 of 40 | 2 of 19 |
 
 Both refactor flags are false alarms, read by hand: b71ddc61 compares the order of a set of file paths, and 02f70532 compares the `mimetype` descriptor itself (property became cached_property), not anything a user sees. They stay in the score. In 23 of the 40 fixes none of the project's tests reached the changed function, which is most of the misses.
+
+With the models, same six projects:
+
+| | fixes proven (of 40) | refactors flagged (of 19) |
+|---|---|---|
+| search alone | 5 | 2 |
+| untrained model, its own scripts | 2 | 1 |
+| trained model, its own scripts | 2 | 1 |
+| search + untrained model | 6 | 3 |
+| search + trained model | 6 | 4 |
+
+New flags, read by hand: 2907dede (untrained) is a real change, `OrderingList()` with no arguments now raises TypeError. b2aa0e25 (trained, through the search) compares the internals of an `index_property` object, a false alarm. 308472e2 (trained) now yields a NamedTuple instead of a plain tuple; they compare equal, so only the repr differs, a false alarm. On these projects training didn't help and cost two false alarms.
