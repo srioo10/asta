@@ -37,7 +37,7 @@ def cases():
     return [{"sha": s, "kind": kind[s], "parent": rows[s][1], "title": rows[s][2], "files": rows[s][4]} for s in json.loads((HERE / "results/comments_final.json").read_text())]
 
 
-def run(out):
+def run(out, *agents):
     out = Path(out); done = json.loads(out.read_text()) if out.exists() else {}; lock, gate = threading.Lock(), threading.Semaphore(2); work = CACHE / "versus"; work.mkdir(exist_ok=True)
     def one(j):
         agent, r = j
@@ -56,14 +56,14 @@ def run(out):
                     finally: pair.close()
                     if "win" in got: shows = list(shown.values())[0]; break
         with lock: done[f"{agent} {r['sha']}"] = {"kind": r["kind"], "title": r["title"], "says": says, "why": why, "script": script, "shows": shows, "seconds": round(time.time() - t0), "said": said}; out.write_text(json.dumps(done, indent=1)); print(len(done), agent, r["kind"], r["sha"][:8], says, "shown" if shows else "", flush=True)
-    with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(a, r) for a in AGENTS for r in cases() if f"{a} {r['sha']}" not in done]))
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, [(a, r) for a in agents or AGENTS for r in cases() if f"{a} {r['sha']}" not in done]))
 
 
-def table(out):
+def table(out, *agents):
     d = json.loads(Path(out).read_text())
-    for a in AGENTS:
+    for a in agents or AGENTS:
         m = {k: [v for n, v in d.items() if n.startswith(a + " ") and v["kind"] == k] for k in ("fix", "refactor")}; n = lambda k, f: f"{sum(bool(f(v)) for v in m[k])}/{len(m[k])}"
         print(a, "bugs: says", n("fix", lambda v: v["says"] == "BUG"), "shows", n("fix", lambda v: v["shows"]), "| refactors: says", n("refactor", lambda v: v["says"] == "BUG"), "shows", n("refactor", lambda v: v["shows"]), "| no verdict", sum(v["says"] is None for k in m for v in m[k]))
 
 
-if __name__ == "__main__": dict(run=run, table=table)[sys.argv[1]](sys.argv[2])
+if __name__ == "__main__": dict(run=run, table=table)[sys.argv[1]](*sys.argv[2:])      # optional agent names after OUT pick some of AGENTS
