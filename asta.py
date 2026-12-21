@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Proves bugs in Python changes. Give it a reviewer's comments, or let it search: it runs the old and new code on the same inputs and shows one that differs."""
-import argparse, ast, builtins, copy, difflib, doctest, json, os, random, re, shutil, select, subprocess, sys, tempfile, time, urllib.request
+import argparse, ast, textwrap, builtins, copy, difflib, doctest, json, os, random, re, shutil, select, subprocess, sys, tempfile, time, urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -443,10 +443,54 @@ def scout(pair, ch, root, budget):
     ch["scouted"] = reached, broke; return ch["scouted"]
 
 
+BY_TYPE = {"int": ["0", "1", "-1", "7"], "float": ["0.5", "-2.0", "0.0"], "str": ["''", "'a'", "'ab cd'"], "bytes": ["b''", "b'ab'"], "bool": ["True", "False"], "list": ["[]", "[1, 2]"],
+           "tuple": ["()", "(1, 2)"], "dict": ["{}", "{'a': 1}"], "set": ["set()", "{1, 2}"], "None": ["None"], "Sequence": ["[]", "[1, 2]"], "Iterable": ["[]", "[1, 2]"], "Mapping": ["{}", "{'a': 1}"]}
+BY_NAME = [(r"^(n|i|j|k|count|size|width|height|index|depth|level|num|limit|start|stop|step|offset|length|pos)$|_(count|size|index|len)$", "int"), (r"^(is_|use_|has_|allow|strict|verbose|force)", "bool"),
+           (r"name|text|string|^s$|path|prefix|suffix|key|sep|label|title|message|msg|fmt|format|pattern|word|line|char|encoding", "str"), (r"s$|^(data|seq|args|values|items|lst)$", "list")]
+
+
+def guesses(arg, default):
+    """A few values to try for one parameter: its default, what its type hint allows, or what its name suggests."""
+    out = [ast.unparse(default)] if default is not None and all(isinstance(x, (ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.UnaryOp, ast.Set, ast.Load, ast.USub)) for x in ast.walk(default)) else []
+    hint = ast.unparse(arg.annotation) if arg.annotation else ""
+    for kind in re.findall(r"[A-Za-z]+", hint) if hint else []:
+        out += BY_TYPE.get(kind, [])
+    if not hint and not out or not out: out += BY_TYPE[next((kind for pat, kind in BY_NAME if re.search(pat, arg.arg)), "int")] + ["None"]
+    return list(dict.fromkeys(out))[:4]
+
+
+def made(root, ch, most=24):
+    """Calls to the changed function built from its signature, for when no test gets there. The search then varies them like any other case."""
+    try: fn = ast.parse(textwrap.dedent(ch["new"])).body[0]
+    except (SyntaxError, IndexError): return []
+    if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or isinstance(fn, ast.AsyncFunctionDef): return []
+    base, mod = home(root, ch["file"]); parts = ch["name"].split("."); deco = {ast.unparse(d) for d in fn.decorator_list}
+    def rows(a):
+        args = a.posonlyargs + a.args; pad = [None] * (len(args) - len(a.defaults)) + list(a.defaults); kw = [(x, d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is None]
+        opts = [(x.arg, guesses(x, d), d is not None) for x, d in zip(args, pad) if x.arg not in ("self", "cls")] + [(x.arg, guesses(x, d), False) for x, d in kw]
+        out = []
+        for i in range(4):                                               # row i takes the i-th guess where there is one, so rows differ without blowing up
+            call = [f"{n}={g[min(i, len(g) - 1)]}" if kwd or i == 3 else g[min(i, len(g) - 1)] for n, g, kwd in opts if not (kwd and i == 0)]
+            out.append(", ".join(call))
+        return list(dict.fromkeys(out))
+    if len(parts) == 1: calls = [f"{parts[0]}({r})" for r in rows(fn.args)]; name = parts[0]
+    elif len(parts) == 2:
+        tree = parse(root / ch["file"]); cls = next((n for n in (tree.body if tree else []) if isinstance(n, ast.ClassDef) and n.name == parts[0]), None)
+        init = next((n for n in (cls.body if cls else []) if isinstance(n, ast.FunctionDef) and n.name == "__init__"), None); name = parts[0]
+        made_ = [f"{parts[0]}({r})" for r in (rows(init.args) if init else [""])]
+        if "staticmethod" in deco or "classmethod" in deco: calls = [f"{parts[0]}.{parts[1]}({r})" for r in rows(fn.args)]
+        elif "property" in deco or parts[1].startswith("__") and parts[1] != "__init__": calls = [f"{o}.{parts[1]}" if "property" in deco else f"{o}" for o in made_] + [f"repr({o})" for o in made_[:1]]
+        elif parts[1] == "__init__": calls = [f"vars({o})" for o in made_]
+        else: calls = [f"{o}.{parts[1]}({r})" for o in made_[:2] for r in rows(fn.args)]
+    else: return []
+    return [{"setup": f"from {mod} import {name}", "code": f"result = {c}", "pkg": ""} for c in dict.fromkeys(calls)][:most]
+
+
 def check(pair, ch, root, budget=60, first=(), stats=None):
-    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those."""
-    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
-    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
+    """The whole search for one function: the project's own tests, then pieces of the ones that reached it, then changed versions of those.
+    Calls built from the signature go first when no test reached the function, last when one did."""
+    stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); guessed = made(root, ch); stats["made"] = len(guessed)
+    stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached), *(guessed if reached else [])], max(budget * .3, budget - (time.time() - t0)), stats=stats)
     return hit if hit and not hit.get("odd") else broke or hit
 
 

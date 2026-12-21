@@ -267,3 +267,22 @@ def test_tests_with_rows_classes_and_fixtures_are_used(tmp_path):
 @pytest.mark.parametrize("code", ["from inspect import signature\nresult = signature(f).return_annotation", "result = f.__annotations__", "result = f.__doc__", "class X:\n    def __getattribute__(self, n): raise AttributeError(n)\nresult = f(X())"])
 def test_reading_hints_or_faking_attributes_is_not_a_bug(code):
     assert b.unfair({"setup": "from m import f", "code": code}) and not b.unfair({"setup": "from m import f", "code": "result = f(3)"})
+
+
+def test_calls_are_built_from_the_signature(tmp_path):
+    (tmp_path / "pk").mkdir(); (tmp_path / "pk/__init__.py").write_text("")
+    src = "class C:\n    def __init__(self, size=3): self.size = size\n    def g(self, items): return len(items) + self.size\n\ndef f(n: int, name: str = 'x'):\n    return n\n"; (tmp_path / "pk/m.py").write_text(src)
+    f = b.made(tmp_path, {"name": "f", "file": "pk/m.py", "new": "def f(n: int, name: str = 'x'):\n    return n\n"})
+    g = b.made(tmp_path, {"name": "C.g", "file": "pk/m.py", "new": "    def g(self, items): return len(items) + self.size\n"})
+    assert f[0] == {"setup": "from pk.m import f", "code": "result = f(0)", "pkg": ""} and any("name='a'" in c["code"] for c in f)
+    assert g[0]["code"] == "result = C().g([])" and all(c["setup"] == "from pk.m import C" for c in g)
+
+
+def test_a_change_no_test_reaches_is_still_found(tmp_path):
+    old, new = tmp_path / "old", tmp_path / "new"
+    for d, body in ((old, "    return n * 2\n"), (new, "    return n * 2 if n < 5 else n\n")):
+        (d / "pk").mkdir(parents=True); (d / "pk/__init__.py").write_text(""); (d / "pk/m.py").write_text("def double(n: int):\n" + body)
+    ch = b.changes(old, new, ["pk/m.py"])[0][0]; pair = b.Pair(old, new, sandbox=False, jobs=1)
+    try: hit = b.check(pair, ch, new, 20)
+    finally: pair.close()
+    assert hit and not hit.get("odd") and "double(" in hit["case"]["code"]
