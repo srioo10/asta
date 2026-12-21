@@ -1,0 +1,3222 @@
+[
+ {
+  "kind": "fix",
+  "sha": "3a236f842053201e42434ad518ca9d145d24ddbd",
+  "title": "fix(polys): use a valid HNF modulus in round_two",
+  "date": "2026-10-11",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "round_two",
+    "file": "sympy/polys/numberfields/basis.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 11,
+       "runs": 504,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3b19f0328340c188f52ec24da60c9782f48aa2e3",
+  "title": "Raise error on symbol clash in Plane.equation",
+  "date": "2026-02-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Plane.equation",
+    "file": "sympy/geometry/plane.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.geometry import Point3D, Plane\nx, y, z, u, v = symbols('x y z u v', real=True)",
+        "code": "result = Plane(Point3D(1, 2, 3), normal_vector=(1, y, 3)).equation(x, y, z)",
+        "pkg": "sympy.geometry.tests"
+       },
+       "old": "ValueError: Provided symbols clash with symbols used to define the plane",
+       "new": "Add: x + y*(y - 2) + 3*z - 10",
+       "odd": false
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 68.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "938631c1e753b703153c9181df590730a71282db",
+  "title": "fix bug with incorrect Lie algebra for Bn",
+  "date": "2026-11-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "TypeB.lie_algebra",
+    "file": "sympy/liealgebras/type_b.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.liealgebras.cartan_type import CartanType\nc = CartanType('B3')",
+        "code": "result = c.lie_algebra()",
+        "pkg": "sympy.liealgebras.tests"
+       },
+       "old": "str: 'so(7)'",
+       "new": "str: 'so(6)'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 19.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "69e2729b473c4640d035d9f9f935dc9431497056",
+  "title": "ntheory: fix pollard_pm1 missing factors at prime-power bounds (#31616)",
+  "date": "2026-12-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "pollard_pm1",
+    "file": "sympy/ntheory/factor_.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 888,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "fa192dfba3ee045f99aa4cca9993e1c8811f62ea",
+  "title": "geometry: fix collinear point reduction in Triangle (#31270)",
+  "date": "2026-11-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Triangle.__new__",
+    "file": "sympy/geometry/polygon.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.geometry.point import Point\nfrom sympy.geometry.polygon import Triangle",
+        "code": "result = Triangle(Point(1, 2), Point(2, 4), Point(0, 0))",
+        "pkg": "sympy.utilities.tests"
+       },
+       "old": "Segment2D: Segment2D(Point2D(0, 0), Point2D(2, 4))",
+       "new": "Point2D: Point2D(0, 0)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 8,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 40.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "db88e21291aeabc2ec3ca58953e3ad9669f867cb",
+  "title": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative integer (#31328)",
+  "date": "2026-12-03",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Number.__divmod__",
+    "file": "sympy/core/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.singleton import S",
+        "code": "result = (S('1/3')).__divmod__(-(S('1/3')))",
+        "pkg": "sympy.core.tests"
+       },
+       "old": "Tuple: (-1, 0)",
+       "new": "Tuple: (-2, -1/3)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 216,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 45.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d559de69ab4528e5dcbbed12181b5487c613488b",
+  "title": "functions: fix alpha-derivative of assoc_laguerre (#31525)",
+  "date": "2026-12-04",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "assoc_laguerre.fdiff",
+    "file": "sympy/functions/special/polynomials.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.functions.special.polynomials import assoc_laguerre\nx = Symbol('x')\nn = Symbol('n')\nalpha = Symbol('alpha')",
+        "code": "result = assoc_laguerre(n, alpha, x).fdiff(2)",
+        "pkg": "sympy.functions.special.tests"
+       },
+       "old": "Sum: Sum(assoc_laguerre(_k, alpha, x)/(n - _k), (_k, 0, n - 1))",
+       "new": "Sum: Sum(assoc_laguerre(_k, alpha, x)/(n - alpha), (_k, 0, n - 1))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 44.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ced742d34817cd6d79e3ba6acd7e854a1b8b2669",
+  "title": "Fix bug with flattening of nested ArrayDiagonal",
+  "date": "2025-12-25",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "ArrayDiagonal._flatten",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.tensor.array.expressions.array_expressions import ArraySymbol, PermuteDims, ArrayDiagonal\ni, j, k, l, m, n = symbols('i j k l m n')\nM = ArraySymbol('M', (k, k))",
+        "code": "result = (ArrayDiagonal(PermuteDims(M, [1, 0]), (0, 1)))._flatten(ArrayDiagonal(PermuteDims(M, [1, 0]), (0, 1)))",
+        "pkg": "sympy.tensor.array.expressions.tests"
+       },
+       "old": "PermuteDims: PermuteDims(M, (0 1))",
+       "new": "ArrayDiagonal: ArrayDiagonal(M, (0, 1))",
+       "odd": true
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.5
+     }
+    }
+   },
+   {
+    "name": "ArrayElementwiseApplyFunc._canonicalize",
+    "file": "sympy/tensor/array/expressions/array_expressions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.functions.elementary.trigonometric import sin\nfrom sympy.tensor.array.expressions.array_expressions import ArraySymbol, ArrayElementwiseApplyFunc\ni, j, k, l, m, n = symbols('i j k l m n')\nA = ArraySymbol('A', (k, k))\nA = ArraySymbol('A', (3, k, 2))",
+        "code": "result = (ArrayElementwiseApplyFunc(sin, A))._canonicalize()",
+        "pkg": "sympy.tensor.array.expressions.tests"
+       },
+       "old": "ArrayElementwiseApplyFunc: ArrayElementwiseApplyFunc(Lambda(_d, sin(_d)), A)",
+       "new": "AttributeError: 'ArrayElementwiseApplyFunc' object has no attribute '_canonicalize'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 34.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "96198e27a9165f1bcfe836f94e4fc55debd4332f",
+  "title": "Fix numerically wrong rewrites of li and erfi",
+  "date": "2026-08-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "erfi._eval_rewrite_as_expint",
+    "file": "sympy/functions/special/error_functions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.functions.special.error_functions import erfi\nx, y, z = symbols('x,y,z')",
+        "code": "result = erfi(z).rewrite('expint')",
+        "pkg": "sympy.functions.special.tests"
+       },
+       "old": "Add: -z*erfc(sqrt(-z**2))/sqrt(-z**2) - sqrt(-z**2)/z",
+       "new": "Add: -z*erfc(sqrt(-z**2))/sqrt(-z**2) + sqrt(-z**2)/z",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 56.4
+     }
+    }
+   },
+   {
+    "name": "li._eval_rewrite_as_Shi",
+    "file": "sympy/functions/special/error_functions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.functions.special.error_functions import erfi\nx, y, z = symbols('x,y,z')",
+        "code": "result = erfi(z).rewrite('expint')",
+        "pkg": "sympy.functions.special.tests"
+       },
+       "old": "Add: -z*erfc(sqrt(-z**2))/sqrt(-z**2) - sqrt(-z**2)/z",
+       "new": "Add: -z*erfc(sqrt(-z**2))/sqrt(-z**2) + sqrt(-z**2)/z",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 24,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 29.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "430cb25dfb79160485162c3a7f051c27b136894e",
+  "title": "Fixed rs_cos_sin so that rs_cos_sin(R(0), x, 5) returns (1, 0)",
+  "date": "2026-07-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "rs_cos_sin",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.polys.domains import QQ\nfrom sympy.polys.rings import ring\nfrom sympy.polys.ring_series import rs_cos_sin\nR, x, y = ring('x, y', QQ)",
+        "code": "result = rs_cos_sin(1 + x + (-x) ** 1, x, -5)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "tuple: ((cos(1)), (sin(1)))",
+       "new": "tuple: (0, 0)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 263,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 47.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d59109ba9f364ad2166149b82e695da08dffc7f6",
+  "title": "polys: fix roots(..., multiple=True) for binomials whose constant is a power of a sum (#31604)",
+  "date": "2026-12-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "roots",
+    "file": "sympy/polys/polyroots.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 552,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5ac0484c401317fe5ff2e29430eb689ecae283f3",
+  "title": "Fix CoordSys3D simplification returning 0 for derivatives",
+  "date": "2025-11-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "CoordSys3D._eval_simplify",
+    "file": "sympy/vector/coordsysrect.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.vector.coordsysrect import CoordSys3D",
+        "code": "result = (CoordSys3D('A'))._eval_simplify()",
+        "pkg": "sympy.vector.tests"
+       },
+       "old": "CoordSys3D: A",
+       "new": "AttributeError: 'CoordSys3D' object has no attribute '_eval_simplify'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 264,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d696c93fbb25f062f963b58a98c0ac1a07fec3fc",
+  "title": "Fix nonlinsolve incorrectly handling Interval solutions (Issue #28970) (#28985)",
+  "date": "2026-01-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "substitution",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 192,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d7cf47c6679e01259682e99a1845e3027ad411a8",
+  "title": "Fix: Invalid inputs in BlockDiagMatrix (fixes #28225)",
+  "date": "2025-07-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "BlockDiagMatrix.__new__",
+    "file": "sympy/matrices/expressions/blockmatrix.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.matrices.expressions import BlockDiagMatrix",
+        "code": "result = BlockDiagMatrix(2)",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "ValueError: BlockDiagMatrix requires matrix-like objects with 'rows' and 'cols' attributes. Got int with value 2",
+       "new": "BlockDiagMatrix: Matrix([[2]])",
+       "odd": false
+      },
+      "stats": {
+       "tests": 13,
+       "runs": 72,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 23.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a05b0f138fef94aae2f173ebf13c7af7b1db958c",
+  "title": "Fix RecursionError in GeometryEntity.subs when substituting Points (#29044)",
+  "date": "2026-02-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "GeometryEntity._eval_subs",
+    "file": "sympy/geometry/entity.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.geometry import Point",
+        "code": "result = (Point(3, 4)).subs(-(Point(3, 4)), Point(3, 4))",
+        "pkg": "sympy.geometry.tests"
+       },
+       "old": "Point2D: Point2D(3, 4)",
+       "new": "RecursionError: maximum recursion depth exceeded",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "323113390a3ac123cff13448ed83a715c2c912ba",
+  "title": "fix(simplify): remove dummies in trigsimp (#29121)",
+  "date": "2026-02-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_osbornei",
+    "file": "sympy/simplify/fu.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions.elementary.trigonometric import sec\nfrom sympy.abc import x, y, z\nfrom sympy.simplify.fu import _osbornei",
+        "code": "result = _osbornei(sec(x * -_osbornei(sec(x * y + z), x) + x * (x * -y)), y)",
+        "pkg": "sympy.simplify.tests"
+       },
+       "old": "sech: sech(x**2 + I*x/cos(z + 1))",
+       "new": "sech: sech(x**2 + x*sech(I*z + 1))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 504,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 52.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "64c73a6f09962d20890549ca828bfe63319b1320",
+  "title": "core: fix rounding for objects implementing __int__",
+  "date": "2025-07-11",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Expr.__int__",
+    "file": "sympy/core/expr.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ef9356ec8e8f17a8ef2e1c26b8513baf6a1611de",
+  "title": "Fixed CTMC limiting distribution for MatrixSymbol-type generators",
+  "date": "2026-11-07",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "ContinuousMarkovChain.limiting_distribution",
+    "file": "sympy/stats/stochastic_process_types.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.stats import ContinuousMarkovChain\nTS1 = MatrixSymbol('G', 3, 3)",
+        "code": "result = (ContinuousMarkovChain('C', [0, 1, 2], TS1)).limiting_distribution()",
+        "pkg": "sympy.stats.tests"
+       },
+       "old": "Lambda: Lambda((wm, G), Eq(wm*G, 0))",
+       "new": "Lambda: Lambda((wm, G), Eq(wm*G, wm))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 58.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "630ecffa124b8d76bfabde9daf193ed7f981eb5f",
+  "title": "radsimp: fix a fraction() bug when strict=True",
+  "date": "2026-06-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "fraction",
+    "file": "sympy/simplify/radsimp.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 9,
+       "runs": 576,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a246b6c61f50b8f5190bd6aebcc033a9a1727879",
+  "title": "Fix FiniteExtension domain exquo implementation",
+  "date": "2025-10-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MonogenicFiniteExtension.exquo",
+    "file": "sympy/polys/agca/extensions.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.polys.polytools import Poly\nfrom sympy.polys.agca.extensions import FiniteExtension\nfrom sympy.abc import x",
+        "code": "result = (FiniteExtension(Poly(x ** 3 - x + 1, x, modulus=3))).exquo(FiniteExtension(Poly(x ** 2 + 1, x))(1).inverse(), FiniteExtension(Poly(x ** 2 + 1, x))(2))",
+        "pkg": "sympy.polys.agca.tests"
+       },
+       "old": "UnificationFailed: Cannot unify ZZ with GF(3)",
+       "new": "ExactQuotientFailed: DMP_Python([2], ZZ) does not divide DMP_Python([1], ZZ) in GF(3)[x]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 264,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 44.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "fd5fc5b874f715083904a593c1f446f4c9581a20",
+  "title": "Fix EllipticCurvePoint.neg to return canonical infinity point",
+  "date": "2025-11-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "EllipticCurvePoint.__neg__",
+    "file": "sympy/ntheory/elliptic_curve.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 878,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c6d71c4fad7842b3fe51d67bdeb5a300dfb34e24",
+  "title": "Fix incorrect computation of transformation equations",
+  "date": "2025-12-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "CoordSys3D.__new__",
+    "file": "sympy/vector/coordsysrect.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 9,
+       "runs": 429,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "31aeca011f34f8c93a547431af663303d73e3dff",
+  "title": "Fix how QR decomposition handles rank matrices with symbols",
+  "date": "2026-01-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_QRdecomposition_optional",
+    "file": "sympy/matrices/decompositions.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 5,
+       "runs": 974,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "4d82b1f5e8d031a446f5a80fd450eb74a09eaf1f",
+  "title": "more fixes for Derivative parser",
+  "date": "2026-07-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MathematicaParser._parse_after_braces",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 28.5
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._from_fullformlist_to_sympy",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 24,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 10.7
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._tighter_than_derivative",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 10.5
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._complete_left_operand",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 10.5
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._is_symbol",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 9.9
+     }
+    }
+   },
+   {
+    "name": "MathematicaParser._derivative_to_sympy",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('+x')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Plus', 'x']",
+       "new": "str: 'x'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 24,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 10.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "bc771c7398b17cb19c19b8000c168c72317b32c8",
+  "title": "Fix simplify_logic ignoring dontcare argument",
+  "date": "2025-12-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "simplify_logic",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 8,
+       "runs": 360,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 63.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "9b056230e0dba5ba4b2ce3dd4f8bea513a0963dc",
+  "title": "Fix parentheses for negated UnevaluatedExp (#31290)",
+  "date": "2026-11-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "precedence_traditional",
+    "file": "sympy/printing/precedence.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1640,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a237204ae5c05d5472a1fc98fd5ac25f870b6e23",
+  "title": "fix(matrices): transpose inner derivative in Transpose._eval_derivative",
+  "date": "2026-11-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Transpose._eval_derivative",
+    "file": "sympy/matrices/expressions/transpose.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.matrices.expressions import Transpose\nfrom sympy.core.singleton import S",
+        "code": "result = (Transpose(S(5)))._eval_derivative(1)",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "AttributeError: 'Zero' object has no attribute 'T'",
+       "new": "Zero: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 552,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 46.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "3c23cee1b6090c788c5a21822671e8072d668107",
+  "title": "fix:fix precision loss in evalf_log for args close to 1",
+  "date": "2025-12-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "evalf_log",
+    "file": "sympy/core/evalf.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.sympify import sympify\nfrom sympy.printing.str import sstr\nfrom sympy.abc import n\ndef NS(e, n=15, **options):\n    return sstr(sympify(e).evalf(n, **options), full_prec=True)",
+        "code": "result = NS('-2*I*log(-(-1)**(S(1)/9))', 20)",
+        "pkg": "sympy.core.tests"
+       },
+       "old": "str: '-5.5850536063818546462 + 1.4981364335015034647e-95*I'",
+       "new": "str: '-5.5850536063818546462 - 6.4066659045859229582e-145*I'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 643,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 62.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ed59bde027a017c6a11fbd47282f86975cb59245",
+  "title": "polys: fix infinite recursion when gens is passed by keyword in horner (#31335)",
+  "date": "2026-11-26",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "horner",
+    "file": "sympy/polys/polyfuncs.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 744,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "e8fe1d1b75fa1298f503fca98132c3fc728f4e22",
+  "title": "fix(polys): terminate subresultants_pg sequences on zero remainder",
+  "date": "2026-08-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "modified_subresultants_pg",
+    "file": "sympy/polys/subresultants_qq_zz.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol\nfrom sympy.polys.subresultants_qq_zz import modified_subresultants_pg\nx = Symbol('x')\np = x ** 8 + x ** 6 - 3 * x ** 4 - 3 * x ** 3 + 8 * x ** 2 + 2 * x - 5\np = -9 * x ** 5 - 5 * x ** 3 - 9",
+        "code": "result = modified_subresultants_pg(--p, -p, x)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "list: [-9*x**5 - 5*x**3 - 9, 9*x**5 + 5*x**3 + 9]",
+       "new": "TypeError: Invalid NaN comparison",
+       "odd": true
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 336,
+       "reached": true,
+       "touched": true,
+       "timed": 1
+      },
+      "first": 0,
+      "seconds": 61.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a9b67b2a10637bd81300c3657791539dfa90aaa7",
+  "title": "fix(polys): fix PolyElement.__rmul__ to use domain_new instead of ring_new",
+  "date": "2025-08-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PolyElement.__rmul__",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.polys.rings import ring\nfrom sympy.polys.fields import field\nfrom sympy.polys.domains import ZZ, EX\nRuv, u, v = ring('u,v', ZZ)\nRxyz, x, y, z = ring('x,y,z', Ruv)\nFuv, u, v = field('u,v', ZZ)\nRxyz, x, y, z = ring('x,y,z', Fuv)\nRxyz, x, y, z = ring('x,y,z', EX)\nR, x = ring('x', ZZ)\nr, a = ring('a', ZZ)",
+        "code": "result = x.__rmul__(a)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "NotImplementedType: NotImplemented",
+       "new": "NotImplementedError: conversion",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 30.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "9c0cb1bcfa48af38d165441eae15b421ab8c07df",
+  "title": "integrals: fix free_symbols of transforms with expression variables (#30895)",
+  "date": "2026-10-31",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "IntegralTransform.free_symbols",
+    "file": "sympy/integrals/transforms.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.integrals.transforms import mellin_transform\nfrom sympy.core.function import Function\nfrom sympy.abc import x, s\nf = Function('f')",
+        "code": "result = mellin_transform(f(x), x, -s).free_symbols",
+        "pkg": "sympy.integrals.tests"
+       },
+       "old": "set: set['s']",
+       "new": "set: set['-s']",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 66.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5e7a86c47ce2dca32d65ef178bdc955bbe321945",
+  "title": "functions: fix off-by-one in motzkin(n) (#31526)",
+  "date": "2026-12-04",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "motzkin.find_first_n_motzkins",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions import motzkin",
+        "code": "result = motzkin.find_first_n_motzkins(1)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "list: [1]",
+       "new": "list: [1, 1]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 40.8
+     }
+    }
+   },
+   {
+    "name": "motzkin.eval",
+    "file": "sympy/functions/combinatorial/numbers.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.functions import motzkin",
+        "code": "result = motzkin.eval(--8)",
+        "pkg": "sympy.functions.combinatorial.tests"
+       },
+       "old": "Integer: 323",
+       "new": "Integer: 127",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 43.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "253955e71906a3cbfce5fbd68b556f2281f7befd",
+  "title": "fix(simplify): handle simple integer strings in nsimplify (#28844)",
+  "date": "2025-12-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "nsimplify",
+    "file": "sympy/simplify/simplify.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5968b9bfd2bd3db4b6caf35bc07712cb70b8807b",
+  "title": "Fix error in sinc series where expansion variable was overwritten by argument (#30562)",
+  "date": "2026-09-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "sinc._eval_nseries",
+    "file": "sympy/functions/elementary/trigonometric.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.functions.elementary.trigonometric import sinc\nx, y, z = symbols('x y z')",
+        "code": "result = sinc(x).nseries(0)",
+        "pkg": "sympy.functions.elementary.tests"
+       },
+       "old": "ValueError: expecting a Symbol but got 0",
+       "new": "Add: 1 - x**2/6 + x**4/120 + O(x**6)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 66.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "8729392621dff959773c74d3188aefe8e96c3fe9",
+  "title": "fix(polys): Fix prime decomposition hang (gh-31289)",
+  "date": "2026-11-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_two_elt_rep",
+    "file": "sympy/polys/numberfields/primes.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy import QQ\nfrom sympy.abc import x\nfrom sympy.polys import Poly\nT = Poly(x ** 3 + x ** 2 - 2 * x + 8)\nK = QQ.alg_field_from_poly(T)\np = 2",
+        "code": "result = K.primes_above(p)",
+        "pkg": "sympy.polys.numberfields.tests"
+       },
+       "old": "list: [[ (2, _0**2 + 1) e=1, f=1 ], [ (2, (3*_0**2 + _0 + 2)/2) e=1, f=1 ], [ (2, (3*_0**2 + 3*_0)/2) e=1, f=1 ]]",
+       "new": "list: [[ (2, _0**2 + 1) e=1, f=1 ], [ (2, (_0**2 + 3*_0 + 2)/2) e=1, f=1 ], [ (2, (3*_0**2 + 3*_0)/2) e=1, f=1 ]]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 8,
+       "runs": 48,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 25.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "8051d13ec13ecaa7feb4437efe356fd5c060146f",
+  "title": "more fixes on parsing of Derivative",
+  "date": "2026-07-21",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MathematicaParser._parse_after_braces",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 704,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "8477881b836351adce59039a663d2d5b633b8dff",
+  "title": "fix(printing): parenthesize additive modulo divisors (fixes #23912)",
+  "date": "2026-11-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PrettyPrinter._print_Mod",
+    "file": "sympy/printing/pretty/pretty.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 593,
+       "reached": true,
+       "touched": false,
+       "dry": 6
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ee9f80b435f3c0909ccf065486fc12d87d1c79ca",
+  "title": "fix(matrices): align default bounds with Lean 4 model and fix pretty printing",
+  "date": "2026-11-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "sympify_slice",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions import MatrixSymbol\nX10 = MatrixSymbol('X', 10, 20)",
+        "code": "result = X10[:, 3::X10]",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "MatrixSlice: X[:, -10*sign(Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2)))**2 + 10*sign(Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2))) + Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2)):41*sign(X)/2 - 1/2:X]",
+       "new": "MatrixSlice: X[:, -10*sign(Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2)))**2 + 10*sign(Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2))) + Max(sign(X)/2 - 1/2, Min(3, sign(X)/2 + 39/2)):-10*sign(21*sign(X)/2 + 19/2)**2 + 10*sign(21*sign(X)/2 + 19/2) + 21*sign(X)/2 + 19/2:X]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 12,
+       "runs": 528,
+       "reached": true,
+       "touched": true,
+       "timed": 1
+      },
+      "first": 0,
+      "seconds": 68.3
+     }
+    }
+   },
+   {
+    "name": "PrettyPrinter._print_MatrixSlice",
+    "file": "sympy/printing/pretty/pretty.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.symbol import Symbol, symbols\nfrom sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices import MatrixSymbol\na, b, c, d, x, y, z, k, n, s, p = symbols('a,b,c,d,x,y,z,k,n,s,p')\nn = Symbol('n', integer=True)\nX = MatrixSymbol('X', n, n)",
+        "code": "result = MatrixSlice(X, (0, None, None), (0, None, None))",
+        "pkg": "sympy.printing.pretty.tests"
+       },
+       "old": "MatrixSlice: X[:, :]",
+       "new": "MatrixSlice: X[:-n*(sign(n)**2/2 - sign(n)/2) + n, :-n*(sign(n)**2/2 - sign(n)/2) + n]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 22.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f8e69e7c09becf5f7d5994eba98e35045da3f1ec",
+  "title": "polys: fix construct_domain so that construct_domain([x + oo]) returns (EX, [EX(x + oo)])",
+  "date": "2026-07-05",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_construct_composite",
+    "file": "sympy/polys/constructor.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.polys.constructor import construct_domain\nfrom sympy.core.numbers import I\nfrom sympy.core.singleton import S\nfrom sympy.abc import x\nresult = construct_domain([3.14, 1, S.Half])\nresult = construct_domain([3.14, I, S.Half])",
+        "code": "result = construct_domain([x / 0, 3])",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "tuple: (EX, [EX(zoo*x), EX(3)])",
+       "new": "tuple: (ZZ[x,zoo], [x*zoo, 3])",
+       "odd": false
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 480,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 65.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c4dce6f98bbbfedc1c082fddda0f6ba3e1d7d46e",
+  "title": "Fix refine_Pow crash after simplification (#31385)",
+  "date": "2026-12-05",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "refine_Pow",
+    "file": "sympy/assumptions/refine.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.assumptions.ask import Q\nfrom sympy.assumptions.refine import refine\nfrom sympy.core.singleton import S\nfrom sympy.abc import x",
+        "code": "result = refine((-1) ** ((-1) ** x / -1 - S.Half), Q.integer(x))",
+        "pkg": "sympy.assumptions.tests"
+       },
+       "old": "ImaginaryUnit: I",
+       "new": "AttributeError: 'ImaginaryUnit' object has no attribute 'exp'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 5,
+       "runs": 336,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "a1cc8de17010ef448b17de416355d69a7eda1c67",
+  "title": "printing: fix Boolean Not spacing in SymPyPrinter",
+  "date": "2026-11-19",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PythonCodePrinter._print_Not",
+    "file": "sympy/printing/pycode.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 672,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "AbstractPythonCodePrinter._print_Not",
+    "file": "sympy/printing/pycode.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 1345,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "f6929b52f6daab52d43c638ddead09d1da3efb9d",
+  "title": "logic: Fix endpoint inclusion in simplify_univariate",
+  "date": "2026-10-29",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "simplify_univariate",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 4,
+       "runs": 624,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "17594ab1954648db1238cb1372c50b479b70fc73",
+  "title": "Fix Quaternion.exp() returning nan for purely real quaternions (#30141)",
+  "date": "2026-10-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Quaternion.exp",
+    "file": "sympy/algebras/quaternion.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.algebras.quaternion import Quaternion\nq1 = Quaternion(1, 2, 3, 4)",
+        "code": "result = q1.exp()",
+        "pkg": "sympy.algebras.tests"
+       },
+       "old": "Quaternion: E*cos(sqrt(29)) + 2*E*sinc(sqrt(29))*i + 3*E*sinc(sqrt(29))*j + 4*E*sinc(sqrt(29))*k",
+       "new": "Quaternion: E*cos(sqrt(29)) + 2*sqrt(29)*E*sin(sqrt(29))/29*i + 3*sqrt(29)*E*sin(sqrt(29))/29*j + 4*sqrt(29)*E*sin(sqrt(29))/29*k",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "556551affd4a5b05ec3cb1a77841d79986ceda61",
+  "title": "fix(matrices): adopt maintainer verbatim algebraic formula for MatrixSlice",
+  "date": "2026-11-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "delta",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import a, b, c, d, m, n\nX = MatrixSymbol('X', n, m)\nB = MatrixSlice(X, (a, b), (c, d))",
+        "code": "result = B.shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (Max(0, ceiling(-n*(sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + n*(sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) - n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) - Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))), Max(0, ceiling(-m*(sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + m*(sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) - m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) - Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))))",
+       "new": "tuple: (-a + b, -c + d)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 24,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 44.9
+     }
+    }
+   },
+   {
+    "name": "decode_bound",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import a, b, c, d, m, n\nX = MatrixSymbol('X', n, m)\nB = MatrixSlice(X, (a, b), (c, d))",
+        "code": "result = B.shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (Max(0, ceiling(-n*(sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + n*(sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) - n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) - Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))), Max(0, ceiling(-m*(sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + m*(sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) - m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) - Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))))",
+       "new": "tuple: (-a + b, -c + d)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 20.5
+     }
+    }
+   },
+   {
+    "name": "sympify_slice",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import a, b, c, d, m, n\nX = MatrixSymbol('X', n, m)\nB = MatrixSlice(X, (a, b), (c, d))",
+        "code": "result = B.shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (Max(0, ceiling(-n*(sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + n*(sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) - n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) - Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))), Max(0, ceiling(-m*(sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + m*(sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) - m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) - Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))))",
+       "new": "tuple: (-a + b, -c + d)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 10,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 19.7
+     }
+    }
+   },
+   {
+    "name": "slice_shape_1d",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import a, b, c, d, m, n\nX = MatrixSymbol('X', n, m)\nB = MatrixSlice(X, (a, b), (c, d))",
+        "code": "result = B.shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (Max(0, ceiling(-n*(sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + n*(sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) - n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) - Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))), Max(0, ceiling(-m*(sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + m*(sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) - m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) - Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))))",
+       "new": "tuple: (-a + b, -c + d)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 8,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 10.7
+     }
+    }
+   },
+   {
+    "name": "compose_slices",
+    "file": "sympy/matrices/expressions/slice.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.matrices.expressions.slice import MatrixSlice\nfrom sympy.matrices.expressions import MatrixSymbol\nfrom sympy.abc import a, b, c, d, m, n\nX = MatrixSymbol('X', n, m)\nB = MatrixSlice(X, (a, b), (c, d))",
+        "code": "result = B.shape",
+        "pkg": "sympy.matrices.expressions.tests"
+       },
+       "old": "tuple: (Max(0, ceiling(-n*(sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) + n*(sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(-n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) + n*(sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))**2/2 - sign(Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))))/2) - n*(sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))**2/2 - sign(Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))/2) - Max(0, Min(n, a + n*(sign(a)**2/2 - sign(a)/2))) + Max(0, Min(n, b + n*(sign(b)**2/2 - sign(b)/2))))), Max(0, ceiling(-m*(sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) + m*(sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(-m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) + m*(sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))**2/2 - sign(Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))))/2) - m*(sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))**2/2 - sign(Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))/2) - Max(0, Min(m, c + m*(sign(c)**2/2 - sign(c)/2))) + Max(0, Min(m, d + m*(sign(d)**2/2 - sign(d)/2))))))",
+       "new": "tuple: (-a + b, -c + d)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 10.8
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1f6f057570c27be28a26c38b793087135a2c0aa9",
+  "title": "Fix the primitive-but-not-log check in the structure theorem guards",
+  "date": "2026-08-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "is_deriv_k",
+    "file": "sympy/integrals/prde.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 432,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 61.7
+     }
+    }
+   },
+   {
+    "name": "is_log_deriv_k_t_radical",
+    "file": "sympy/integrals/prde.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 664,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 61.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "cbe4241ccf5f18d5e598ef3fd16f20a7a9219da7",
+  "title": "fix(utilities): raise ValueError for negative n in multiset_combinations (#31733)",
+  "date": "2026-12-18",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "multiset_combinations",
+    "file": "sympy/utilities/iterables.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.utilities.iterables import multiset_combinations",
+        "code": "result = list(multiset_combinations({0: 3, 1: --1}, -2))",
+        "pkg": "sympy.utilities.tests"
+       },
+       "old": "ValueError: n cannot be negative",
+       "new": "list: [[], []]",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 120,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 34.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "0eb43346df24c904b702b1d85655dbdbd1d90e72",
+  "title": "matrices: fixed matrix summation over null range returning Zero",
+  "date": "2025-12-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Sum._eval_is_zero",
+    "file": "sympy/concrete/summations.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 67.3
+     }
+    }
+   },
+   {
+    "name": "_eval_matrix_sum",
+    "file": "sympy/concrete/summations.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 174,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 66.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "1402dff92c5f33722da879a5f8604f58ed0e2636",
+  "title": "fix LaTeX printer for ordinals",
+  "date": "2026-03-20",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LatexPrinter._print_OmegaPower",
+    "file": "sympy/printing/latex.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.sets.ordinals import OmegaPower\nfrom sympy.printing.latex import latex\nwp = OmegaPower(2, 3)",
+        "code": "result = latex(wp)",
+        "pkg": "sympy.printing.tests"
+       },
+       "old": "str: '\\\\omega^{2} 3'",
+       "new": "str: '3 \\\\omega^{2}'",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 37.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "d019bb54f8dab43491d7e7c8e063f0c201adcf9c",
+  "title": "Fix interval return type in RecursiveSeq",
+  "date": "2026-01-27",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "RecursiveSeq.interval",
+    "file": "sympy/series/sequences.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.function import Function\nfrom sympy.core.symbol import symbols, Symbol\nfrom sympy.series.sequences import RecursiveSeq\nx, y, z = symbols('x y z')\nn, m = symbols('n m')\ny = Function('y')\nn = Symbol('n')",
+        "code": "result = (RecursiveSeq(y(n - 1) + y(n - 2), y(n), n, [0, 1])).interval",
+        "pkg": "sympy.series.tests"
+       },
+       "old": "Interval: Interval(0, oo)",
+       "new": "tuple: (0, oo)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 24,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 33.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "83de2bf9fc02dd5e1e3c968fa75dd6769a949f43",
+  "title": "polys: fix precision calculation in rs_pow for non-zero valuation series (#30706)",
+  "date": "2026-10-10",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "rs_pow",
+    "file": "sympy/polys/ring_series.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_pow, rs_sin, rs_nth_root\nR, x = puiseux_ring('x', QQ)\nr = rs_sin(x, x, 15) * x ** (-5)\np = rs_sin(x, x, 10)\nr = rs_nth_root(p, 2, x, 10)\np = rs_sin(x, x, 10)\nr = rs_nth_root(p, 7, x, 10)",
+        "code": "result = rs_pow(r, -5, x, 10)",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "PuiseuxPoly: x**(-5/7) + 5/42*x**(9/7) + 13/1176*x**(23/7) + 149/148176*x**(37/7) + 3869/41489280*x**(51/7) + 569/72606240*x**(65/7)",
+       "new": "PuiseuxPoly: x**(-5/7) + 5/42*x**(9/7) + 13/1176*x**(23/7) + 149/148176*x**(37/7) + 3869/41489280*x**(51/7) + 163/18670176*x**(65/7)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 9,
+       "runs": 264,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 32.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ad0c4cfb4aa08271c8b40738a1c01ced4a6f0697",
+  "title": "Revert \"Fix casus irreducibilis crash. (#29085)\"",
+  "date": "2026-02-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "function_range",
+    "file": "sympy/calculus/util.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 216,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 64.2
+     }
+    }
+   },
+   {
+    "name": "_solve_as_poly",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 336,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "5900d4a85367e3a0137a34d9bca644304ece3949",
+  "title": "Fix Minisat22 model generator exhaustion (#31374)",
+  "date": "2026-11-28",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "minisat22_satisfiable",
+    "file": "sympy/logic/algorithms/minisat22_wrapper.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 1913,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "7b4068e04fd13f26a89ccf27144efb2ff0177237",
+  "title": "series: fixed direction handling in `pow_heuristics`",
+  "date": "2026-01-20",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Limit.pow_heuristics",
+    "file": "sympy/series/limits.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.core.numbers import oo\nfrom sympy.functions.elementary.exponential import log\nfrom sympy.functions.elementary.trigonometric import cos, sin\nfrom sympy.series.limits import limit\nfrom sympy.abc import x",
+        "code": "result = (limit(sin(log(cos(x))), x, oo)).pow_heuristics(-1, 2, 2)",
+        "pkg": "sympy.series.tests"
+       },
+       "old": "TypeError: Limit.pow_heuristics() missing 1 required positional argument: 'dir'",
+       "new": "AttributeError: 'int' object has no attribute 'base'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 68.7
+     }
+    }
+   },
+   {
+    "name": "Limit.doit",
+    "file": "sympy/series/limits.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.series.limits import Limit\nfrom sympy.abc import x",
+        "code": "result = Limit(0 ** x, x, 0, dir='-').doit()",
+        "pkg": "sympy.series.tests"
+       },
+       "old": "exp: exp(Limit(zoo*x, x, 0, dir='-'))",
+       "new": "exp: exp(Limit(zoo*x, x, 0, dir='+'))",
+       "odd": false
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 264,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 81.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "6e0fbf835526ba851c5c2fdcf2822dcf98c1562f",
+  "title": "Fix a bug with function_range with trig functions (#30655)",
+  "date": "2026-12-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_solve_trig2",
+    "file": "sympy/solvers/solveset.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 264,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 82.7
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "af2c39e4262b5274d1ce2542a9bcda8c30ae3459",
+  "title": "Fix Slot/SlotSequence parsing to match Mathematica",
+  "date": "2026-07-20",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "MathematicaParser._parse_after_braces",
+    "file": "sympy/parsing/mathematica.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.parsing.mathematica import parse_mathematica_to_fullformlist\nchain = parse_mathematica_to_fullformlist",
+        "code": "result = chain('#n')",
+        "pkg": "sympy.parsing.tests"
+       },
+       "old": "list: ['Slot', ['_Str', 'n']]",
+       "new": "list: ['Slot', 'n']",
+       "odd": false
+      },
+      "stats": {
+       "tests": 4,
+       "runs": 191,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 36.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "df65e155943b81798890d08bae116405465c3729",
+  "title": "Fix duplicate relational handling in Equivalent (#31413)",
+  "date": "2026-12-06",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Equivalent.__new__",
+    "file": "sympy/logic/boolalg.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 9,
+       "runs": 1329,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "c025c219df268d018b19e9ce9b3852ea36c41fe5",
+  "title": "Fix bound_degree() handling of limited_integrate() results",
+  "date": "2026-07-30",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "bound_degree",
+    "file": "sympy/integrals/rde.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.symbol import symbols\nfrom sympy.polys.polytools import Poly\nfrom sympy.integrals.risch import DifferentialExtension\nfrom sympy.integrals.rde import bound_degree\nfrom sympy.abc import x, t\nt0, t1, t2, k = symbols('t:3 k')\nDE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(t0 / x ** 2, t0), Poly(1 / x, t)]})",
+        "code": "result = bound_degree(Poly(t ** 2, t), Poly(-(1 / x ** 2 * t ** 1 + 1 / x), t), Poly((2 * x - 1) * t ** 4 + t ** 3 * ((t0 + x) / x) - (-t0 + 4 * x ** 2) / 2 * x * t ** 2 + x * t, t), DE)",
+        "pkg": "sympy.integrals.tests"
+       },
+       "old": "int: 3",
+       "new": "TypeError: '>' not supported between instances of 'Poly' and 'int'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 8,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "ee699d48c852e1e98e719870c0dab6905e8326ed",
+  "title": "fix(assumptions): simplify Abs(z)**k under Q.imaginary(z) in refine_Pow (#30473) (#30476)",
+  "date": "2026-09-23",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "refine_Pow",
+    "file": "sympy/assumptions/refine.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 5,
+       "runs": 528,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "fix",
+  "sha": "66c954636e527bab02786d0f93d753f9724ae50f",
+  "title": "fix(functions): don't evaluate atan(zoo)",
+  "date": "2025-08-30",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "evalf_atan",
+    "file": "sympy/core/evalf.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 912,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "atan.eval",
+    "file": "sympy/functions/elementary/trigonometric.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now gives a different result",
+       "case": {
+        "setup": "from sympy.core.numbers import zoo\nfrom sympy.functions.elementary.trigonometric import atan",
+        "code": "result = atan(-zoo)",
+        "pkg": "sympy.functions.elementary.tests"
+       },
+       "old": "atan: atan(zoo)",
+       "new": "AccumulationBounds: AccumBounds(-pi/2, pi/2)",
+       "odd": false
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 96,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 58.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "4093b4f1cba987aefe4bf0a00dd6bac0d0fe2699",
+  "title": "typ(utilities): type annotations for _iproduct2 (#28878)",
+  "date": "2026-01-03",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_iproduct2",
+    "file": "sympy/utilities/iterables.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1152,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "93e2f1725aeacd229a50f66b8d16936c97478078",
+  "title": "Typing: add return and parameters  types to diophantine",
+  "date": "2026-03-24",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "_diop_solve",
+    "file": "sympy/solvers/diophantine/diophantine.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 769,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "dfcda686ef390f570d707fc3fcc0dcda8a9a4af1",
+  "title": "refactor(lra_theory): Add proprties to LRARational",
+  "date": "2026-05-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRARational.q",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.logic.algorithms.lra_theory import LRARational",
+        "code": "result = (LRARational(0, 0)).q",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AttributeError: 'LRARational' object has no attribute 'q'",
+       "new": "int: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 48.3
+     }
+    }
+   },
+   {
+    "name": "LRARational.d",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.logic.algorithms.lra_theory import LRARational",
+        "code": "result = (LRARational(0, 0)).d",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AttributeError: 'LRARational' object has no attribute 'd'",
+       "new": "int: 0",
+       "odd": true
+      },
+      "stats": {
+       "tests": 3,
+       "runs": 312,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.4
+     }
+    }
+   },
+   {
+    "name": "LRARational.is_strict",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "used to raise an error, now returns",
+       "case": {
+        "setup": "from sympy.logic.algorithms.lra_theory import LRARational",
+        "code": "result = (LRARational(0, 0)).is_strict",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AttributeError: 'LRARational' object has no attribute 'is_strict'",
+       "new": "bool: False",
+       "odd": true
+      },
+      "stats": {
+       "tests": 0,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 15.5
+     }
+    }
+   },
+   {
+    "name": "LRARational.__add__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 1619,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "LRARational.__sub__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 1433,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   },
+   {
+    "name": "LRARational.__mul__",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1704,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "6d2b0013c433665ce61f01af985fe73eea4febff",
+  "title": "Annotate Set.intersect, Set.__contains__, and Union.__new__",
+  "date": "2026-11-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Union.__new__",
+    "file": "sympy/sets/sets.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 10,
+       "runs": 672,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "d05ebfe66b9024c41af3cbf63c8f326dc17af1a3",
+  "title": "polys: Simplify PolyElement.__mul__ and refactor the simplified PolyElement.__add__ to bypass domain_new conversion",
+  "date": "2025-09-09",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PolyElement.__add__",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1248,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   },
+   {
+    "name": "PolyElement.__mul__",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 19,
+       "runs": 1631,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "PolyElement.__rmul__",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 13,
+       "runs": 2019,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   },
+   {
+    "name": "PolyElement._try_mul_ground",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.polys.rings import ring\nfrom sympy.polys.domains import QQ\nR, x, y, z = ring('x,y,z', QQ)",
+        "code": "result = (R.ring_new([((2, 0, 0), 1), ((1, 1, 0), 2), ((1, 0, 0), 3), ((0, 0, 2), 4), ((0, 0, 1), 5), ((0, 0, 0), 6)]))._try_mul_ground()",
+        "pkg": "sympy.polys.tests"
+       },
+       "old": "AttributeError: 'PolyElement' object has no attribute '_try_mul_ground'",
+       "new": "TypeError: PolyElement._try_mul_ground() missing 1 required positional argument: 'other'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 15,
+       "runs": 408,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 23.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "10c40559eed91d0bfae8b0483717707119ad4ced",
+  "title": "refactor OmegaPower to removed unnecessary imports",
+  "date": "2026-04-03",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "OmegaPower.__lt__",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 6,
+       "runs": 744,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.1
+     }
+    }
+   },
+   {
+    "name": "OmegaPower._compare_term",
+    "file": "sympy/sets/ordinals.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.sets.ordinals import OmegaPower",
+        "code": "result = (OmegaPower(5, 3))._compare_term()",
+        "pkg": "sympy.sets.tests"
+       },
+       "old": "TypeError: OmegaPower._compare_term() missing 2 required positional arguments: 'other' and 'op'",
+       "new": "AttributeError: 'OmegaPower' object has no attribute '_compare_term'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 6,
+       "runs": 384,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 39.6
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "a32c961b368eda4017c3a3cf853376053e08be94",
+  "title": "DOC/ENH: refactor _pivot",
+  "date": "2026-07-18",
+  "ruff": [
+   "sympy/logic/algorithms/lra_theory.py:659 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:662 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:662 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:663 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:665 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:665 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:665 F821 Undefined name `self`",
+   "sympy/logic/algorithms/lra_theory.py:665 F821 Undefined name `self`"
+  ],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver._pivot",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now crashes",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.matrices.dense import randMatrix\nfrom sympy.abc import x\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None",
+        "code": "def test_pivot():\n    for _ in range(10):\n        m = randMatrix(5)\n        rref = m.rref()\n        for _ in range(5):\n            i, j = (randint(0, 4), randint(0, 4))\n            if m[i, j] != 0:\n                assert LRASolver._pivot(m, i, j).rref() == rref\ntest_pivot()\nresult = None",
+        "pkg": "sympy.logic.tests",
+        "test": "sympy/logic/tests/test_lra_theory.py::test_pivot"
+       },
+       "old": "the test passes",
+       "new": "NameError: name 'self' is not defined",
+       "odd": false
+      },
+      "stats": {
+       "tests": 2,
+       "runs": 456,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 38.4
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "48db7ed70b86ee898faf99f3f831319d348c6ec0",
+  "title": "refactor(lra_theory): Improve LRAVar method names",
+  "date": "2026-05-15",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1797,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "LRASolver.check",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 259,
+       "reached": true,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 61.4
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_upper_bound_source_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.assumptions.ask import Q\nfrom sympy.abc import x\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc\nbf = Q.gt(x, 1) & ~Q.gt(x, 0)\nenc = boolean_formula_to_encoded_cnf(bf)\nlra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)",
+        "code": "result = (sorted(lra.check()[1])[0]).get_upper_bound_source_literal()",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AttributeError: 'LRAVariable' object has no attribute 'get_upper_bound_source_literal'",
+       "new": "AssertionError: ",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 1133,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 42.4
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_lower_bound_source_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 2338,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_active_upper_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": {
+       "kind": "now raises a different error",
+       "case": {
+        "setup": "from sympy.core.numbers import Rational\nfrom sympy.core.relational import Eq\nfrom sympy.core.symbol import symbols\nfrom sympy.assumptions.ask import Q\nfrom sympy.abc import x\nfrom sympy.assumptions.cnf import CNF, EncodedCNF\nfrom sympy.logic.algorithms.lra_theory import LRASolver\nfrom sympy.core.random import random, choice, randint\nfrom sympy.core.sympify import sympify\nfrom sympy.ntheory.generate import randprime\ndef make_random_problem(num_variables=2, num_constraints=2, sparsity=0.1, rational=True, disable_strict=False, disable_nonstrict=False, disable_equality=False):\n\n    def rand(sparsity=sparsity):\n        if random() < sparsity:\n            return sympify(0)\n        if rational:\n            int1, int2 = [randprime(0, 50) for _ in range(2)]\n            return Rational(int1, int2) * choice([-1, 1])\n        else:\n            return randint(1, 10) * choice([-1, 1])\n    variables = symbols('x1:%s' % (num_variables + 1))\n    constraints = []\n    for _ in range(num_constraints):\n        lhs, rhs = (sum((rand() * x for x in variables)), rand(sparsity=0))\n        options = []\n        if not disable_equality:\n            options += [Eq(lhs, rhs)]\n        if not disable_nonstrict:\n            options += [lhs <= rhs, lhs >= rhs]\n        if not disable_strict:\n            options += [lhs < rhs, lhs > rhs]\n        constraints.append(choice(options))\n    return constraints\ndef find_rational_assignment(constr, assignment, iter=20):\n    eps = sympify(1)\n    for _ in range(iter):\n        assign = {key: val[0] + val[1] * eps for key, val in assignment.items()}\n        try:\n            for cons in constr:\n                assert cons.subs(assign) == True\n            return assign\n        except AssertionError:\n            eps = eps / 2\n    return None\ndef boolean_formula_to_encoded_cnf(bf):\n    cnf = CNF.from_prop(bf)\n    enc = EncodedCNF()\n    enc.from_cnf(cnf)\n    return enc\nbf = Q.gt(x, 1) & ~Q.gt(x, 0)\nenc = boolean_formula_to_encoded_cnf(bf)\nlra, _ = LRASolver.from_encoded_cnf(enc, testing_mode=True)",
+        "code": "result = (sorted(lra.check()[1])[0]).get_active_upper_literal()",
+        "pkg": "sympy.logic.tests"
+       },
+       "old": "AssertionError: ",
+       "new": "AttributeError: 'LRAVariable' object has no attribute 'get_active_upper_literal'",
+       "odd": true
+      },
+      "stats": {
+       "tests": 1,
+       "runs": 1133,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 36.7
+     }
+    }
+   },
+   {
+    "name": "LRAVariable.get_active_lower_literal",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 2398,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "764e79b6c8fd9892a6c28cacab7d7a6f7e228d13",
+  "title": "Add type annotation to func_name (#28872)",
+  "date": "2026-01-01",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "func_name",
+    "file": "sympy/utilities/misc.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 1483,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "8cffea4ba3054cbd44d6e2f8a7816ae594e422a7",
+  "title": "Type annotations for utility methods and split helpers",
+  "date": "2025-08-29",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "PolyElement.drop_to_ground",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1368,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.3
+     }
+    }
+   },
+   {
+    "name": "PolyElement._div",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 13,
+       "runs": 2088,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   },
+   {
+    "name": "PolyElement._div_list",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 2,
+       "runs": 1464,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.4
+     }
+    }
+   },
+   {
+    "name": "PolyElement._symmetrize",
+    "file": "sympy/polys/rings.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 1590,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "24ff5577443844898ee1086541730b2dbf85aece",
+  "title": "typ(polys): add type annotation for Poly.unify",
+  "date": "2025-08-08",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Poly._unify",
+    "file": "sympy/polys/polytools.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 14,
+       "runs": 792,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 61.1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "1ca9a2bdf89af008e3a5ede0d9594b3c434795c4",
+  "title": "typ(sets): add annotations for Contains",
+  "date": "2025-12-27",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "Contains.binary_symbols",
+    "file": "sympy/sets/contains.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 1,
+       "runs": 840,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "2a4e7384293f2d0b300fa07dd88c46f92818cf0f",
+  "title": "refactor(lra_theory): Pass lit as param instead",
+  "date": "2026-05-13",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "LRASolver.assert_lit",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1333,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.2
+     }
+    }
+   },
+   {
+    "name": "LRASolver._assert_bound",
+    "file": "sympy/logic/algorithms/lra_theory.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 3,
+       "runs": 1271,
+       "reached": true,
+       "touched": true
+      },
+      "first": 0,
+      "seconds": 60.9
+     }
+    }
+   }
+  ]
+ },
+ {
+  "kind": "refactor",
+  "sha": "240588b0633c256516aed99ea3fbd5346a6f4cfa",
+  "title": "Add type hints to sympy/utilities/magic.py (#28928)",
+  "date": "2026-01-14",
+  "ruff": [],
+  "review": {},
+  "functions": [
+   {
+    "name": "pollute",
+    "file": "sympy/utilities/magic.py",
+    "ways": {
+     "search": {
+      "hit": null,
+      "stats": {
+       "tests": 0,
+       "runs": 120,
+       "reached": false,
+       "touched": false
+      },
+      "first": 0,
+      "seconds": 62.9
+     }
+    }
+   }
+  ]
+ }
+]
