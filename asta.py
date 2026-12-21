@@ -429,38 +429,79 @@ def hunt(pair, ch, first, budget=60, seed=0, stats=None):
 
 
 COVER = r"""
-import os, sys, pytest
-TARGET, WANT, OUT, MOST = os.path.realpath(os.environ["ASTA_FILE"]), set(map(int, os.environ["ASTA_LINES"].split())), os.environ["ASTA_OUT"], 8
-mon, tool, now, seen = sys.monitoring, 5, [None], set()
+import json, os, re, sys, pytest
+E = os.environ; TARGET, OUT, NAME = os.path.realpath(E["ASTA_FILE"]), E["ASTA_OUT"], E.get("ASTA_NAME"); WANT = set(map(int, E.get("ASTA_LINES", "").split()))
+mon, tool, now, seen, log, open_ = sys.monitoring, 5, [None], set(), {}, []
 def start(code, _):
-    if os.path.realpath(code.co_filename) == TARGET: mon.set_local_events(tool, code, mon.events.LINE)
-    return mon.DISABLE
+    if os.path.realpath(code.co_filename) != TARGET or NAME and code.co_qualname != NAME: return mon.DISABLE
+    if not NAME: mon.set_local_events(tool, code, mon.events.LINE); return mon.DISABLE
+    mon.set_local_events(tool, code, mon.events.PY_RETURN); open_.append(said("raised", None))     # stays "raised" unless it returns
+def back(code, _, x):
+    if open_ and (i := open_.pop()) is not None: log[now[0].nodeid]["calls"][i] = shown(x)
 def line(code, n):
     if n in WANT and now[0] and now[0].nodeid not in seen:
         seen.add(now[0].nodeid); open(OUT, "a").write(now[0].nodeid + "\n")
-        if len(seen) >= MOST: now[0].session.shouldstop = "enough"
-mon.use_tool_id(tool, "asta-cover"); mon.register_callback(tool, mon.events.PY_START, start); mon.register_callback(tool, mon.events.LINE, line); mon.set_events(tool, mon.events.PY_START)
+        if len(seen) >= 8: now[0].session.shouldstop = "enough"
+def shown(x):
+    try: x = repr(x)[:300]
+    except Exception as e: x = "unprintable " + type(e).__name__
+    return re.sub(r"0x[0-9a-f]+", "0x", x.replace(E["ASTA_ROOT"], "ROOT"))
+def said(kind, x):
+    if now[0] and len(got := log.setdefault(now[0].nodeid, {"calls": []})["calls"]) < 30: got.append(kind); return len(got) - 1
+mon.use_tool_id(tool, "asta-cover"); mon.register_callback(tool, mon.events.PY_START, start); mon.register_callback(tool, mon.events.LINE, line)
+mon.register_callback(tool, mon.events.PY_RETURN, back); mon.set_events(tool, mon.events.PY_START)
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_protocol(item, nextitem):
-    now[0] = item
+    now[0] = item; open_.clear()                                                         # a call that raised never popped its place
     try: return (yield)
     finally: now[0] = None
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.failed: log.setdefault(report.nodeid, {"calls": []})["outcome"] = report.outcome
+def pytest_sessionfinish(session):
+    if NAME: open(OUT, "w").write(json.dumps(log))
 """
+
+
+def under_pytest(root, ch, env, args, python=sys.executable, sandbox=True, budget=240):
+    """Runs pytest in the project with COVER loaded, and gives back what it wrote."""
+    with tempfile.TemporaryDirectory(prefix="asta-cover-") as d:
+        Path(d, "asta_cover.py").write_text(COVER); out = Path(d, "out"); out.touch(); base = Path(root) / home(root, ch["file"])[0]
+        env = {"ASTA_FILE": str(Path(root) / ch["file"]), "ASTA_ROOT": str(root), "ASTA_OUT": str(out), "PYTHONPATH": f"{d}:{base}:{root}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", **env}
+        pre = box(python, root) + ["--bind", d, d, "--chdir", str(root)] + [x for k, v in env.items() for x in ("--setenv", k, v)] if sandbox else []
+        try: subprocess.run([*pre, python, "-m", "pytest", "-q", "-p", "asta_cover", "-p", "no:cacheprovider", "-o", "addopts=", "--continue-on-collection-errors", "--no-header", "-rN", *args],
+                            cwd=root, env=None if sandbox else {**os.environ, **env}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=budget)
+        except subprocess.TimeoutExpired: pass
+        return out.read_text()
+
+
+def short(n): return f"{n.split('::')[0]}::{n.split('::')[-1].split('[')[0]}"
 
 
 def covering(ch, root, python=sys.executable, sandbox=True, budget=240):
     """Runs the project's whole test suite once, watching the changed lines, and names the tests that get there.
     Picking tests by name misses private helpers, which no test mentions."""
     lines = ch["new_lines"] or list(range(*ch["span"]))[:1]
-    if not lines: return []
-    with tempfile.TemporaryDirectory(prefix="asta-cover-") as d:
-        Path(d, "asta_cover.py").write_text(COVER); out = Path(d, "hits"); out.touch(); base = Path(root) / home(root, ch["file"])[0]
-        env = {"ASTA_FILE": str(Path(root) / ch["file"]), "ASTA_LINES": " ".join(map(str, lines)), "ASTA_OUT": str(out), "PYTHONPATH": f"{d}:{base}:{root}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
-        pre = box(python, root) + ["--bind", d, d, "--chdir", str(root)] + [x for k, v in env.items() for x in ("--setenv", k, v)] if sandbox else []
-        try: subprocess.run([*pre, python, "-m", "pytest", "-q", "-p", "asta_cover", "-p", "no:cacheprovider", "-o", "addopts=", "--continue-on-collection-errors", "--no-header", "-rN"],
-                            cwd=root, env=None if sandbox else {**os.environ, **env}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=budget)
-        except subprocess.TimeoutExpired: pass
-        return [f"{n.split('::')[0]}::{n.split('::')[-1].split('[')[0]}" for n in dict.fromkeys(out.read_text().split())]
+    return list(dict.fromkeys(under_pytest(root, ch, {"ASTA_LINES": " ".join(map(str, lines))}, [], python, sandbox, budget).split())) if lines else []
+
+
+def replayed(pair, ch, ids, budget=120):
+    """Runs the tests that reach the function under pytest itself, so their fixtures work, on both versions and twice each with another hash seed.
+    A test in which the function steadily returns or raises something else, or that now fails, shows the change."""
+    if not ch["old"] or not ch["new"]: return None
+    got = []
+    for tree in pair.trees:
+        for seed in ("0", "7"):
+            try: got.append(json.loads(under_pytest(tree, ch, {"ASTA_NAME": ch["name"], "PYTHONHASHSEED": seed}, list(ids), *pair.how, budget) or "{}"))
+            except ValueError: got.append({})
+    a, a2, b, b2 = got
+    for t in ids:
+        x, y = a.get(t), b.get(t)
+        if not x or not y or x != a2.get(t) or y != b2.get(t) or x == y: continue
+        if x.get("outcome") != y.get("outcome"): kind, old, new = f"the test now {'fails' if y.get('outcome') == 'failed' else 'passes'}", x.get("outcome"), y.get("outcome")
+        else:
+            i = next((i for i, (p, q) in enumerate(zip(x["calls"], y["calls"])) if p != q), min(len(x["calls"]), len(y["calls"]))); old, new = (x["calls"][i:i + 1] or ["no call"])[0], (y["calls"][i:i + 1] or ["no call"])[0]
+            kind = "now crashes" if new == "raised" and old != "raised" else "now gives a different result"
+        return {"kind": kind, "case": {"setup": "", "code": "result = None", "pkg": "", "test": t}, "old": f"{ch['name']} gave {old}", "new": f"{ch['name']} gave {new}", "odd": False}
 
 
 def scout(pair, ch, root, budget):
@@ -528,7 +569,9 @@ def check(pair, ch, root, budget=60, first=(), stats=None, cover=False):
     When no test reached the function, calls built from its signature go first. On practice data they added one proof in 40 and cost time when tests did reach it."""
     stats = stats if stats is not None else {}; t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3)
     if not reached and not broke and cover and (found := covering(ch, root, *pair.how)):
-        ch["covered"] = found; ch.pop("scouted"); t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); reached = reached or set(found)
+        ch["covered"] = found; ch.pop("scouted")
+        if hit := replayed(pair, ch, found): stats["covered"] = len(found); return hit
+        t0 = time.time(); reached, broke = scout(pair, ch, root, budget * .3); reached = reached or {short(n) for n in found}
     stats["covered"] = len(ch.get("covered", ())); guessed = [] if reached else made(root, ch); stats["made"] = len(guessed)
     stats["tests"] = len(reached); hit = hunt(pair, ch, [*first, *(guessed if not reached else []), *seeds(root, ch, reached=reached)], max(budget * .3, budget - (time.time() - t0)), stats=stats)
     return hit if hit and not hit.get("odd") else broke or hit
