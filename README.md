@@ -1,36 +1,88 @@
 # Asta
 
-Asta checks a change to Python code by running it. It copies the code before and after the change, runs both copies on the same inputs, and reports a difference only when it can show one. Each report comes with the input that triggers it and what each version returned or raised.
+Asta reviews a change to Python code by running it. It keeps a copy of the project from before the change, runs both versions on the same inputs, and shows you the script where they part ways.
+
+On 36 real bugs from five open source projects, it found **all 36** and proved 33 of them with a script. CodeRabbit found 30 of the same 36. ([The exam](#the-exam))
 
 ```
-python3 asta.py path/to/repo --old HEAD~1          # check the last commit
-python3 asta.py path/to/repo                       # check uncommitted work against HEAD
-python3 asta.py path/to/repo --model opencode/deepseek-v4.1-flash-free   # let a model write extra tests when the search finds nothing
+python3 asta.py path/to/repo --model agy/gemini-4-hydrogen-high                 # check uncommitted work against HEAD
+python3 asta.py path/to/repo --old HEAD~1 --model opencode/deepseek-v4.1-flash-free
+python3 asta.py path/to/repo                                                    # no model, nothing leaves the machine
 ```
 
-It needs `bwrap` (bubblewrap), so the code it runs can't touch your files.
+A finding looks like this. It's a real one, from a change in `packaging`:
 
-## How it finds a difference
+```
+from packaging.requirements import Requirement
+Requirement('pkg === 1.0, != 2.0').specifier
 
-1. It runs the project's own tests that reach the changed function, on both copies.
-2. It cuts those tests into small pieces and runs the pieces that call the function.
-3. It changes the inputs in those pieces and runs them again.
-4. If a model is given, the model writes more scripts, and Asta fixes up the imports the model forgot.
+before: SpecifierSet: <SpecifierSet('!=2.0,===1.0')>
+now:    InvalidRequirement: Expected comma (within version specifier), semicolon (after version specifier) or end
+```
 
-A difference only counts if it shows up again in a fresh process with a different hash seed. Some differences are marked minor and don't count as proof: object ids and memory addresses, fingerprints like Dask's token hashes, numpy scalar types, and a timeout when the old code was also slow. A model's script doesn't count if it patches the library, catches exceptions, reads private names, reads type hints or docstrings, or fakes how attributes are found.
+And this is what it says about a slowdown. The change replaced `list(dict.fromkeys(items))` with a loop:
 
-## The model
+```
+shop/cart.py  unique takes 61 times longer (1 ms before, 81 ms now) for unique(list(range(6000)))
+```
 
-Asta can use any model through opencode or a local llama-server. I also trained one for it: Qwen3-4B-Instruct-2507 with a LoRA adapter (rank 16), in two steps on Kaggle's free T4s.
+It needs `bwrap` (bubblewrap): everything it runs is boxed in with no network and no way to touch your files. With a hosted model, the changed code and what's around it are sent to that provider.
 
-- Warm-up: supervised training on the model's own scripts that proved planted bugs. There were 672 of them, from 1,231 bugs planted in 9 libraries that aren't used for testing.
-- Reinforcement learning: a GRPO-style loop for 59 steps, about 3.2 hours. The reward comes from running each script on both copies. The gain was small: 71% of tries proved the bug over the first 15 steps and 78% over the last 15, on bugs the model could already solve some of the time. It didn't carry over to planted bugs from libraries it hadn't seen (79 of 239 before training, 76 after).
+## What it checks
+
+- **Bugs.** First a search without any model: it runs the project's own tests that reach the change, cuts them into small calls and keeps changing the inputs. Then a model reads the whole change with its callers, says what could go wrong and writes scripts. Asta runs them on both versions, tells the model what really happened, and lets it try again, up to three rounds.
+- **Slowdowns.** It makes the inputs from the tests bigger and times both versions, and the model picks inputs where the difference should be largest. A model's opinion never counts here, only the clock.
+- **Speedups** (`--faster`). For a slow function it asks for a faster version, then searches for any input where the two differ. You only see it if there's none and it's measurably quicker.
+- **Lint and cleanups.** New Ruff warnings (if Ruff is installed), sorted into likely bug, slow, unused and simpler, plus functions this change made long, deeply nested or a copy of another.
+
+A difference has to show up again in fresh processes with another hash seed. Memory addresses, rounding, and scripts that patch the library, read private names or fake attributes don't count as proof. A bug the model is sure of but can't show is listed as "likely, not proven".
+
+## The exam
+
+36 bug fixes turned backwards and 15 refactors from attrs, marshmallow, click, networkx and packaging. The cases and the rules ([`results/exam2_rule.md`](results/exam2_rule.md)) were committed before any tool saw them, and it was run once. Every "caught" was read next to the real fix, and naming the wrong problem would have counted as a miss.
+
+| | bugs caught (of 36) | with a script that shows it | refactors wrongly flagged (of 15) |
+|---|---|---|---|
+| Asta, search alone | 8 | 8 | 1 |
+| **Asta with Gemini 4 Hydrogen** | **36** | **33** | 3, and it crashed on 1 |
+| CodeRabbit (Advanced trial) | 30 | none, it writes comments | 2 |
+
+The goal was at least 90% of the bugs and at most 2 false alarms, so it passed on bugs and missed on false alarms by one. The three: two were public names that a commit removed on purpose, one was a crash with infinite edge weights. The crash on the fourth is fixed since.
+
+Two of the refactors turned out to have real bugs in them. networkx's `k_factor` now crashes on a self-loop, which both tools found. click's `prompt` stopped converting defaults, and click took that back the same day. CodeRabbit found that one. It's the case Asta crashed on, and it finds the bug now that the crash is fixed.
+
+**Read this before trusting 100%.** Gemini may have seen some of these projects during training, fixes included, and so may whatever CodeRabbit runs on. 17 of the 36 are from the last two months, and Asta caught all of those too, but nobody outside Google knows where that model's knowledge ends. It's also 36 bugs in well-tested libraries, each in a change that touches 1 to 6 functions. Every case with both tools' answers is in [`results/exam2.json`](results/exam2.json).
+
+## The slowdown check
+
+Turned loose on 14 commits that made dask, rich, astroid, pygments and sphinx faster, played backwards, it measured a slowdown of at least 1.5 times in 7. The biggest was in dask,
+where building an array write is 353 times slower without the fix (1 ms against 459 ms). Most of the misses are speedups too small to pass 1.5. That was practice. The exam, 32 commits from nine other projects
+with its rule in [`results/slow_rule.md`](results/slow_rule.md), is still running on a free model's hourly limit.
+
+## My own model
+
+I also trained a small model for this: Qwen3-4B-Instruct-2507 with a LoRA adapter, on Kaggle's free T4s. First on 672 of its own scripts that proved planted bugs, then 59 steps of reinforcement learning where the reward was running the script on both versions. It got better at bugs like the ones it trained on (71% to 78%) and not at others (79 of 239 before, 76 after). The planted bugs were one-character changes, and real ones aren't. The next round uses 566 real bugs from 23 other projects, already mined and checked. Until it wins, the hosted models do the reading.
 
 SymPy was never used for training. The adapter isn't published.
 
-## Results
+## Limits
 
-SymPy practice bugs were used while building Asta, so they're burned and only show progress. The exam was run once, at the end, on commits never used before, after the rule for keeping the trained model had been committed (`results/pass_rule.md`).
+- Python only, and only functions it can import and call.
+- It needs a before and an after. It reviews changes, it doesn't audit a codebase from scratch.
+- Without a model it only finds what the project's tests come near.
+- A review takes about 2 minutes per change and several model calls.
+
+## Files
+
+- `asta.py` runs both copies, searches, and writes the report. `runner.py` is the process that runs each case.
+- `bench.py` builds the SymPy sets from git history. `wild.py` builds the other projects' sets.
+- `train.py` covers planted bugs, sampling, scoring, warm-up and RL as Kaggle jobs.
+- `versus.py` and `rabbit.py` compare against other reviewers.
+- `results/` holds every score file, the keep rule, and the exam.
+
+## Earlier results
+
+These are from before the reviewer existed, when a model only wrote extra tests.
 
 ### Practice
 
@@ -99,19 +151,3 @@ CodeRabbit reviewed 20 of the SymPy bugs and 10 of the refactors.
 
 Asta's 15 each come with a script that shows the bug, and hits I doubted by hand are left out. This is not a clean win, though. Asta was improved while looking at these bugs, 20 is a small number, and the first time it ran on them it got 8. With its own 4B model instead of DeepSeek it doesn't beat CodeRabbit. A fair rematch needs bugs neither has seen.
 
-## What's not done
-
-- The next round of training uses real bugs from the history of 24 projects that aren't in any test. The planted ones were one-character changes, and they didn't teach much about real ones.
-- Lint is only Ruff's new warnings, and nothing has been trained to make code faster yet.
-
-- DeepSeek isn't in the exam: its free tier was rate-limited for most of the night. GPT-6 Luna was run on what Asta missed, and took it to 40 of 60 on SymPy (37 clearly real) and 13 of 40 on the six projects (11 clearly real). Details in `results/exam/README.md`.
-- 55 of 60 was the goal. Asta with its own trained model got 32 of 60 on SymPy and 6 of 40 on the six projects. A much larger hosted model still finds more of what's left.
-- Asta only handles Python, and only changes to functions it can import and call.
-
-## Files
-
-- `asta.py` runs both copies, searches, and writes the report. `runner.py` is the process that runs each case.
-- `bench.py` builds the SymPy sets from git history. `wild.py` builds the other projects' sets.
-- `train.py` covers planted bugs, sampling, scoring, warm-up and RL as Kaggle jobs.
-- `versus.py` and `rabbit.py` compare against other reviewers.
-- `results/` holds every score file, the keep rule, and the exam.

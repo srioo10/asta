@@ -388,3 +388,12 @@ def test_an_answer_that_used_a_tool_is_thrown_away(tmp_path, monkeypatch):
     def says(*steps): fake.write_text("#!/bin/sh\ncat <<'X'\n" + "\n".join(json.dumps(x) for x in [*({"event": "step_update", "step_update": {"step_type": s}} for s in steps), {"event": "result", "result": {"status": "SUCCESS", "response": "BUG"}}]) + "\nX\n"); fake.chmod(0o755)
     says("user_input", "agent_response"); assert b.ask("agy/x", "hi") == "BUG"
     says("user_input", "web_search", "agent_response"); assert b.ask("agy/x", "hi") == ""
+
+
+def test_the_whole_command(tmp_path):
+    """Everything main() does, the way someone would run it."""
+    def g(*a): subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@a", *a], cwd=tmp_path, check=True, capture_output=True)
+    (tmp_path / "shop.py").write_text("def average(prices):\n    return sum(prices) / len(prices) if prices else 0\n"); (tmp_path / "test_shop.py").write_text("from shop import average\n\n\ndef test_average(): assert average([2, 4]) == 3\n")
+    g("init", "-q"); g("add", "-A"); g("commit", "-qm", "a"); (tmp_path / "shop.py").write_text("import os\n\n\ndef average(prices):\n    return sum(prices) / len(prices)\n")
+    r = subprocess.run([sys.executable, b.__file__, str(tmp_path), "--seconds", "10", "--python", sys.executable], capture_output=True, text=True)
+    assert r.returncode == 1 and not r.stderr and "average now crashes" in r.stdout and ("F401 (unused)" in r.stdout or "Ruff isn't installed" in r.stdout), r.stdout + r.stderr

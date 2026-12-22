@@ -794,7 +794,7 @@ def review(pair, todo, root, ask, rounds=3, found=(), also=()):
         got = ask(ASK_REVIEW.format(change=change, seen="I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\nTake these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else ""))
         v = re.search(r"^\W*(BUG|OK)\b", got, re.M)
         if not v: continue
-        why = re.search(r"WHY:\W*(.+?)(?=\n\s*```|\Z)", got, re.S); said = {"bug": v[1] == "BUG", "why": why[1].strip()[:900] if why else "", "rounds": n + 1}; wins = []
+        why = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*```|\Z)", got, re.S); said = {"bug": v[1] == "BUG", "why": why[1].strip()[:900] if why else "", "rounds": n + 1}; wins = []
         for ch in todo:
             cases = [c for c in filled(cases_from(got)[:20], root, ch) if unfair(c) != "changes the library itself"]
             if not cases: break
@@ -833,7 +833,7 @@ def slower(pair, todo, root, ask, rounds=3, also=(), least=1.5):
     """A script on which the new version takes at least `least` times as long, with the same answer, or None. The model only picks the input; the clock decides."""
     change = change_text(todo, root, Path(pair.trees[0]), also); told = []; ch = todo[0]; why = ""
     for _ in range(rounds):
-        got = ask(ASK_SLOW.format(change=change, seen="".join(["These were timed already:\n\n", "\n\n".join(told[-10:]), "\n\nTry an input that shows it better, or say SAME.\n\n"]) if told else "")); w = re.search(r"WHY:\W*(.+?)(?=\n\s*```|\Z)", got, re.S); why = w[1].strip()[:600] if w else why
+        got = ask(ASK_SLOW.format(change=change, seen="".join(["These were timed already:\n\n", "\n\n".join(told[-10:]), "\n\nTry an input that shows it better, or say SAME.\n\n"]) if told else "")); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*```|\Z)", got, re.S); why = w[1].strip()[:600] if w else why
         cases = [c for c in filled(timed(got)[:6], root, ch) if unfair(c) not in ("changes the library itself", "fakes how attributes are found")]
         if not cases:
             if re.search(r"^\W*SAME\b", got, re.M): return
@@ -1218,12 +1218,13 @@ def main():
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
         for i in range(0, max(len(todo), bool(rest)) if a.model else 0, 6):                     # a few functions at a time, so the model can keep them all in mind
             part = todo[i:i + 6]; r = review(pair, part, new, say, found=[(ch, h) for ch, h in found if ch in part], also=() if i else rest)
+            if part and a.model and (x := slower(pair, part, new, say, also=() if i else rest)):
+                quick.append(f"{', '.join(ch['name'] for ch in part)}: {x['new'] / max(x['old'], 1e-6):.1f} times slower ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now). {x['why']}\n" + textwrap.indent(f"{x['case']['setup']}\n{x['case']['code'][9:]}      # this line was timed", "      "))
             if not r: continue
             if r["proof"] and r["proof"][0]["name"] not in done: ch, hit = r["proof"]; done.add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}"); show(hit, ch, pair, len(todo) + i); print()
             if r["bug"]: bad.append(("proven above" if r["proof"] or any(ch in part and not h.get("odd") for ch, h in found) else "likely, not proven") + f": {r['why']}")
             else: print(f"The reviewer sees no harm in {', '.join([ch['name'] for ch in part] + ([] if i else rest))}: {r['why']}\n")
-        pair.close()
-    warn = lint(old, new, files) if files else []
+        pair.close(); warn = lint(old, new, files) if files else []
     for title, lines in (("Bugs, says the reviewer", bad), ("New lint warnings", ["Ruff isn't installed, so this was skipped"] if warn is None else warn), ("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, " + ("only read by the reviewer" if a.model else "not checked"), rest)):
         if lines: print(title); print("\n".join("  " + l for l in lines) + "\n")
     print(f"{len(done)} changed function{'s' * (len(done) != 1)} shown to behave differently. Each one is real, but only you know if it was intended."); sys.exit(bool(done or bad))

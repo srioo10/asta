@@ -1,4 +1,5 @@
 """CodeRabbit on the first 20 bugs and 10 refactors of a list. `python rabbit.py prepare|run WORKDIR dev|final`, run can be restarted.
+For a list made by wild.py: `python rabbit.py wild WORKDIR results/wild_exam2_here.json`, then run as above.
 
 Each case is its own small repo with two commits named "before" and "after", so nothing in it says whether the change is a fix or a bug.
 """
@@ -52,6 +53,24 @@ def prepare(work, part):
     (work / "rabbit.json").write_text(json.dumps(mixed, indent=1)); print(len(mixed), "cases ready")
 
 
+def wild(work, cases):
+    """Every case of a wild.py list. All files are as they were before the fix, tests too; only the changed source files differ between the two commits."""
+    import wild as w
+    out = []; cache = Path.home() / ".cache/bugproof/wild"
+    for c in (c for r in json.loads(Path(cases).read_text()) for c in r["cases"]):
+        d = work / "rabbit" / c["sha"][:10]; old, new = w.copies(c, cache)
+        if not (d / ".git").exists():
+            subprocess.run(["rm", "-rf", str(d)], check=True); d.parent.mkdir(parents=True, exist_ok=True); subprocess.run(["cp", "-r", str(new), str(d)], check=True); git(d, "init", "-q", "-b", "main")
+            for f in c["files"]: (d / f).write_bytes((old / f).read_bytes())
+            git(d, "add", "-A", "-f"); git(d, "commit", "-qm", "before")
+            for f in c["files"]: (d / f).write_bytes((new / f).read_bytes())
+            git(d, "commit", "-qam", "after")
+        out.append({"kind": c["kind"], "sha": c["sha"], "title": c["title"], "dir": str(d)})
+    fixes, rest = ([c for c in out if (c["kind"] == "fix") == k] for k in (True, False)); every = max(1, len(fixes) // max(1, len(rest)))
+    mixed = [x for i in range(len(rest)) for x in (*fixes[i * every:(i + 1) * every], rest[i])] + fixes[len(rest) * every:]      # so a partial run is still balanced
+    (work / "rabbit.json").write_text(json.dumps(mixed, indent=1)); print(len(mixed), "cases ready")
+
+
 def run(work, part):
     (work / "rabbit-out").mkdir(exist_ok=True)
     for i, c in enumerate(json.loads((work / "rabbit.json").read_text())):
@@ -64,4 +83,4 @@ def run(work, part):
 
 
 if __name__ == "__main__":
-    bench.CANDIDATES = json.loads((Path(__file__).parent / "results/candidates.json").read_text()); {"prepare": prepare, "run": run}[sys.argv[1]](Path(sys.argv[2]), sys.argv[3])
+    bench.CANDIDATES = json.loads((Path(__file__).parent / "results/candidates.json").read_text()); {"prepare": prepare, "wild": wild, "run": run}[sys.argv[1]](Path(sys.argv[2]), sys.argv[3])

@@ -1,0 +1,1277 @@
+[
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "fix",
+  "sha": "97f8d175656bc03c373a1c9038048a4d312c307c",
+  "date": "2026-07-31",
+  "title": "Fix ClassVar forward reference detection (#1593)",
+  "asta": {
+   "says": "BUG",
+   "why": "On Python 3.7+ when an annotation is a `typing.ForwardRef` wrapping a `ClassVar` (such as `ForwardRef(\"ClassVar[int]\")`, or an unresolved `ClassVar` returned as a `ForwardRef` under Python 3.14+ PEP 649), `str(annot)` produces `\"ForwardRef('ClassVar[int]')\"` instead of extracting `__forward_arg__`, so `_is_class_var` returns `False` and `attrs` turns the `ClassVar` into an instance field instead of skipping it.",
+   "script": {
+    "code": "\nfrom typing import ForwardRef\nimport attrs\n\n@attrs.define\nclass C:\n    x: ForwardRef('t.ClassVar[int]') = 1\nresult = len(attrs.fields(C))",
+    "before": "int: 0",
+    "after": "int: 1"
+   },
+   "seconds": 74
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "fix",
+  "sha": "af9c510912ce604a94896cc35c27368d5baf6ae6",
+  "date": "2026-03-14",
+  "title": "Fix validators.disabled() to save/restore state on nesting (#1513)",
+  "asta": {
+   "says": "BUG",
+   "why": "Exiting `disabled()` now unconditionally calls `set_run_validators(True)` instead of restoring the previous `get_run_validators()` state, so nesting `disabled()` contexts or entering `disabled()` while validators are already globally disabled via `set_disabled(True)` unexpectedly re-enables validators on exit, causing `get_disabled()` to return `False` and subsequent invalid instances to raise validation errors instead of skipping validation.",
+   "script": {
+    "code": "\nfrom attr.validators import disabled, get_disabled\nwith disabled():\n    with disabled():\n        pass\n    res = get_disabled()\nresult = res",
+    "before": "bool: True",
+    "after": "bool: False"
+   },
+   "seconds": 56
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Restore the prior validator state.",
+    "comment": "**Restore the prior validator state.**\n\nIf `disabled()` contexts are nested, exiting the inner context enables validators while the outer context is still active. If validators were already disabled before entry, exit also enables them globally. Save the state on entry and restore it in `finally`, including when the context raises an exception."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "fix",
+  "sha": "ce89f5d11feb0805da9ed10bb165238cc959f1bb",
+  "date": "2026-03-14",
+  "title": "Fix message passing in frozen errors",
+  "asta": {
+   "says": "BUG",
+   "why": "Calling FrozenError() or FrozenInstanceError() with no arguments on any Python version or platform now runs BaseException.__init__() with empty C-level args (), so str(err) returns \"\" instead of \"can't set attribute\" and repr(err) drops the message, while class attribute args = [msg] shadows BaseException.args so err.args returns a list [\"can't set attribute\"] instead of a tuple and assigning err.args no longer updates str(err).",
+   "script": {
+    "code": "\nfrom attr.exceptions import FrozenError\nerr = FrozenError()\nresult = str(err)",
+    "before": "str: \"can't set attribute\"",
+    "after": "str: ''"
+   },
+   "seconds": 94
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve per-instance exception arguments.",
+    "comment": "**Preserve per-instance exception arguments.**\n\n`FrozenError().args` now returns a shared list instead of the exception’s argument tuple. Code that compares it with `(\"can't set attribute\",)` gets the wrong result. Mutating the list through one exception also changes it for other instances. Remove the class-level `args` override and initialize the base exception instead."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "fix",
+  "sha": "937b1e232803cc4ec9b9375ef525fc57c24ec498",
+  "date": "2025-07-27",
+  "title": "Fixes issue #1427 (#1428)",
+  "asta": {
+   "says": "BUG",
+   "why": "Replacing `pre_init_args` with `args` causes `_attrs_to_init_script` to emit `self.__attrs_pre_init__(...)` with `=attr_dict['...'].default` or `=NOTHING` for any non-`kw_only` attribute that has a default or `Factory`, so `__attrs_pre_init__` receives the default/sentinel instead of the caller's argument and raises `TypeError` when `__attrs_pre_init__` uses `*args`, positional-only parameters, or different parameter names.",
+   "script": {
+    "code": "\nimport attrs\nseen = []\n\n@attrs.define\nclass Item:\n    x: int = 1\n\n    def __attrs_pre_init__(self, x):\n        seen.append(x)\nItem(99)\nresult = seen",
+    "before": "list: [99]",
+    "after": "list: [1]"
+   },
+   "seconds": 91
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Pass positional values to pre-init.",
+    "comment": "**Pass positional values to pre-init.**\n\nIf `x` defaults to `1`, constructing the class with `x=5` now calls the hook with `x=1`. The generated call copies the default expression instead of the parameter value. Factory fields similarly pass `NOTHING`.\n\nThe generated keyword can also raise `TypeError` when the hook accepts the value under a different parameter name or as positional-only. Build the hook arguments from the positional parameter names, without their defaults."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "refactor",
+  "sha": "5079a77d5e4a6ba394611f54aee3be649ef41837",
+  "date": "2026-12-01",
+  "title": "typing: Add `__call__` to the `attrs.Converter` stubs (#1675)",
+  "asta": {
+   "says": "OK",
+   "why": "The diff only adds a new, uncalled function `check_converter` (and a comment) to the typing test file `typing_tests/converters.py` without altering any runtime library code, imports, or existing definitions, so no input on any Python version or platform behaves differently.",
+   "script": null,
+   "seconds": 97
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "python-attrs/attrs",
+  "kind": "refactor",
+  "sha": "4a8098356659f37a5832be17aa1d8a40be7d7cec",
+  "date": "2026-11-26",
+  "title": "typing: add a no init test case",
+  "asta": {
+   "says": "OK",
+   "why": "The change only appends a new `NoInit` class decorated with `@attrs.define(init=False)` and its custom `__init__` plus a valid `NoInit(\"42\")` instantiation to `typing_tests/baseline.py`, leaving all library runtime code and existing definitions unchanged.",
+   "script": null,
+   "seconds": 126
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "5761beab3985d654d712f9326e08bfb2e2ec9c4c",
+  "date": "2026-10-19",
+  "title": "Fix Pluck handling of empty data_key",
+  "asta": {
+   "says": "BUG",
+   "why": "When the plucked field has `data_key=\"\"` (an empty string), `only_field.data_key or self.field_name` treats `\"\"` as falsy and returns `self.field_name` instead of `\"\"`, causing `Pluck` serialization (`dump`) to raise `KeyError` and `Pluck` deserialization (`load`) to raise `ValidationError` (`Unknown field.`) or silently fall back to `load_default` when unknown fields are excluded.",
+   "script": {
+    "code": "\nfrom marshmallow import Schema, fields\n\nclass ChildSchema(Schema):\n    value = fields.Str(data_key='')\n\nclass ParentSchema(Schema):\n    child = fields.Pluck(ChildSchema, 'value')\nresult = ParentSchema().load({'child': 'hello'})",
+    "before": "dict: {'child': {'value': 'hello'}}",
+    "after": "ValidationError: {'child': {'value': ['Unknown field.']}}"
+   },
+   "seconds": 72
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve empty external keys.",
+    "comment": "**Preserve empty external keys.**\n\nIf the nested field has `data_key=\"\"`, this returns `field_name` instead of the configured key. Dump then indexes the nested result with the wrong key and raises `KeyError`. Load also passes the wrong key to the nested schema. Fall back to `field_name` only when `data_key is None`."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "902f99c4151d1f0c4c3b8e8dfbafc7b6a76aeaa6",
+  "date": "2026-08-08",
+  "title": "Fix URL validator rejecting a fragment after an empty path (#3016)",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing `#` from `relative_part` in `URL.RegexMemoizer._regex_generator` causes `validate.URL` to reject valid URLs with a fragment directly after the host or port (such as `https://example.com#section`) and fragment-only relative URLs (such as `#section` when `relative=True`) with a `ValidationError` instead of accepting them.",
+   "script": {
+    "code": "\nfrom marshmallow import validate\nvalidator = validate.URL(relative=True)\nurl = '#section'\nresult = validator(url)",
+    "before": "str: '#section'",
+    "after": "ValidationError: Not a valid URL."
+   },
+   "seconds": 66
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Restore fragment-only URL suffixes.",
+    "comment": "**Restore fragment-only URL suffixes.**\n\nThe default validator now rejects `https://example.com#section`. With `relative=True`, it also rejects `#section`. Both previously matched, and the latter is a valid same-document reference. ([rfc-editor.org](https://www.rfc-editor.org/info/rfc3986/)) Restore `#` as an allowed suffix prefix so these URLs pass validation."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "f07eadc87dfac25ed505d5cd9d186920f2682733",
+  "date": "2026-04-02",
+  "title": "Fix validate.Email to accept IDNs (#2937)",
+  "asta": {
+   "says": "BUG",
+   "why": "Email.__call__` now relies on Python's built-in `\"idna\"` codec (IDNA2003 / Unicode 3.2), so valid internationalized domains containing characters added in Unicode 4.0+ (such as `user@straẞe.de` with `ẞ` U+1E9E or `user@ӏ.рф` with `ӏ` U+04CF) or right-to-left labels with trailing ASCII digits (such as `user@שלום1.ישראל`) now raise `ValidationError` instead of succeeding, while domains using non-ASCII dot separators (such as `user@example\\u3002com`) are now accepted instead of raising `ValidationError`.",
+   "script": {
+    "code": "\nfrom marshmallow import validate\nvalidator = validate.Email()\nresult = validator('user@שלום1.ישראל')",
+    "before": "str: 'user@שלום1.ישראל'",
+    "after": "ValidationError: Not a valid email address."
+   },
+   "seconds": 399
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "024b5d09e9f026f0f96d220e243be69346687ce0",
+  "date": "2026-03-25",
+  "title": "Fix Enum field by-name lookup to only return actual members (#2902)",
+  "asta": {
+   "says": "BUG",
+   "why": "Passing the name of any non-member attribute of the Enum class (such as a method, classmethod, staticmethod, inherited int/str method on IntEnum/StrEnum, or type attribute like \"mro\") when deserializing with by_value=False succeeds and returns that attribute or method instead of raising ValidationError, because getattr(self.enum, val) looks up any class attribute rather than only enum members as self.enum[val] did.",
+   "script": {
+    "code": "\nimport enum\nfrom marshmallow import fields\n\nclass Status(enum.IntEnum):\n    OK = 200\nresult = fields.Enum(Status).deserialize('bit_length')",
+    "before": "ValidationError: Must be one of: OK.",
+    "after": "method_descriptor: <method 'bit_length' of 'int' objects>"
+   },
+   "seconds": 135
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Restrict name lookup to enum members.",
+    "comment": "**Restrict name lookup to enum members.**\n\nIf the input is `\"__name__\"`, `getattr` returns the enum class name instead of raising `ValidationError`. `Field.deserialize` can then return a string where an enum member is required. Restore member indexing and the `KeyError` handler so non-member class attributes are rejected. ([github.com](https://github.com/python/cpython/blob/main/Doc/library/enum.rst?plain=1&utm_source=openai))"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "252090c7c707166cf4fcfcdc73eb4376b7bbc4b7",
+  "date": "2026-03-25",
+  "title": "Fix nested partial to use attr_name instead of data_key for prefix (#2903)",
+  "asta": {
+   "says": "BUG",
+   "why": "When a `Nested` field defines a `data_key` different from its attribute name and `load()` receives `partial` with dotted attribute names (such as `(\"child.x\",)`), `prefix = field_name + \".\"` matches against `data_key` instead of `attr_name` (while missing-field checks still use `attr_name in partial`), so `sub_partial` drops the nested partial entries, causing `load()` to apply `load_default` or raise `ValidationError` for required nested fields (or suppress defaults/validation on a different field whose `data_key` matches another field's `attr_name`).",
+   "script": {
+    "code": "\nfrom marshmallow import Schema, fields\n\nclass ChildSchema(Schema):\n    x = fields.Int(required=True)\n\nclass ParentSchema(Schema):\n    child = fields.Nested(ChildSchema, data_key='child_data')\nresult = ParentSchema().load({'child_data': {}}, partial=('child.x',))",
+    "before": "dict: {'child': {}}",
+    "after": "ValidationError: {'child_data': {'x': ['Missing data for required field.']}}"
+   },
+   "seconds": 105
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Preserve declared names in nested partial paths.",
+    "comment": "**Preserve declared names in nested partial paths.**\n\nIf `child = fields.Nested(Child, data_key=\"external\")` and `Child.x` is required, `load({\"external\": {}}, partial=(\"child.x\",))` previously allowed the missing `x`. The new prefix produces an empty nested partial list, so validation fails. Preserve declared-name paths when adding support for input-key paths."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "65374df0c31cdc45acc4435741779298201306a2",
+  "date": "2026-03-25",
+  "title": "Fix OneOf.options() emitting phantom entries when labels outnumber choices (#2909)",
+  "asta": {
+   "says": "BUG",
+   "why": "When `OneOf` is given more labels than choices (for example, `OneOf([1, 2], ['one', 'two', 'three'])` or `OneOf([], ['one'])`), `zip_longest(self.choices, self.labels, fillvalue=\"\")` no longer truncates `labels` to the length of `choices` and instead pads missing choices with `\"\"`, yielding spurious `('', label)` pairs or crashing when `valuegetter` (such as an attribute name or callable) cannot accept `\"\"`.",
+   "script": {
+    "code": "\nfrom marshmallow import validate\noneof = validate.OneOf([], ['one'])\nresult = list(oneof.options())",
+    "before": "list: []",
+    "after": "list: [('', 'one')]"
+   },
+   "seconds": 42
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Stop generating options when choices are exhausted.",
+    "comment": "**Stop generating options when choices are exhausted.**\n\n`zip_longest` pads either iterable until the longer iterable ends. ([docs.python.org](https://docs.python.org/3/library/itertools.html?highlight=itertools&utm_source=openai)) With `OneOf([\"a\"], labels=[\"A\", \"extra\"])`, this produces `[(\"a\", \"A\"), (\"\", \"extra\")]` instead of ignoring the extra label. The generated empty option then fails the validator's membership check at src/marshmallow/validate.py:608-609.\n\nDrive iteration from `self.choices`. Pad missing labels with `\"\"`, but ignore labels that have no corresponding choice. This also preserves choices when labels are absent or shorter."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "070dde08bad456e743a0d2e1842c142a799a9568",
+  "date": "2026-03-25",
+  "title": "Fix Constant field with required=True raising ValueError (#2901)",
+  "asta": {
+   "says": "BUG",
+   "why": "Passing `required=True` to `fields.Constant(...)` (such as `fields.Constant(42, required=True)`) now populates `kwargs[\"load_default\"]` before `super().__init__(**kwargs)`, causing `Field.__init__` to crash with `ValueError: 'load_default' must not be set for required fields.` instead of constructing the field and returning the constant on `load`/`dump`.",
+   "script": {
+    "code": "\nfrom marshmallow import Schema, fields\n\nclass S(Schema):\n    c = fields.Constant(42, required=True)\nresult = S().load({})",
+    "before": "dict: {'c': 42}",
+    "after": "ValueError: 'load_default' must not be set for required fields."
+   },
+   "seconds": 239
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Required `Constant` fields raise `ValueError` at construction.",
+    "comment": "**Required `Constant` fields raise `ValueError` at construction.**\n\n`Constant(\"x\", required=True)` now fails. The constant is assigned to `load_default` before `Field.__init__` runs, and `Field.__init__` rejects a `load_default` on a required field. Earlier code assigned the default after base initialization, so this declaration was accepted.\n\nThe same assignment also replaces an explicit `load_default`. `Constant(\"x\", load_default=None)` no longer allows `None`, because the base class infers `allow_none` from the replaced value.\n\nAssign the constant after `Field.__init__`. Keep `allow_none=True` for an explicit `load_default=None` and for `Constant(None)`. Restore the missing-value behavior that required constants had before this change.\n\n<details>\n<summary>Step by step</summary>\n\n1. A schema declares `Constant(\"x\", required=True)`. (src/marshmallow/fields.py:2074-2083)\n2. `Constant.__init__` sets `kwargs[\"load_default\"] = constant` before base initialization. (src/marshmallow/fields.py:2077)\n3. **`Field.__init__` receives a `load_default` together with `required=True` and raises `ValueError`.** (src/marshmallow/fields.py:2077)\n\n**Expected** — The declaration constructs. Missing input loads as the constant, as it did before this change.\n\n**From code** — The declaration raises during schema definition, before any input is processed.\n\n</details>"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "fix",
+  "sha": "19ca8dce2d5bde94509a4a89e495f35c695442d5",
+  "date": "2026-02-04",
+  "title": "Fix Constant field rejecting None values during load (#2894)",
+  "asta": {
+   "says": "BUG",
+   "why": "Moving `load_default` and `dump_default` assignment after `super().__init__(**kwargs)` means `Field.__init__` checks `allow_none` against the caller's `load_default` (defaulting to `missing_`) instead of `constant`, so `fields.Constant(None)` sets `allow_none` to `False` and rejects `None` with a `ValidationError`, while `fields.Constant(\"x\", load_default=None)` sets `allow_none` to `True` and accepts `None`.",
+   "script": {
+    "code": "\nfrom marshmallow import fields\nfield = fields.Constant(None)\nresult = field.allow_none",
+    "before": "bool: True",
+    "after": "bool: False"
+   },
+   "seconds": 67
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Initialize `allownone` from the constant.",
+    "comment": "**Initialize `allow_none` from the constant.**\n\nIf `Constant(None)` uses the default `allow_none`, `Field.__init__` now sees a missing load default and sets `allow_none=False`. An explicit `None` then raises `ValidationError`; previously it was accepted.\n\nA supplied `load_default=None` also makes `Constant(\"fixed\")` accept `None`, even though this line replaces that default. Derive `allow_none` from the effective constant, and handle conflicting default arguments explicitly."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "marshmallow-code/marshmallow",
+  "kind": "refactor",
+  "sha": "cea3d44f40683832b88b792b84f4a91be032f7ad",
+  "date": "2026-06-27",
+  "title": "Simplify use of self.opts.index_errors in _deserialize (#2988)",
+  "asta": {
+   "says": "OK",
+   "why": "Removing the local variable `index_errors` and replacing `(index if index_errors else None)` with `index` in `Schema._deserialize` is behavior-preserving because `index` is already set to `None` when `self.opts.index_errors` is falsy and neither `index` nor `self.opts.index_errors` changes before `error_store.store_error`.",
+   "script": null,
+   "seconds": 124
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "7e2545f4d99bf0233020e6e1c04d2f4e2f46b259",
+  "date": "2026-11-18",
+  "title": "Fix name clash after normalization such that name becomes unreachable",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing the `claimed` collision check in `Command.parse_args` means that when `token_normalize_func` maps differently-spelled option names to the same normalized name, Click no longer raises `TypeError` and instead silently overwrites the first option in `short_opts`/`long_opts` or puts a primary flag's normalized name in `secondary_opts`, causing e.g. `['--flag']` on `Option(['--flag/--FLAG'])` with `token_normalize_func=str.lower` to return `{'flag': False}` and `['--foo-bar', 'val']` when `--foo-bar` (`a`) and `--foo_bar` (`b`) both normalize to `--foo_bar` to populate `b` instead of `a`.",
+   "script": null,
+   "seconds": 198
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Restore the normalized-spelling collision check.",
+    "comment": "**Restore the normalized-spelling collision check.**\n\nWith `token_normalize_func=str.lower`, `Option([\"--color/--COLOR\"])` now passes registration. Both spellings become `--color`, which also enters `secondary_opts`. When the user supplies the primary spelling `--color`, `flag_value` returns `False` instead of `True` (src/click/core.py:1437-1438).\n\nDistinct options can also silently replace each other in the lookup maps. The raw-spelling duplicate warning does not detect these collisions.\n\nReject distinct spellings that normalize identically before populating either map or the secondary-name set. Preserve noncolliding aliases such as `--color/--no-color`."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "c53d3732b98c764932e146c007146ad402acb229",
+  "date": "2026-10-06",
+  "title": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+  "asta": {
+   "says": "BUG",
+   "why": "In `Option.get_error_hint`, passing a sequence for `envvar` (such as `[\"FOO\", \"BAR\"]` or `(\"A\", \"B\")`) with `show_envvar=True` formats `str(self.envvar)` inside single quotes instead of quoting and comma-joining each element, and passing an empty `envvar` (`\"\"` or `[]`) with `show_envvar=True` now emits an empty/list `env var` hint in both `Option.get_error_hint` and `Option.get_help_extra` (and skips `auto_envvar_prefix` fallback in `Option.get_help_extra`).",
+   "script": {
+    "code": "\nimport click\ncmd = click.Command('cli')\nctx = click.Context(cmd)\nopt = click.Option(['--foo'], envvar='', show_envvar=True)\nresult = opt.get_error_hint(ctx)",
+    "before": "str: \"'--foo'\"",
+    "after": "str: \"'--foo' (env var: '')\""
+   },
+   "seconds": 81
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Format each environment variable name separately.",
+    "comment": "**Format each environment variable name separately.**\n\nIf `envvar=[\"FIRST\", \"SECOND\"]`, the error hint displays the Python list representation inside quotes. Previously, it displayed the two names separately. Restore sequence formatting so users can identify each variable."
+   },
+   {
+    "severity": "minor",
+    "title": "Keep help aligned with automatic environment-variable fallback.",
+    "comment": "**Keep help aligned with automatic environment-variable fallback.**\n\nIf `envvar=[]` or `envvar=\"\"` and the prefix is `APP`, help displays `[env var: ]`. Runtime resolution still reads `APP_PORT` for an option named `port`. With no prefix, help also displays an empty field that was previously omitted. Restore the falsy-value fallback and omit the field when no name is available.\n\n\n\n\n\n\nAlso applies to: 3450-3450"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+  "date": "2026-09-11",
+  "title": "Fix short help abbreviation",
+  "asta": {
+   "says": "BUG",
+   "why": "When `help` contains a period at the end of a word followed by a lowercase word (such as abbreviations like `\"Compare foo vs. bar.\"` or `\"List files, e.g. logs and configs.\"`), the new `_make_default_short_help` stops at `word[-1] == \".\"` without checking `not words[i + 1][0].islower()`, so `Command.get_short_help_str()` truncates the help text mid-sentence right after `\"vs.\"` or `\"e.g.\"` without `\"...\"` instead of keeping the rest of the sentence.",
+   "script": {
+    "code": "\nimport click\ncmd = click.Command('cli', help='Compare foo vs. bar.')\nresult = cmd.get_short_help_str()",
+    "before": "str: 'Compare foo vs. bar.'",
+    "after": "str: 'Compare foo vs.'"
+   },
+   "seconds": 126
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve abbreviation-aware sentence boundaries.",
+    "comment": "**Preserve abbreviation-aware sentence boundaries.**\n\nWith `\"Compare foo vs. bar before saving.\"` and the default limit, this returns `\"Compare foo vs.\"`. The entire first sentence fits, but the condition treats `vs.` as its end. This loses useful command-help text without an ellipsis. The documented contract uses the first sentence. ([click.palletsprojects.com](https://click.palletsprojects.com/en/stable/documentation/))\n\nRetain the lookahead that treats a following lowercase word as sentence continuation. Keep a final period or a period before an uppercase word as a sentence boundary. The inspected official implementation applies this rule. ([raw.githubusercontent.com](https://raw.githubusercontent.com/pallets/click/main/src/click/utils.py))"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "fc518e41218b447e875fe27244ae692c269bcb77",
+  "date": "2026-08-31",
+  "title": "Fix race condition on `KeyboardInterrupt` arriving in `Command.main()`",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing the outer `except (EOFError, KeyboardInterrupt):` handler and calling `e.show()` inside the outer `try` causes a late `EOFError` or `KeyboardInterrupt` during `ClickException.show()` or abort/interrupt stderr output in `standalone_mode=True` to crash uncaught instead of exiting with the intended `exit_code`, while `Exit` or `Abort` raised inside `ClickException.show()` is now caught by `Command.main` instead of propagating.",
+   "script": {
+    "code": "\nimport click\nfrom click.testing import CliRunner\n\nclass AbortInShowError(click.ClickException):\n\n    def show(self, file=None):\n        raise click.Abort()\n\n@click.command()\ndef cli():\n    raise AbortInShowError('bad input')\nresult = CliRunner().invoke(cli)\nresult = (result.output, isinstance(result.exception, SystemExit))",
+    "before": "tuple: ('', False)",
+    "after": "tuple: ('Aborted!\\n', True)"
+   },
+   "seconds": 113
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Restore protection against interrupts during reporting and exit.",
+    "comment": "**Restore protection against interrupts during reporting and exit.**\n\nIf a standalone command raises `ClickException` with `exit_code=3` and Ctrl+C arrives during `e.show()`, `KeyboardInterrupt` escapes instead of completing the intended exit. The sibling interrupt handler does not cover this call, and the outer handlers catch only `Exit` and `Abort`. Python searches enclosing handlers for exceptions raised inside an exception handler. ([docs.python.org](https://docs.python.org/3.10/reference/compound_stmts.html))\n\nThe removed implementation saved the exit code before reporting and caught late interrupts. Restore that protection around the newline, error report, abort message, and exit calls. Keep late interrupts propagating when `standalone_mode=False`. Otherwise, this change restores the traceback and incorrect-exit behavior that the previous boundary prevented. ([raw.githubusercontent.com](https://raw.githubusercontent.com/pallets/click/6aabf099bfdd4c1e75fe8d0e0d4241372b988ab1/src/click/core.py))"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "f58ca3e81424a35626c8a475eb59ab95589008ce",
+  "date": "2026-08-29",
+  "title": "Fix `copy`, `deepcopy` and `pickle` of `Sentinel` members",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing `Sentinel.__reduce_ex__` and `Sentinel.__deepcopy__` causes `Sentinel.UNSET` and `Sentinel.FLAG_NEEDS_VALUE` (whose enum values are `object()`) to fall back to `Enum.__reduce_ex__`, which serializes/copies `(Sentinel, (self._value_,))` and reconstructs a new `object()` instance, raising `ValueError` when calling `pickle.loads(pickle.dumps(...))` on `click.Option`, `click.Argument`, or `click.Command` (on all Python versions) and when calling `copy.deepcopy(...)` on them on Python versions where `enum.Enum` does not define `__deepcopy__` (such as Python 3.10 and earlier).",
+   "script": null,
+   "seconds": 332
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "07c909f23f0f83b5ca137c167b9a134d66201f67",
+  "date": "2026-07-08",
+  "title": "Validate style() color arguments, fix explicit black color argument",
+  "asta": {
+   "says": "BUG",
+   "why": "Changing `if fg is not None:` / `if bg is not None:` to truthiness checks (`if fg:` / `if bg:`) silently drops valid 256-color index `0` (`fg=0`, `bg=0`) and falsy invalid inputs (`\"\"`, `()`, `[]`, `False`), while simplifying `_interpret_color` causes `bool` values like `True` to silently render as palette index `1`, out-of-range ints/RGB tuples like `256` or `(256, 0, 0)` to emit invalid ANSI codes instead of raising `ValueError`, and unknown color names or unhashable inputs to raise `TypeError` instead of `ValueError`.",
+   "script": {
+    "code": "\nimport click\nresult = click.style('hello', fg=0)",
+    "before": "str: '\\x1b[38;5;0mhello\\x1b[0m'",
+    "after": "str: 'hello\\x1b[0m'"
+   },
+   "seconds": 283
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Process palette index zero for both colors.",
+    "comment": "**Process palette index zero for both colors.**\n\nIf `fg=0`, this condition skips the requested foreground color. Line 684 also skips `bg=0`. Zero is a documented valid palette index, not an omitted value.\n\nUse `if fg is not None` and `if bg is not None`. This preserves the default behavior while restoring palette index zero."
+   },
+   {
+    "severity": "minor",
+    "title": "Preserve ValueError for unknown color names.",
+    "comment": "**Preserve ValueError for unknown color names.**\n\nIf `fg=\"not-a-color\"`, the dictionary lookup raises `KeyError`, and this handler converts it to `TypeError`. Line 688 makes the same change for `bg`.\n\nThe removed version note identifies `ValueError` as the previous invalid-color contract. Callers that catch that exception no longer handle this input. Raise `ValueError` in both handlers."
+   },
+   {
+    "severity": "minor",
+    "title": "Restore palette and RGB bounds validation.",
+    "comment": "**Restore palette and RGB bounds validation.**\n\nIf `fg=256`, `_interpret_color` now emits `38;5;256` instead of rejecting the invalid color. RGB components outside `[0,255]` also pass through Line 578. This removes the previous invalid-color rejection and produces unsupported color parameters.\n\nValidate palette indices and all three RGB components before formatting. Preserve valid boundary values `0` and `255`."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "bec59289d8cf9b9b4010642b2fee483e5f8eeefc",
+  "date": "2026-06-14",
+  "title": "Fix `package_name` resolution when top-level module differs from distribution name",
+  "asta": {
+   "says": "BUG",
+   "why": "On Python 3.10+, invoking a command decorated with `@click.version_option()` using `--version` when `package_name` (either passed explicitly or auto-detected from the caller's module `__name__`/`__package__`) is a top-level import name whose distribution name differs (such as `PIL` for `Pillow`) now crashes with `RuntimeError` instead of resolving the distribution via `importlib.metadata.packages_distributions()` and printing the version.",
+   "script": {
+    "code": "\nimport pathlib\nimport shutil\nimport sys\nimport tempfile\nimport click\nfrom click.testing import CliRunner\ntmp = tempfile.mkdtemp()\ndist_info = pathlib.Path(tmp) / 'pkgalpha-1.2.3.dist-info'\ndist_info.mkdir()\n(dist_info / 'METADATA').write_text('Metadata-Version: 2.1\\nName: pkgalpha\\nVersion: 1.2.3\\n', encoding='utf-8')\n(dist_info / 'top_level.txt').write_text('modalpha\\n', encoding='utf-8')\nsys.path.insert(0, tmp)\n\n@click.command()\n@click.version_option(package_name='modalpha')\ndef cli():\n    pass\nresult = CliRunner().invoke(cli, ['--version'])\nsys.path.remove(tmp)\nshutil.rmtree(tmp)\nresult = (result.exit_code, result.output)",
+    "before": "tuple: (0, 'cli, version 1.2.3\\n')",
+    "after": "tuple: (1, '')"
+   },
+   "seconds": 295
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "`--version` fails for apps whose import name differs from their distribution name.",
+    "comment": "**`--version` fails for apps whose import name differs from their distribution name.**\n\nWith `version_option()` auto-detection, or an import name passed as `package_name`, a missing distribution now raises `RuntimeError` at once. Released Click 8.4.2 instead mapped the import name to its installed distribution and printed the version. For example, `PIL` resolves to `Pillow` and `yaml` to `PyYAML`. Users of such packages can now get a traceback instead of version output. Keep the import-name resolution, or document its removal as an intentional breaking change.\n\n<details>\n<summary>Step by step</summary>\n\n1. The user runs the app's `--version` option, which calls the `version_option` callback with `package_name` set from auto-detection or from the argument. (src/click/decorators.py:497-506)\n2. `importlib.metadata.version(package_name)` raises `PackageNotFoundError` because the import name does not match an installed distribution.\n3. **The callback raises `RuntimeError` (\"... is not installed\") immediately.** It does not call `importlib.metadata.packages_distributions()`, so the import name never maps to its distribution. (src/click/decorators.py:497-506)\n\n**Expected** — The 8.4.2 callback resolves the import name to its single installed distribution and prints that version.\n\n**From code** — The reviewed head raises instead of printing the version for these packages.\n\n</details>"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "fix",
+  "sha": "762c97eef7c1b3779678992f26a553a2a8c80793",
+  "date": "2026-06-10",
+  "title": "Fix double-bracketing of choices in synopsis",
+  "asta": {
+   "says": "BUG",
+   "why": "An optional `click.Argument` (`required=False`, `nargs=-1`, or having a `default`) whose type's `get_metavar` already wraps its metavar in square brackets (such as `click.Choice` or `click.DateTime`) is double-bracketed as `[[...]]` (or `[[...]!]` when `deprecated=True`) instead of `[...]` (or `[...]!`), affecting `make_metavar`, `get_usage_pieces`, `get_error_hint`, and CLI usage/help output.",
+   "script": {
+    "code": "\nimport click\ncmd = click.Command('cli')\nctx = click.Context(cmd)\narg = click.Argument(['when'], type=click.DateTime(), required=False)\nresult = arg.get_usage_pieces(ctx)",
+    "before": "list: ['[%Y-%m-%d|%Y-%m-%dT%H:%M:%S|%Y-%m-%d %H:%M:%S]']",
+    "after": "list: ['[[%Y-%m-%d|%Y-%m-%dT%H:%M:%S|%Y-%m-%d %H:%M:%S]]']"
+   },
+   "seconds": 75
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve brackets supplied by the type.",
+    "comment": "**Preserve brackets supplied by the type.**\n\nAn optional `Choice([\"foo\", \"bar\", \"baz\"])` now renders as `[[foo|bar|baz]]` instead of `[foo|bar|baz]`. Optional `DateTime` arguments have the same regression. Restore the bracket check before adding the deprecation suffix, so plain metavars still receive brackets. ([github.com](https://github.com/pallets/click/commit/240603f240a9ff179d834fede836060d897c6980))"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "refactor",
+  "sha": "0585f456baa6eeb2edbaab7c85fa796a004aef86",
+  "date": "2026-07-22",
+  "title": "`click.prompt` typing clarifications / improvements",
+  "asta": {
+   "says": "crashed",
+   "why": null,
+   "script": null,
+   "seconds": null
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Compare the default with the target value type.",
+    "comment": "**Compare the default with the target value type.**\n\nFor `prompt(\"Value\", default=int, type=str, value_proc=str)`, pressing Enter now returns the `int` class instead of a string. Both class objects have runtime type `builtins.type`, so this comparison incorrectly skips conversion at src/click/termui.py:250-260.\n\nCompare against the target value type, not the descriptor's runtime type. Preserve conversion for this case. Also check `default=1, type=int`, which this comparison incorrectly rejects as already converted."
+   },
+   {
+    "severity": "minor",
+    "title": "The `prompt` return type is static only, and it is wrong for `type=int`.",
+    "comment": "**The `prompt` return type is static only, and it is wrong for `type=int`.**\n\nWith `type: ParamType[V, C | str] | V | None`, the bare `V` branch matches a class object. For `prompt(\"Count\", type=int)`, a type checker binds `V` to `type[int]`, so the call is typed as returning `type[int]`. At runtime the call still returns an `int`. A typed caller such as `n: int = prompt(\"Count\", type=int)` can fail type checking. The previous return type was `t.Any`, so this code type-checked before the change. Runtime behavior is unchanged.\n\nReplacing `V` with `builtins.type[V]` in the union fixes the class case. It also removes the only union member that accepts tuple and converter-callable arguments. Typed calls such as `prompt(\"Pair\", type=(str, int))` and `prompt(\"Value\", type=parse)` can then fail type checking. Keep the parameter union as `ParamType[V, C | str] | None`. Add `@overload` signatures for each accepted form, and keep the implementation signature broad enough to accept all of them:\n\n- `type` is a `ParamType[V, C | str]` or a class `builtins.type[V]`. Return `V`. Place the class overload before the converter-callable overload.\n- `type` is a tuple of types. Return `tuple[t.Any, ...]`.\n- `type` is a converter `Callable[[C | str], V]`. Return `V`.\n- `default` is given without `type`. Return `V`, the type of `default`. For example, `prompt(\"Name\", default=\"a\")` returns `str`.\n- Neither `type` nor `default` is given. Return `str`, because the prompt accepts a string by default.\n\nEach overload keeps the other parameters unchanged. The implementation signature takes `t.Any` for the `type` and `default` parameters and returns `t.Any`. This keeps every overload compatible with the implementation. The call `prompt(\"Count\", type=int, default=1)` still resolves to `int`.\n\nWithout `type` or `default`, the return `V` has no binding. In this case, `x = prompt(\"Name\")` can fail type checking, but the previous `t.Any` return accepted it. The no-argument overload fixes this case."
+   },
+   {
+    "severity": "critical",
+    "title": "`import click` fails on Python 3.10–3.12 in a clean install because `typingextensions` is not a runtime dependency.",
+    "comment": "**`import click` fails on Python 3.10–3.12 in a clean install because `typing_extensions` is not a runtime dependency.**\n\n`src/click/types.py` imports `TypeVar` from `typing_extensions` at module level on Python below 3.13. `import click` runs this import. The package declares no runtime dependencies, so pip does not install `typing_extensions`, and the import raises `ModuleNotFoundError` on 3.10–3.12. Declare `typing_extensions` as a runtime dependency for `python_version < '3.13'`. The same requirement applies to the `TypeIs` import in `src/click/termui.py`.\n\n<details>\n<summary>Step by step</summary>\n\n1. A user installs `click` on Python 3.10, 3.11, or 3.12 in a clean environment. The package requires `>=3.10`. (pyproject.toml:requires-python)\n2. Pip installs only the declared runtime dependencies. The `[project]` table declares none. (pyproject.toml:[project])\n3. `import click` loads `click/types.py`. On Python below 3.13, the module-level `else` branch runs. (src/click/types.py:22-27)\n4. **The branch executes `from typing_extensions import TypeVar`, and `typing_extensions` is not installed.** The import raises `ModuleNotFoundError` before `ParamType` is defined.\n\n**Expected** — A clean install on every supported Python version imports `click` successfully.\n\n**From code** — The `typing_extensions` import is unconditional at runtime on 3.10–3.12, and no runtime requirement provides the module.\n\n</details>\n\n<details>\n<summary>Suggested fix</summary>\n\n\n\nThe `>=4.10.0` floor covers `TypeVar(default=...)` and `TypeIs`. Confirm the floor against the `typing_extensions` changelog before merging.\n\n</details>"
+   }
+  ],
+  "note": "A real bug in a commit called an improvement: defaults stopped being converted, and click took the new function out again the same day (3b16957). CodeRabbit found it, along with a wrong claim about a missing dependency. Asta crashed here in the exam. With the crash fixed it finds the bug too, but that was after the exam and isn't counted."
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "refactor",
+  "sha": "aef225df47377a1bc3d967327b501f577dd5462c",
+  "date": "2026-05-25",
+  "title": "Add type annotations for instance attributes in `formatting`",
+  "asta": {
+   "says": "OK",
+   "why": "Every change only modifies or moves type annotations (`from __future__ import annotations` keeps function and class annotations as unevaluated strings at runtime, class-body bare annotations do not create class attributes or shared state, and `self.current_indent = 0` and `self.buffer = []` still initialize fresh per-instance attributes in `HelpFormatter.__init__`), so no user input on any supported Python version or platform behaves differently at runtime.",
+   "script": null,
+   "seconds": 136
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "refactor",
+  "sha": "bb0cd175d574a06fb4a5a7276ebe9570bb5c083d",
+  "date": "2026-05-25",
+  "title": "Static typing improvements in `click.shell_completion`",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing the public `ShellCompleteType` symbol from `click.shell_completion` raises `ImportError` or `AttributeError` when user code imports or accesses it, and making `CompletionItem` inherit from `typing.Generic` raises `TypeError` (inconsistent MRO) when a user subclass puts `typing.Generic[T]` before `CompletionItem` in its base classes.",
+   "script": {
+    "code": "\nimport click.shell_completion\nresult = hasattr(click.shell_completion, 'ShellCompleteType')",
+    "before": "bool: True",
+    "after": "bool: False"
+   },
+   "seconds": 194
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve the extensible `sourcevars` return contract.",
+    "comment": "**Preserve the extensible `source_vars` return contract.**\n\nAn existing override returning `dict[str, t.Any]` matched the previous signature. It no longer matches `_SourceVarsDict`, because a general dictionary is not assignable to a `TypedDict`. Adding a custom template key to `super().source_vars()` also conflicts with the declared keys. ([typing.python.org](https://typing.python.org/en/latest/spec/typeddict.html?utm_source=openai))\n\nKeep the public return type compatible with custom template dictionaries. Use `_SourceVarsDict` internally if the base implementation needs fixed-key checks."
+   }
+  ],
+  "note": "Asta: a public type alias is gone from click.shell_completion, true but meant. CodeRabbit: a type hint got narrower."
+ },
+ {
+  "repo": "pallets/click",
+  "kind": "refactor",
+  "sha": "d5da63588cdef9bf16596d40ea39d1e69954e4f5",
+  "date": "2026-05-25",
+  "title": "Add type annotations for instance attributes in `click.core`",
+  "asta": {
+   "says": "OK",
+   "why": "No input goes wrong because `from __future__ import annotations` keeps the moved class-level attribute annotations, `cabc.Generator` return annotations, and `if t.TYPE_CHECKING:` `Self` import as unevaluated strings at runtime, and `self.is_bool_flag` evaluates to the same `bool` value as before since `self.is_flag` is already converted via `bool(is_flag)`.",
+   "script": null,
+   "seconds": 570
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "d95fe96a2a3b2122622e8938631e79afc705577b",
+  "date": "2026-12-17",
+  "title": "MAINT: fix steiner tree corner case. (#9136)",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing the `len(terminal_nodes) < 2` check causes `steiner_tree` with fewer than 2 terminal nodes to skip raising `ValueError`; on `G = nx.star_graph(4)`, `terminal_nodes = [2]`, and `method = None` (default `\"mehlhorn\"`), it silently returns a subgraph with all 5 nodes `{0, 1, 2, 3, 4}` and all 4 edges instead of raising `ValueError` (and with `terminal_nodes = []` or `method = \"kou\"`, `< 2` terminal inputs are also passed straight to the algorithm instead of raising the validation `ValueError`).",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.star_graph(4)\nT = nx.approximation.steiner_tree(G, [2])\nresult = (sorted(T.nodes()), sorted(T.edges()))",
+    "before": "ValueError: The steiner tree problem with fewer than 2 terminal nodes is not well defined",
+    "after": "tuple: ([], [])"
+   },
+   "seconds": 48
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "2d5e1401cde6dd2da0cd4e79e321d614f07b0a79",
+  "date": "2026-12-16",
+  "title": "BUG: Fix group_closeness_centrality for unreachable nodes and add wf_improved (#9107)",
+  "asta": {
+   "says": "BUG",
+   "why": "Passing `wf_improved` raises TypeError, passing an empty group `S` raises ValueError instead of returning `0.0`, graphs where some non-group nodes cannot reach `S` return inflated wrong values (often greater than `1.0`) because unreachable nodes are counted in `len(V_S)` with `0` added to the denominator, and zero-centrality cases return `int` `0` instead of `float` `0.0`.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.path_graph(4)\nresult = nx.group_closeness_centrality(G, [])",
+    "before": "float: 0.0",
+    "after": "ValueError: sources must not be empty"
+   },
+   "seconds": 36
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Do not treat unreachable nodes as zero-distance nodes.",
+    "comment": "**Do not treat unreachable nodes as zero-distance nodes.**\n\nFor an undirected graph with nodes `{0, 1, 2}`, edge `(0, 1)`, and `S={0}`, this returns `2`: the denominator is `1`, but the numerator includes both outside nodes. The shortest-path helper returns distances only for reachable nodes. ([networkx.org](https://networkx.org/documentation/networkx-3.1/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra_path_length.html?utm_source=openai))\n\nAdding an isolated node therefore increases centrality. This also contradicts the new all-node formula, where an unreachable node has infinite distance. Handle unreachable nodes explicitly. Either return zero under that formula or retain the previous reachable-node normalization. Preserve the connected case, which returns `1`."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "a4dde6c97addfaaffe2f4734208b666c09bbcd5a",
+  "date": "2026-12-14",
+  "title": "Fix out-of-bounds sampling in discrete_sequence (#9126)",
+  "asta": {
+   "says": "BUG",
+   "why": "Switching `bisect_right` to `bisect_left` turns left-closed `[cdf[i], cdf[i+1])` intervals into `(cdf[i], cdf[i+1]]`, so `s == 0.0` from `seed.random()` returns `-1` (an invalid negative index, including when leading weights are `0`), any `s == cdf[i]` picks bin `i - 1` instead of `i`, and removing `key=float` causes `s` on NumPy 2.0+ with low-precision `float16`/`float32` `cdistribution` entries to be cast to the low-precision float (e.g., `0.5 + 1e-10` against `float32` rounds to `0.5` and returns `0` instead of `1`).",
+   "script": {
+    "code": "\nimport random\nimport networkx as nx\nr = random.Random(1).random()\nresult = nx.utils.discrete_sequence(1, cdistribution=[0.0, r, 1.0], seed=1)",
+    "before": "list: [1]",
+    "after": "list: [0]"
+   },
+   "seconds": 86
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve the right-hand CDF boundary.",
+    "comment": "**Preserve the right-hand CDF boundary.**\n\nIf `seed.random()` returns `0.0`, `bisect_left` returns 0 and the sample becomes `-1`. If it returns an interior CDF boundary, the sample selects the preceding interval. Use `bisect_right` to preserve valid indices and the previous boundary behavior."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "c70ef2a552438ab2b6af2749cb42f4897f459fe9",
+  "date": "2026-12-14",
+  "title": "BUG: Fix find_negative_cycle for a single-node negative self-loop (#9122)",
+  "asta": {
+   "says": "BUG",
+   "why": "In `find_negative_cycle`, when a graph has a negative-weight self-loop at node `v`, the fallback check calls `weight(G, v, v)` instead of `weight(v, v, G[v][v])`, passing the graph and node `v` where the weight function expects the two endpoints and edge attribute dict, which raises `AttributeError` or `TypeError` (or `NetworkXError` if the weight callable ignores the third argument).",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.DiGraph()\nG.add_edge(0, 0, weight=-1)\nresult = nx.find_negative_cycle(G, 0)",
+    "before": "list: [0, 0]",
+    "after": "AttributeError: 'int' object has no attribute 'get'"
+   },
+   "seconds": 75
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Pass edge data to the weight function.",
+    "comment": "**Pass edge data to the weight function.**\n\nFor a one-node graph with a negative self-loop, `pred[v]` is empty and execution reaches this check. The default weight function receives `v` instead of the edge data and raises `AttributeError`. Pass `(v, v, G[v][v])` to return `[v, v]` as before."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "c2da70be07e9d7793c1bfe0cf78843c934657679",
+  "date": "2026-12-14",
+  "title": "Fix off-by-one indexing bug in navigable_small_world_graph (#9081)",
+  "asta": {
+   "says": "BUG",
+   "why": "For `n >= 2` and `q >= 1`, `probs = [0]` with `if p1 == p2: continue` shifts the cumulative weights of every `p2` before `p1` by one slot in `cdf`, so `nodes[bisect_left(cdf, ...)]` maps probabilities to the wrong target nodes (never picking `nodes[0]` for `p1 != nodes[0]` and adding self-loops on `p1`); also, removing `if len(nodes) == 1:` makes `n = 1` or `dim = 0` return an empty 0-node graph when `q = 0` and add a self-loop when `q >= 1`.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.navigable_small_world_graph(1, seed=42)\nresult = sorted(G.edges())",
+    "before": "list: []",
+    "after": "list: [((0, 0), (0, 0))]"
+   },
+   "seconds": 55
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Restore the no-target guard for singleton graphs.",
+    "comment": "**Restore the no-target guard for singleton graphs.**\n\nFor `n=1` and default `q=1`, the inner loop produces no weights, so `cdf` remains `[0]`. `uniform(0,0)` returns zero, and `bisect_left([0],0)` selects the sole node. Line 701 then adds a self-loop. The removed singleton return prevented this sampling path. ([docs.python.org](https://docs.python.org/3.13/library/random.html?utm_source=openai))\n\nSkip long-range sampling when no non-self targets exist. Keep this guard when correcting the target-index mapping."
+   },
+   {
+    "severity": "major",
+    "title": "Keep sampling weights aligned with non-self targets.",
+    "comment": "**Keep sampling weights aligned with non-self targets.**\n\nFor `n=3, dim=1, r=0`, source `(1,)` produces `cdf=[0,1,2]`. A draw of `0.5` makes `bisect_left` return `1`, so this line selects `(1,)` itself instead of `(0,)`. The source is omitted from the weights but remains in `nodes`. This shifts target probabilities and introduces self-loops. ([docs.python.org](https://docs.python.org/3/library/bisect.html?highlight=compare+lists&utm_source=openai))\n\nRestore a non-self target list aligned with the cumulative weights, without the leading zero."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "1855ff64ab5ecc8e362f40080b443855d2a95838",
+  "date": "2026-12-14",
+  "title": "BUG: Preserve node labels for zero-degree nodes in havel_hakimi_graph (#9123)",
+  "asta": {
+   "says": "BUG",
+   "why": "When `deg_sequence` contains a `0` before any positive integer (for example `[0, 1, 1]` or `[5, 4, 3, 3, 3, 0, 2, 2]`), positive-degree nodes are appended to `num_degs` using the non-zero counter `n` instead of their sequence index `i`, shifting non-zero degrees onto lower node IDs and leaving degree-0 nodes at the highest node IDs so `G.degree(i)` no longer matches `deg_sequence[i]`.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.havel_hakimi_graph([0, 2, 2, 2])\nresult = list(nx.isolates(G))",
+    "before": "list: [0]",
+    "after": "list: [3]"
+   },
+   "seconds": 56
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Correct the documented node-label range.",
+    "comment": "**Correct the documented node-label range.**\n\nFor `[1, 1]`, `nx.empty_graph` creates nodes `0` and `1`, not `1` and `2`. Document the zero-based label range."
+   },
+   {
+    "severity": "major",
+    "title": "Preserve sequence positions when assigning nodes.",
+    "comment": "**Preserve sequence positions when assigning nodes.**\n\nFor `[0, 1, 1]`, `n` assigns the positive degrees to nodes `0` and `1`. The resulting degrees are `[1, 1, 0]`, rather than the requested `[0, 1, 1]`. Use the sequence index as the bucket label and retain `n` as the positive-degree count. Update the core examples accordingly.\n\n\n\n\n\n\nAlso applies to: 493-493"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "084e8148d82d40a5631f360e0d0e0b858a8c70fb",
+  "date": "2026-12-13",
+  "title": "BUG: Fix approximate node connectivity for digraphs (#8863)",
+  "asta": {
+   "says": "BUG",
+   "why": "Replacing the custom `degree` helper with `G.degree()` and removing `ordered_pairs` causes `node_connectivity` to return overly large (or nonzero) connectivity values on directed graphs (because `DiGraph.degree()` sums in- and out-degrees and skipping `(w, v)` misses asymmetric cuts, e.g. returning `2` for `nx.cycle_graph(2).to_directed()` or `1` for `nx.path_graph(2, create_using=nx.DiGraph)` instead of `1` and `0`), graphs with self-loops (counting self-loops in `G.degree()`, e.g. returning `3` instead of `1` on a 2-node graph with self-loops), and multigraphs with parallel edges (counting parallel edges in `G.degree()`, e.g. returning `2` instead of `1` on a 2-node multigraph with two parallel edges).",
+   "script": {
+    "code": "\nimport networkx as nx\nfrom networkx.algorithms import approximation as approx\nG = nx.cycle_graph(2).to_directed()\nresult = approx.node_connectivity(G)",
+    "before": "int: 1",
+    "after": "int: 2"
+   },
+   "seconds": 52
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Restore the directed in/out-degree bound.",
+    "comment": "**Restore the directed in/out-degree bound.**\n\nFor a three-node digraph with both arcs between every pair, `G.degree()` is 4 at every node because it counts incoming and outgoing arcs. ([networkx.org](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.degree.html?utm_source=openai))\n\nThis initializes `K=4`. There are no non-neighbors, and every distinct neighbor pair is adjacent. Both loops therefore leave `K` unchanged. The function returns 4 although connectivity is 2, which violates its lower-bound guarantee.\n\nRestore the minimum across `G.in_degree()` and `G.out_degree()` for directed graphs. Keep `G.degree()` for undirected graphs."
+   },
+   {
+    "severity": "major",
+    "title": "Directed node connectivity skips reverse checks for non-neighbors.",
+    "comment": "**Directed node connectivity skips reverse checks for non-neighbors.**\n\nFor a digraph, the local connectivity from `v` to `w` can differ from the connectivity from `w` to `v`. The code checks only `(v, w)` for each non-neighbor `w`. The reverse direction is never checked, so the function can return a value that is too large. For this input, it returns 2, but the true node connectivity is 1:\n\n```\nv-a, v-b, a-b, c-d        (bidirectional)\na->c, a->d, b->c, b->d, c->a, d->a\n```\n\n`v` has the unique minimum total degree, 4. The forward checks `(v, c)` and `(v, d)` each find two paths, through `a` and `b`. The neighbor-pair loop skips `(a, b)` and `(b, a)` because they are adjacent. The result is 2. Removing `a` stops `c` and `d` from reaching `v`, so the graph is no longer strongly connected. The reverse check `(c, v)` gives 1 because every path from `c` to `v` passes through `a`.\n\nCheck both directions for each candidate:\n- Check `(v, w)` for every `w != v` that is not a successor of `v`.\n- Check `(w, v)` for every `w != v` that is not a predecessor of `v`.\n- Keep the ordered neighbor-pair checks.\n\nChecking the reverse direction only for nodes that are neither predecessors nor successors leaves the missing direction of a one-way neighbor unchecked. This example still returns 2 with an in- or out-degree bound, so the reverse checks are needed regardless of the degree bound."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "fix",
+  "sha": "78192bab48d7ddd56da50d5b6e9884c19867cdd5",
+  "date": "2026-12-13",
+  "title": "BUG: Fix false negative in minimum and maximum spanning arborescence (fixes #8964) (#8979)",
+  "asta": {
+   "says": "BUG",
+   "why": "On a directed graph where `maximum_branching` performs nested cycle contractions (for example, 6 nodes forming two disjoint cycles that merge into a third cycle across edge weights with range `D > 1`), shifting weights by `1 + (max_weight - min_weight)` instead of `len(G) * (max_weight - min_weight) + 1` allows an edge's contracted weight to drop below zero so `maximum_branching` omits it, causing `minimal_branching` to return a disconnected non-minimal branching and `maximum_spanning_arborescence` and `minimum_spanning_arborescence` to raise `NetworkXException` when a spanning arborescence exists.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.DiGraph()\nG.add_weighted_edges_from([(0, 1, 0), (1, 2, 9), (2, 1, 10), (4, 2, 8), (1, 3, 0), (3, 4, 9), (4, 3, 10), (5, 4, 8), (3, 5, 0)])\nresult = sorted(nx.maximum_spanning_arborescence(G).edges())",
+    "before": "list: [(0, 1), (1, 2), (1, 3), (3, 4), (3, 5)]",
+    "after": "NetworkXException: No maximum spanning arborescence in G."
+   },
+   "seconds": 190
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Preserve cardinality preference across repeated contractions.",
+    "comment": "**Preserve cardinality preference across repeated contractions.**\n\nBoth transforms need a graph-size-dependent bound. The new offset can make a disconnected branching outweigh every spanning arborescence.\n\n<details>\n<summary>Step by step</summary>\n\n1. Use nodes `0`–`4`. Give each edge in `1→2→3→4` weight `1`, and each edge in `0→4→3→2→1` weight `0`.\n2. **Line 717 maps these weights to `3` and `2`.** The three-edge chain now scores `9`, while the unique spanning arborescence scores `8`.\n3. Repeated contractions reduce an incoming edge to zero at Line 430. Line 509 rejects that edge.\n4. `maximum_branching` returns the chain with node `0` isolated. Lines 730–731 then reject the disconnected result. Such a result is not an arborescence. ([networkx.org](https://networkx.org/documentation/stable/_modules/networkx/algorithms/tree/recognition.html?utm_source=openai))\n\n**Expected:** Return the existing spanning arborescence.\n\n**From code:** Raise `\"No maximum spanning arborescence in G.\"`.\n\n</details>\n\nSwapping the original weights produces the same transformed graph at Line 677. Consequently, `minimum_spanning_arborescence` also rejects an existing solution.\n\nRestore a sufficient graph-size-dependent bound in both transforms and update their inverse operations.\n\n\n\n\n\n\nAlso applies to: 717-717"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "refactor",
+  "sha": "7f7afab19894391ad679c8633ea504ad4e9b619a",
+  "date": "2026-08-13",
+  "title": "ENH: Simplifying _build_paths_from_predecessors - 10% faster (#8844)",
+  "asta": {
+   "says": "OK",
+   "why": "In Python 3.7+ (supported by this NetworkX version using f-strings and `_dispatchable`), `dict` preserves insertion order and `popitem()` is LIFO, so `stack` keyed by `node` maintains the exact same keys as `seen`, the same LIFO order as `path`, and the same per-node predecessor iterators as the previous `list`-plus-`set` implementation.",
+   "script": null,
+   "seconds": 169
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "refactor",
+  "sha": "991fbe966a7af0ebd74d5929966b468a602c9c59",
+  "date": "2026-02-21",
+  "title": "Refactor random walk implementation (#8525)",
+  "asta": {
+   "says": "BUG",
+   "why": "When edge weights include `float(\"nan\")` or `float(\"inf\")` followed by `0.0`, the old code filtered to `edge_weight > 0` and returned if none existed, whereas the new code only checks `w < 0` and `sum(wts) == 0` before passing all neighbors and `wts` to `seed.choices`, causing `nan` edges to be traversed or picked over positive edges and `0.0` edges after `inf` to be picked instead of the `inf` edge.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.DiGraph()\nG.add_edge(0, 1, weight=float('nan'))\nresult = list(nx.random_walk(G, start=0, weight='weight', seed=1))",
+    "before": "list: [0]",
+    "after": "ValueError: Total of weights must be finite"
+   },
+   "seconds": 102
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Keep zero-weight neighbors out of the sampling population.",
+    "comment": "**Keep zero-weight neighbors out of the sampling population.**\n\nIf outgoing edges have weights `[5e-324, 0]` in insertion order, both guards pass. In CPython 3.12 and 3.14, `choices` can round `random() * total` to `total`. Its bounded binary search then selects the final, zero-weight neighbor. This occurs for draws above `0.5`, so the small weights do not make the failure improbable. ([raw.githubusercontent.com](https://raw.githubusercontent.com/python/cpython/3.12/Lib/random.py))\n\nRetain the previous zero-weight filtering after negative-weight validation. Return when no positive-weight neighbors remain. This prevents an invalid transition without changing all-zero termination."
+   }
+  ],
+  "note": "Asta: infinite or nan edge weights now raise. CodeRabbit: rounding with a weight of 5e-324. Both true and far-fetched, counted as false alarms."
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "refactor",
+  "sha": "8ec80c76f34ccb5df0ab197eef597da49d86f029",
+  "date": "2025-08-28",
+  "title": "STY: Variable rename proposal in bidirectional_dijkstra (#8210)",
+  "asta": {
+   "says": "OK",
+   "why": "Only local variables (`dir` to `direction`, `neighs` to `neighbors`), the inner `path` helper's positional parameter (`dir` to `direction`), and comments inside `bidirectional_dijkstra` were renamed, leaving behavior identical for all inputs across all Python versions and platforms.",
+   "script": null,
+   "seconds": 125
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "networkx/networkx",
+  "kind": "refactor",
+  "sha": "6604f353457be5b94c6231825bfeb4459d0075c9",
+  "date": "2025-07-30",
+  "title": "refactor: simplify `k_factor` (#8139)",
+  "asta": {
+   "says": "BUG",
+   "why": "When `G` contains a self-loop `(node, node)` (such as `nx.Graph([(1, 1), (1, 2)])` with `k=1` or `nx.Graph([(1, 1), (1, 2), (2, 3), (3, 1)])` with `k=2`), `for outer_n, (neighbor, attrs) in zip(outer, g[node].items()):` iterates directly over the live `g[node].items()` view instead of a `list(...)` copy, so `g.add_edge(outer_n, neighbor, **attrs)` inserts `outer_n` into `g._adj[node]` when `neighbor == node`, causing the next `zip` step (since `len(outer) == degree == len(g[node]) + 1`) to raise `RuntimeError: dictionary changed size during iteration` instead of returning a `k`-factor.",
+   "script": {
+    "code": "\nimport networkx as nx\nG = nx.Graph([(1, 1), (1, 2)])\nresult = sorted(nx.k_factor(G, 1).edges())",
+    "before": "NetworkXUnfeasible: Cannot find k-factor because no perfect matching exists",
+    "after": "RuntimeError: dictionary changed size during iteration"
+   },
+   "seconds": 143
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Snapshot adjacency before adding replacement edges.",
+    "comment": "**Snapshot adjacency before adding replacement edges.**\n\nFor `G = nx.Graph([(0, 0), (0, 1)])` and `k=1`, this loop raises `RuntimeError: dictionary changed size during iteration`. When `neighbor == node`, Line 138 adds a neighbor to the same adjacency dictionary that Line 137 iterates. `Graph` permits self-loops. ([networkx.org](https://networkx.org/documentation/networkx-3.5/_modules/networkx/classes/graph.html))\n\nThe class-based implementation snapshots adjacency before this operation. Restore that protection with `list(g[node].items())`. This preserves loop-free behavior and lets this input return its valid factor, edge `(0, 1)`. ([networkx.org](https://networkx.org/documentation/networkx-3.5/_modules/networkx/algorithms/regular.html))"
+   }
+  ],
+  "note": "Both: a self-loop now crashes with \"dictionary changed size during iteration\". Checked by hand, real, and the project had not noticed. Not a false alarm."
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6",
+  "date": "2026-11-18",
+  "title": "fix: defer formatting parse exception messages (#1554)",
+  "asta": {
+   "says": "BUG",
+   "why": "Replacing the lazy `cached_property` `message` (which called `super().__str__()`) with an eager `self.message = str(self)` in `__init__` breaks `InvalidMarker` and `InvalidRequirement` subclasses that override `__str__` (crashing with `AttributeError` in `__init__` if `__str__` reads `self.message`/`source`/`span`, or storing the subclass's `__str__()` output in `.message`), causes `del err.message` to crash subsequent `.message` access with `AttributeError`, freezes `.message` against later `err.args` updates, and removes `message` from the exception classes themselves.",
+   "script": {
+    "code": "\nfrom packaging.requirements import InvalidRequirement\nresult = hasattr(InvalidRequirement, 'message')",
+    "before": "bool: True",
+    "after": "bool: False"
+   },
+   "seconds": 300
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Avoid calling subclass formatting during initialization.",
+    "comment": "**Avoid calling subclass formatting during initialization.**\n\nIf a subclass implements `__str__` using `self.message`, `str(self)` raises `AttributeError` before the constructor sets `message`. The previous property used the base exception formatter instead. Use `super().__str__()` for the default message to avoid this virtual call."
+   },
+   {
+    "severity": "minor",
+    "title": "Avoid calling subclass formatting during initialization.",
+    "comment": "**Avoid calling subclass formatting during initialization.**\n\nIf a subclass implements `__str__` using `self.message`, `str(self)` raises `AttributeError` before the constructor sets `message`. The previous property used the base exception formatter instead. Use `super().__str__()` for the default message to avoid this virtual call."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "5a7d3386d2777180a381eb947f21293124ce8df5",
+  "date": "2026-11-13",
+  "title": "fix(requirements): parse === followed by a spaced specifier (#1531)",
+  "asta": {
+   "says": "BUG",
+   "why": "Adding `\"===\" in token.text` to `_try_parse_specifier_set` bypasses `SpecifierSet` whenever any `===` specifier is present and falls back to `_parse_version_many`'s token loop, where a `===` `SPECIFIER` token swallows a following comma and causes valid multi-specifier requirements like `pkg === foo-bar_1+2*!, === baz` or `pkg === 1.0, != 2.0` to fail with `InvalidRequirement` instead of returning a `SpecifierSet`.",
+   "script": {
+    "code": "\nfrom packaging.requirements import Requirement\nreq = Requirement('pkg === 1.0, != 2.0')\nresult = req.specifier",
+    "before": "SpecifierSet: <SpecifierSet('!=2.0,===1.0')>",
+    "after": "InvalidRequirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    pkg === 1.0, != 2.0\n        ~~~~~~~~~^"
+   },
+   "seconds": 291
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "4d7875f85e64aa9d56fe69af5eb017e796659fd1",
+  "date": "2026-11-13",
+  "title": "fix(markers): raise InvalidMarker for deeply nested markers (#1450)",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing `_MAX_MARKER_NESTING = 200` and the `depth` check in `_parse_marker_atom` stops rejecting marker expressions with more than 200 nested parentheses as `InvalidMarker` / `InvalidRequirement`, causing deeply nested inputs (e.g., 500 levels) passed to `Marker` or `Requirement` to crash with `RecursionError` instead of raising a syntax/validation error, and causing 201-level inputs to succeed instead of failing.",
+   "script": {
+    "code": "\nfrom packaging.markers import Marker\nexpr = '(' * 201 + 'os_name == \"posix\"' + ')' * 201\nresult = Marker(expr)",
+    "before": "InvalidMarker: Marker expression is nested more than 200 levels deep\n    ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((",
+    "after": "Marker: <Marker('os_name == \"posix\"')>"
+   },
+   "seconds": 96
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve a controlled error for excessive nesting.",
+    "comment": "**Preserve a controlled error for excessive nesting.**\n\nWith 1,000 nested parentheses, this call reaches Python’s recursion limit and raises `RecursionError`. Previously, the nesting check raised a parser syntax error. Callers that handle the parser error can no longer handle this input through the same path. Restore a depth limit or parse nested markers without recursive calls."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "8efde605cc2666f4ab75e028b578b395ba288401",
+  "date": "2026-11-13",
+  "title": "fix(dependency-groups): report self-inclusion for unnormalized spellings (#1519)",
+  "asta": {
+   "says": "BUG",
+   "why": "When a dependency group includes itself (or closes a cycle) using a non-normalized `include-group` name (such as `'Main_Group'` for `'main'` or `'Main_Group'` for `'Main_Group'`), `_validate` now passes normalized `group` and unnormalized `item.include_group` to `CyclicDependencyGroup`, so its self-cycle check (`group == include_group`) fails and the raised `ExceptionGroup` contains a `CyclicDependencyGroup` with an unnormalized `include_group` and a false two-way cycle message (e.g. `Main_Group -> main, main -> Main_Group`).",
+   "script": null,
+   "seconds": 238
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Preserve self-cycle detection in the error message.",
+    "comment": "**Preserve self-cycle detection in the error message.**\n\nIf `dev` includes `DEV`, validation detects a self-cycle after normalization. `CyclicDependencyGroup` compares the original `DEV` with `dev`, so it reports `DEV -> dev, dev -> DEV` instead of saying that the group includes itself. Normalize the names for that comparison while retaining the original spelling in the error details."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "491af5d517cdf6d72c2cf754f6eafd247ab8f559",
+  "date": "2026-11-11",
+  "title": "fix(markers): keep chained & and | markers flat (#1510)",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing `_join_markers` and `_splice_operand` from `Marker.__and__` and `Marker.__or__` nests operands instead of flattening same-operator chains, so combining three or more `Marker` objects with `&` or `|` adds unexpected parentheses to `str()`/`repr()`, breaks `==` and `hash()` against equivalent parsed markers and across associativity (`(a & b) & c != a & (b & c)`), and crashes with `RecursionError` in `evaluate()`/`str()` when chaining ~1500 markers.",
+   "script": {
+    "code": "\nfrom packaging.markers import Marker\na = Marker('os_name == \"posix\"')\nb = Marker('os_name == \"nt\"')\nc = Marker('os_name == \"java\"')\nresult = str(a | b | c)",
+    "before": "str: 'os_name == \"posix\" or os_name == \"nt\" or os_name == \"java\"'",
+    "after": "str: '(os_name == \"posix\" or os_name == \"nt\") or os_name == \"java\"'"
+   },
+   "seconds": 70
+  },
+  "coderabbit": [
+   {
+    "severity": "minor",
+    "title": "Keep same-operator chains shallow.",
+    "comment": "**Keep same-operator chains shallow.**\n\nIf a caller combines 1,000 markers with the same operator, each combination adds a tree level. `evaluate()` and `str()` then recurse through the chain and can raise `RecursionError`. The previous flattening avoided this for same-operator chains. Flatten compatible operands, while retaining groups needed for mixed operators.\n\n   \n\n\nAlso applies to: 578-578"
+   },
+   {
+    "severity": "minor",
+    "title": "Preserve equality across same-operator groupings.",
+    "comment": "**Preserve equality across same-operator groupings.**\n\nFor markers `a`, `b` and `c`, `(a & b) & c` and `a & (b & c)` now format with different parentheses. `Marker.__eq__` and `__hash__` use that formatted string, so these combinations no longer compare equal or deduplicate in sets. The same regression affects `|`. Flatten compatible chains before creating the result.\n\n   \n\n\nAlso applies to: 578-578"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "a03bde12d560b16b175c336c373040347773ce03",
+  "date": "2026-11-11",
+  "title": "fix: Requirement pickle handle inner prereleases (#1462)",
+  "asta": {
+   "says": "BUG",
+   "why": "When a Requirement has a Specifier with an explicit prereleases override (e.g., prereleases=True on >=1.0 or prereleases=False on >=1.0a1), pickling/unpickling or copy.copy/copy.deepcopy now drops the per-specifier override (and __setstate__ rejects 3-tuple states from the previous format with TypeError), causing the restored Requirement's specifier to revert to its default prerelease matching.",
+   "script": {
+    "code": "\nimport copy\nfrom packaging.requirements import Requirement\nr = Requirement('pkg>=1.0a1')\nnext(iter(r.specifier)).prereleases = False\nr2 = copy.copy(r)\nresult = next(iter(r2.specifier)).prereleases",
+    "before": "bool: False",
+    "after": "bool: True"
+   },
+   "seconds": 72
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Continue accepting the existing three-item pickle format.",
+    "comment": "**Continue accepting the existing three-item pickle format.**\n\nPackaging 26.4 writes three-item states such as `(\"demo>=1.0\", None, (None,))`, even when no override is customized. The previous reader accepts this format. ([raw.githubusercontent.com](https://raw.githubusercontent.com/pypa/packaging/26.4/src/packaging/requirements.py))\n\nThe new length check rejects these states and raises `TypeError` at Line 216. Existing pickles therefore cannot load, contrary to the compatibility guarantee at Lines 73–81. Keep the three-item reader and its override restoration, even if the writer changes."
+   },
+   {
+    "severity": "minor",
+    "title": "Copies lose per-specifier prerelease overrides.",
+    "comment": "**Copies lose per-specifier prerelease overrides.**\n\n`Requirement.__getstate__` stores only the set-level override, `self.specifier._prereleases`. An individual `Specifier` in `r.specifier` can carry its own `prereleases` override. Pickling or copying the requirement drops that override. `__setstate__` reparses the requirement string, so each specifier returns to automatic detection. For example, after `r = Requirement(\"demo>=1.0\")` and `next(iter(r.specifier)).prereleases = True`, `copy.copy(r).specifier.prereleases` no longer returns `True`. For candidates `[\"1.1\", \"1.2a1\"]`, the original keeps `1.2a1`, while the copy can exclude it.\n\nStore each specifier's override in the state and restore it on load. Packaging 26.4 does this, and its `Requirement` docstring still promises it.\n\n<details>\n<summary>Step by step</summary>\n\n1. The caller sets an override on an individual specifier: `next(iter(r.specifier)).prereleases = True`.\n2. `copy.copy(r)` or `copy.deepcopy(r)` calls `__getstate__` to build the state. (src/packaging/requirements.py:190-195)\n3. **The state holds only `self.specifier._prereleases`, the set-level value. The individual override is not written.** (src/packaging/requirements.py:195)\n4. The copy calls `__setstate__`, which reparses the requirement string. The reparsed specifier has no override. (src/packaging/requirements.py:197-227)\n5. `SpecifierSet.prereleases` now falls through to the per-specifier automatic value, so it no longer returns `True`. (src/packaging/specifiers.py, `SpecifierSet.prereleases`)\n\n**Expected** — The copy keeps the per-specifier override, as the 26.4 `Requirement` docstring states.\n\n**From code** — The copy resets the override to automatic detection.\n\n</details>\n\n<details>\n<summary>Suggested fix</summary>\n\nInclude each specifier's `_prereleases` value in the state, in canonical order, and restore those values in `__setstate__`. Packaging 26.4 implements this form. The change must also accept the three-item state, which `__setstate__` currently rejects.\n\n</details>"
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "8c37b0476f9406aa4578b853bbbcf7af1967d703",
+  "date": "2026-11-11",
+  "title": "fix(licenses): Reject non-ASCII LicenseRefs before normalization (#1481)",
+  "asta": {
+   "says": "BUG",
+   "why": "Removing the `ref.isascii()` check lets a `LicenseRef-` containing the non-ASCII Kelvin sign `\\u212a` (`K`), such as `\"LicenseRef-\\u212a\"`, pass validation because `.lower()` maps `\\u212a` to ASCII `'k'` before `license_ref_allowed.match(...)` runs, so `canonicalize_license_expression` returns `'LicenseRef-\\u212a'` (or `'LicenseRef-k OR LicenseRef-k'` for `\"LicenseRef-k OR LicenseRef-\\u212a\"`) instead of raising `InvalidLicenseExpression`.",
+   "script": {
+    "code": "\nfrom packaging.licenses import canonicalize_license_expression\nexpr = 'LicenseRef-K'\nresult = canonicalize_license_expression(expr)",
+    "before": "InvalidLicenseExpression: Invalid licenseref (non-ASCII): 'LicenseRef-K'",
+    "after": "str: 'LicenseRef-K'"
+   },
+   "seconds": 75
+  },
+  "coderabbit": [],
+  "caught": {
+   "asta": true,
+   "coderabbit": false
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "fix",
+  "sha": "b1c439b0f1fb1a8c541a5f0770946983c5d38b8c",
+  "date": "2026-11-10",
+  "title": "fix: inherited metadata class field validation and serialization (#1454)",
+  "asta": {
+   "says": "BUG",
+   "why": "Calling `Metadata.from_raw`, `Metadata.from_email`, or `Metadata.as_rfc822` on a subclass of `Metadata` breaks because `cls.__dict__` and `self.__class__.__dict__` only contain attributes defined directly on that subclass and omit the `_Validator` descriptors inherited from `Metadata`, causing `from_raw` and `from_email` (with `validate=True`) to raise `ExceptionGroup` reporting inherited fields as unrecognized, and causing `as_rfc822` to omit all metadata headers.",
+   "script": {
+    "code": "\nfrom packaging.metadata import Metadata\n\nclass CustomMetadata(Metadata):\n    pass\nresult = CustomMetadata.from_email('Metadata-Version: 2.1\\nName: example\\nVersion: 1.0\\n').name",
+    "before": "str: 'example'",
+    "after": "ExceptionGroup: invalid or unparsed metadata (2 sub-exceptions)"
+   },
+   "seconds": 136
+  },
+  "coderabbit": [
+   {
+    "severity": "major",
+    "title": "Serialize inherited validators.",
+    "comment": "**Serialize inherited validators.**\n\nFor a subclass with no validator overrides, this loop finds no validators. An instance created with `validate=False` therefore serializes without required headers or dependency fields. Iterate over validators in the class hierarchy, while respecting subclass overrides."
+   },
+   {
+    "severity": "major",
+    "title": "Look up inherited validators when validating subclasses.",
+    "comment": "**Look up inherited validators when validating subclasses.**\n\nFor a subclass that inherits `name` and `version`, `cls.__dict__` contains neither descriptor. Valid required fields are therefore reported as unrecognized. Resolve descriptors through the class hierarchy without invoking their `__get__` method."
+   }
+  ],
+  "caught": {
+   "asta": true,
+   "coderabbit": true
+  }
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "refactor",
+  "sha": "7ca67dc89c204fd4773793da8d9cfb38b738ea07",
+  "date": "2026-12-10",
+  "title": "refactor(metadata): make `_Validator` covariant (#1617)",
+  "asta": {
+   "says": "OK",
+   "why": "Renaming `T` to `_T_co = typing.TypeVar(\"_T_co\", covariant=True)` and updating `_Validator`'s type annotations and `cast(\"_T_co\", value)` string only changes static typing metadata (which is deferred by `from __future__ import annotations` or ignored at runtime by `typing.cast`), leaving runtime parsing, validation, and attribute caching in `Metadata` unchanged across all supported Python versions and platforms.",
+   "script": null,
+   "seconds": 152
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "refactor",
+  "sha": "425291b989abca4e01e429e6ff08c8cc378b6a66",
+  "date": "2026-12-08",
+  "title": "refactor: simplify SPDX suffix and Linux prefix parsing (#1614)",
+  "asta": {
+   "says": "OK",
+   "why": "Both changes are pure refactors on Python 3.9+ (which the codebase already requires via `match`/`case` in `platform_tags`): `token.removesuffix(\"+\")` with `final_token != token` matches `token.endswith(\"+\")` and `token[:-1]` for every `str` (since `token` comes from `.split()`, is never empty, and removing a non-empty suffix changes the string iff it was present), and `(arch := linux.removeprefix(\"linux_\")) == linux` plus replacing `\"linux_x86_64\"`/`\"linux_aarch64\"` checks with `\"x86_64\"`/`\"aarch64\"` on `arch` matches `not linux.startswith(\"linux_\")` and `_, arch = linux.split(\"_\", 1)` for every `str` because `\"linux_\"` is non-empty and its underscore is always the first `\"_\"` in `linux`.",
+   "script": null,
+   "seconds": 188
+  },
+  "coderabbit": []
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "refactor",
+  "sha": "668da8662a112036e4850b68980790cb2d10dae9",
+  "date": "2026-04-09",
+  "title": "Rename format_full_version to _format_full_version to make it visibly private (#1125)",
+  "asta": {
+   "says": "BUG",
+   "why": "Importing or calling packaging.markers.format_full_version (for example with sys.implementation.version or sys.version_info) now raises ImportError or AttributeError because the non-underscored module function was renamed to _format_full_version without keeping an alias.",
+   "script": {
+    "code": "\nimport sys\nimport packaging.markers\nresult = packaging.markers.format_full_version(sys.version_info)",
+    "before": "str: '3.12.14'",
+    "after": "AttributeError: module 'packaging.markers' has no attribute 'format_full_version'"
+   },
+   "seconds": 136
+  },
+  "coderabbit": [],
+  "note": "Asta: a public function was renamed to a private one, which was the point of the commit."
+ },
+ {
+  "repo": "pypa/packaging",
+  "kind": "refactor",
+  "sha": "842c16cef598bf80178b3894b7039b69cca3621c",
+  "date": "2026-01-02",
+  "title": "chore: simplify and/or check a little more (#1031)",
+  "asta": {
+   "says": "OK",
+   "why": "Replacing the `isinstance(marker, str)` check with direct `elif marker == \"or\":` / `elif marker == \"and\":` branches behaves identically for all `list`, `tuple`, `\"or\"`, and `\"and\"` elements produced by the marker parser, only changing an unreachable `# pragma: nocover` defensive branch from `ValueError` to `TypeError`.",
+   "script": null,
+   "seconds": 120
+  },
+  "coderabbit": []
+ }
+]
