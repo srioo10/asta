@@ -1,0 +1,999 @@
+[
+ {
+  "repo": "optuna/optuna",
+  "lines": 70586,
+  "tried": {
+   "fix": 2,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "optuna/optuna",
+    "kind": "fix",
+    "sha": "b3a28e71453e3b8965bc7252f58293635825e803",
+    "parent": "f564c667bbd40e88459522b9c94bf803ca4f147e",
+    "title": "fix: cover non-dyadic and out-of-range stepped floats",
+    "date": "2026-12-03",
+    "files": [
+     "optuna/_transform.py"
+    ],
+    "functions": [
+     "_round_half_up",
+     "_untransform_numerical_param"
+    ],
+    "shows": [
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[-0.3-0.0-0.1-expected1-16]",
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[-0.3-0.0-0.1-expected1-4]",
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[0.0-0.3-0.1-expected2-16]",
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[0.0-0.3-0.1-expected2-4]",
+     "tests/test_transform.py::test_untransform_numerical_param_float_step_clips_out_of_bounds[-1e+308-0.0]"
+    ]
+   },
+   {
+    "repo": "optuna/optuna",
+    "kind": "fix",
+    "sha": "a6859d4e9160c04b49edf41d7fa9869bc85806b6",
+    "parent": "7af3521261415ffcef9bc05ee9d7504d745abc9e",
+    "title": "fix: balance stepped float values in QMC sampling",
+    "date": "2026-11-29",
+    "files": [
+     "optuna/_transform.py"
+    ],
+    "functions": [
+     "_untransform_numerical_param"
+    ],
+    "shows": [
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[16]",
+     "tests/samplers_tests/test_qmc.py::test_sample_relative_float_with_step_balanced[4]"
+    ]
+   },
+   {
+    "repo": "optuna/optuna",
+    "kind": "refactor",
+    "sha": "4b30c75974e8c7bef980b11928af8da29ec25e1e",
+    "parent": "4f06bbb80ed198aad95710e192483630ba8ec02e",
+    "title": "refactor: drop extreme-value guards from stepped float untransform",
+    "date": "2026-12-10",
+    "files": [
+     "optuna/_transform.py"
+    ],
+    "functions": [
+     "_untransform_numerical_param"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "optuna/optuna",
+    "kind": "refactor",
+    "sha": "4f06bbb80ed198aad95710e192483630ba8ec02e",
+    "parent": "b3a28e71453e3b8965bc7252f58293635825e803",
+    "title": "refactor: use plain half-up quantization for stepped floats",
+    "date": "2026-12-04",
+    "files": [
+     "optuna/_transform.py"
+    ],
+    "functions": [
+     "_untransform_numerical_param",
+     "_round_half_up"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "optuna/optuna",
+    "kind": "refactor",
+    "sha": "f564c667bbd40e88459522b9c94bf803ca4f147e",
+    "parent": "a6859d4e9160c04b49edf41d7fa9869bc85806b6",
+    "title": "refactor: address review for stepped float untransform",
+    "date": "2026-12-01",
+    "files": [
+     "optuna/_transform.py"
+    ],
+    "functions": [
+     "_untransform_numerical_param"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "lines": 120680,
+  "tried": {
+   "fix": 4,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "narwhals-dev/narwhals",
+    "kind": "fix",
+    "sha": "58dee90c3226f09de5bc0202cb9a3fcb08f5a02e",
+    "parent": "451730d47a6d819e24c938233cbec30ba26da529",
+    "title": "fix: keep null values in DuckDB unpivot (#4327)",
+    "date": "2026-12-16",
+    "files": [
+     "src/narwhals/_duckdb/dataframe.py"
+    ],
+    "functions": [
+     "DuckDBLazyFrame.unpivot"
+    ],
+    "shows": [
+     "tests/frame/unpivot_test.py::test_unpivot_keeps_nulls[duckdb]"
+    ]
+   },
+   {
+    "repo": "narwhals-dev/narwhals",
+    "kind": "fix",
+    "sha": "9af183c156f50d72d39b22467bbb5adf4e6e696e",
+    "parent": "a011936c4870cba74e9571b99afbd7160b5fcf41",
+    "title": "fix: Pyodide crashing after an eager expression raises (#4298)",
+    "date": "2026-12-07",
+    "files": [
+     "src/narwhals/_compliant/expr.py"
+    ],
+    "functions": [
+     "EagerExpr._reuse_series_inner"
+    ],
+    "shows": [
+     "tests/frame/select_test.py::test_missing_column_traceback_has_no_methodcaller[pandas-expr0]",
+     "tests/frame/select_test.py::test_missing_column_traceback_has_no_methodcaller[pandas-expr1]",
+     "tests/frame/select_test.py::test_missing_column_traceback_has_no_methodcaller[pandas-expr2]",
+     "tests/frame/select_test.py::test_missing_column_traceback_has_no_methodcaller[pandas[pyarrow]-expr0]",
+     "tests/frame/select_test.py::test_missing_column_traceback_has_no_methodcaller[pandas[pyarrow]-expr1]"
+    ]
+   },
+   {
+    "repo": "narwhals-dev/narwhals",
+    "kind": "refactor",
+    "sha": "9ce9cae185764c3a302c6d75e6d0fdc1c95b2aed",
+    "parent": "a601af8656108e98ecbb338bdd9db1254a984427",
+    "title": "refactor: simplify names in PyArrow group-by after `approx_quantile` (#4315)",
+    "date": "2026-12-09",
+    "files": [
+     "src/narwhals/_arrow/group_by.py"
+    ],
+    "functions": [
+     "ArrowGroupBy._column_agg",
+     "ArrowGroupBy.agg",
+     "ArrowGroupBy._resolve_agg"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "narwhals-dev/narwhals",
+    "kind": "refactor",
+    "sha": "e4889cadeee7d25eec0dd35c66fdf1a79ecfed2e",
+    "parent": "6111451287fd0f00069d1ce80e46202a4ef7b452",
+    "title": "chore(typing): drop variance ignores from compliant namespace protocols and unused TypeVars (#4283)",
+    "date": "2026-12-03",
+    "files": [
+     "src/narwhals/_compliant/expr.py",
+     "src/narwhals/_compliant/series.py",
+     "src/narwhals/_compliant/typing.py"
+    ],
+    "functions": [
+     "EagerExprNamespace.compliant",
+     "LazyExprNamespace.compliant",
+     "_ExprNamespace.compliant",
+     "_SeriesNamespace.native",
+     "EagerSeriesNamespace.compliant",
+     "_SeriesNamespace.compliant"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "narwhals-dev/narwhals",
+    "kind": "refactor",
+    "sha": "e5b0c90b1c70ddb648752641e7e2a50851d8a9e3",
+    "parent": "1c001dd0356a0d4b60aca6d46433286be566ee53",
+    "title": "refactor: Simplify `Selector` set ops implementation (#4088)",
+    "date": "2026-11-06",
+    "files": [
+     "src/narwhals/selectors.py"
+    ],
+    "functions": [
+     "Selector._with_set_op",
+     "Selector.__add__",
+     "Selector.__or__",
+     "Selector.__and__",
+     "Selector.__sub__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "falconry/falcon",
+  "lines": 63716,
+  "tried": {
+   "fix": 2,
+   "refactor": 4
+  },
+  "cases": [
+   {
+    "repo": "falconry/falcon",
+    "kind": "fix",
+    "sha": "bd1cf94ecebfcc3ecb7427855ec4b1384f296624",
+    "parent": "5fd985e8e46841254c116bb6f1b5fb2c136ed579",
+    "title": "fix(routing): escape quotes and backslashes in literal route segments (#2829)",
+    "date": "2026-12-03",
+    "files": [
+     "falcon/routing/compiled.py"
+    ],
+    "functions": [
+     "CompiledRouterNode.__init__",
+     "_CxIfPathSegmentLiteral.src"
+    ],
+    "shows": [
+     "tests/test_default_router.py::test_complex_segment_quotes_and_backslashes[/items/a\\\\d{x}-/items/a\\\\d42-expected_params1]",
+     "tests/test_default_router.py::test_complex_segment_quotes_and_backslashes[/items/{x}\\\\{y}-/items/1\\\\2-expected_params2]",
+     "tests/test_default_router.py::test_literal_segment_backslash_is_not_an_escape",
+     "tests/test_default_router.py::test_literal_segment_quotes_and_backslashes[/a\\\\tb-/a\\\\tb]",
+     "tests/test_default_router.py::test_literal_segment_quotes_and_backslashes[/back\\\\slash-/back\\\\slash]"
+    ]
+   },
+   {
+    "repo": "falconry/falcon",
+    "kind": "fix",
+    "sha": "5fd985e8e46841254c116bb6f1b5fb2c136ed579",
+    "parent": "3e124c7b3489f856a8e5c9db0b3674b28ccf9b83",
+    "title": "fix(asgi): correct the position of preloaded request streams (#2816)",
+    "date": "2026-11-25",
+    "files": [
+     "falcon/asgi/stream.py"
+    ],
+    "functions": [
+     "BoundedStream.__init__",
+     "BoundedStream.exhaust"
+    ],
+    "shows": [
+     "tests/asgi/test_boundedstream_asgi.py::test_tell_with_preloaded_body[exhaust-2]",
+     "tests/asgi/test_boundedstream_asgi.py::test_tell_with_preloaded_body[exhaust-3]",
+     "tests/asgi/test_boundedstream_asgi.py::test_tell_with_preloaded_body[exhaust-7]",
+     "tests/asgi/test_boundedstream_asgi.py::test_tell_with_preloaded_body[exhaust-None]",
+     "tests/asgi/test_boundedstream_asgi.py::test_tell_with_preloaded_body[iterate-2]"
+    ]
+   },
+   {
+    "repo": "falconry/falcon",
+    "kind": "refactor",
+    "sha": "0ce9dd8b4d0e9b21a74917185dc2aec4d9e75f93",
+    "parent": "27814c5b3c24ebb2e54bef7b9307e979bcc306ba",
+    "title": "chore: clean up recent contributions before 4.3 release (#2632)",
+    "date": "2026-05-28",
+    "files": [
+     "falcon/request.py"
+    ],
+    "functions": [
+     "Request.get_param_as_json",
+     "Request.get_param_as_media",
+     "Request._deserialize_param_value"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "falconry/falcon",
+    "kind": "refactor",
+    "sha": "8b00335499f9c899033b5244763dcee07f9d49aa",
+    "parent": "0061deb0655a6ffdaa1e0baecc321079d7fb7bf1",
+    "title": "refactor(request): rewrite has_param method to one-liner (#2489)",
+    "date": "2025-07-18",
+    "files": [
+     "falcon/request.py"
+    ],
+    "functions": [
+     "Request.has_param"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "python-attrs/cattrs",
+  "lines": 20399,
+  "tried": {
+   "fix": 3,
+   "refactor": 4
+  },
+  "cases": [
+   {
+    "repo": "python-attrs/cattrs",
+    "kind": "fix",
+    "sha": "354a1419f116c8e001bb01d4823eba71b3732855",
+    "parent": "8a23a3163061936caafbe9c8f564b5a49b664a71",
+    "title": "Fix typed deque serialization in the msgspec converter",
+    "date": "2026-11-02",
+    "files": [
+     "src/cattrs/preconf/msgspec.py"
+    ],
+    "functions": [
+     "seq_unstructure_factory",
+     "msgspec_attrs_unstructure_factory"
+    ],
+    "shows": [
+     "tests/preconf/test_msgspec_cpython.py::test_deque_field_roundtrip[dataclass]",
+     "tests/preconf/test_msgspec_cpython.py::test_deque_field_roundtrip[define]",
+     "tests/preconf/test_msgspec_cpython.py::test_deque_roundtrip[values0-Deque1]",
+     "tests/preconf/test_msgspec_cpython.py::test_deque_roundtrip[values0-deque1]",
+     "tests/preconf/test_msgspec_cpython.py::test_deque_roundtrip[values1-Deque1]"
+    ]
+   },
+   {
+    "repo": "python-attrs/cattrs",
+    "kind": "fix",
+    "sha": "304e3700198311c78a5c6993c0ac6f3307a2e28a",
+    "parent": "573915b6b450c23eaf818370ac2e339dd9aee262",
+    "title": "Fix wrong parameter name in namedtuple_dict_structure_factory (#723)",
+    "date": "2026-03-04",
+    "files": [
+     "src/cattrs/cols.py"
+    ],
+    "functions": [
+     "namedtuple_dict_structure_factory"
+    ],
+    "shows": [
+     "tests/test_tuples.py::test_dict_namedtuples_detailed_validation"
+    ]
+   },
+   {
+    "repo": "python-attrs/cattrs",
+    "kind": "refactor",
+    "sha": "e1ad8cd9528eea8e1d7c049edc4421515bf8a9f1",
+    "parent": "3779c75beb8c2eb00bb62db3ea34330b72b35f35",
+    "title": "Support `annotationlib.ForwardRef`",
+    "date": "2026-04-01",
+    "files": [
+     "src/cattrs/converters.py"
+    ],
+    "functions": [
+     "BaseConverter._structure_optional",
+     "Converter.__init__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "ipython/ipython",
+  "lines": 98926,
+  "tried": {
+   "fix": 2,
+   "refactor": 22
+  },
+  "cases": [
+   {
+    "repo": "ipython/ipython",
+    "kind": "fix",
+    "sha": "129516d9fb5f7798cf525f1a8d47cd807c23acb7",
+    "parent": "af052541d4ea17d28497250589a45de96a3309ff",
+    "title": "Fix lazy magic lookup resolving the wrong provider per kind (#15387)",
+    "date": "2026-10-22",
+    "files": [
+     "IPython/core/magic.py"
+    ],
+    "functions": [
+     "_MagicsRegistry.__missing__",
+     "MagicsManager.load_lazy",
+     "MagicsManager._lazy_declarations",
+     "MagicsManager.load_all_lazy_magics",
+     "MagicsManager.find"
+    ],
+    "shows": [
+     "tests/test_magic.py::test_lazy_magic_help_finds_both_kinds_first_try[False]",
+     "tests/test_magic.py::test_lazy_magic_help_finds_both_kinds_first_try[True]",
+     "tests/test_magic.py::test_lazy_magic_missing_implementation_raises",
+     "tests/test_magic.py::test_lazy_magic_missing_implementation_raises_at_any_depth",
+     "tests/test_magic.py::test_load_all_lazy_magics_loads_both_kind_halves"
+    ]
+   },
+   {
+    "repo": "ipython/ipython",
+    "kind": "refactor",
+    "sha": "ad31011d9004462b30868121a16c2f02a19041fe",
+    "parent": "09b2ac9ef7454b959a8a6116970f7f031fb6bfb9",
+    "title": "Refactor banner property logic (#15314)",
+    "date": "2026-07-24",
+    "files": [
+     "IPython/core/interactiveshell.py"
+    ],
+    "functions": [
+     "InteractiveShell.banner"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "tornadoweb/tornado",
+  "lines": 61773,
+  "tried": {
+   "fix": 5,
+   "refactor": 5
+  },
+  "cases": [
+   {
+    "repo": "tornadoweb/tornado",
+    "kind": "fix",
+    "sha": "b750522e7567af5db44a9ab7dedb2f89e056877c",
+    "parent": "441e6db6fbf827d401e59364c57a2c5638b61990",
+    "title": "Fix urlencoded body parsing to not match media types sharing its prefix",
+    "date": "2026-10-26",
+    "files": [
+     "tornado/httputil.py"
+    ],
+    "functions": [
+     "parse_body_arguments"
+    ],
+    "shows": [
+     "tornado/test/httputil_test.py::UrlEncodedDataTest::test_urlencoded_prefix_not_matched"
+    ]
+   },
+   {
+    "repo": "tornadoweb/tornado",
+    "kind": "refactor",
+    "sha": "795784b514730e04fad5434f810ba430aa295d46",
+    "parent": "c436655ca767595d0ceb5cc77475a554144c330e",
+    "title": "Rename check_allowed_origin setting to xsrf_protection",
+    "date": "2026-09-17",
+    "files": [
+     "tornado/web.py"
+    ],
+    "functions": [
+     "RequestHandler._cross_origin_protection"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "tornadoweb/tornado",
+    "kind": "refactor",
+    "sha": "c436655ca767595d0ceb5cc77475a554144c330e",
+    "parent": "48413417b7c92b61880664d0d1a5648d51b85ef4",
+    "title": "Reorganise CSRF/XSRF protection code",
+    "date": "2026-09-17",
+    "files": [
+     "tornado/web.py"
+    ],
+    "functions": [
+     "RequestHandler._cross_origin_protection",
+     "RequestHandler._origin_matches_host",
+     "RequestHandler.check_allowed_origin",
+     "RequestHandler._execute"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pdfminer/pdfminer.six",
+  "lines": 24582,
+  "tried": {
+   "fix": 2,
+   "refactor": 0
+  },
+  "cases": [
+   {
+    "repo": "pdfminer/pdfminer.six",
+    "kind": "fix",
+    "sha": "da9c99e6e15032eed8fa31f50eefb9f9bb4156ff",
+    "parent": "dca0dd65cec132f374a4aa2f13ecbb86cf4a0948",
+    "title": "fix: detect circular xref table references (#1254)",
+    "date": "2026-03-12",
+    "files": [
+     "pdfminer/pdfdocument.py"
+    ],
+    "functions": [
+     "PDFDocument.__init__",
+     "PDFDocument.read_xref_from"
+    ],
+    "shows": [
+     "tests/test_tools_pdf2txt.py::TestDumpImages::test_contrib_issue_1249_evil_xrefs"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "fastapi/typer",
+  "lines": 35922,
+  "tried": {
+   "fix": 2,
+   "refactor": 4
+  },
+  "cases": [
+   {
+    "repo": "fastapi/typer",
+    "kind": "fix",
+    "sha": "1edb5992937bd777bd8dddc0c72d9bb66534dada",
+    "parent": "d1cb8632a634af6bc642ff976f0010b6d07f1bd6",
+    "title": "\ud83d\udc1b Fix `TYPER_USE_RICH` parsing to allow disabling Rich completely (#1539)",
+    "date": "2026-02-13",
+    "files": [
+     "typer/core.py",
+     "typer/utils.py"
+    ],
+    "functions": [
+     "parse_boolean_env_var"
+    ],
+    "shows": [
+     "tests/test_rich_markup_mode.py::test_rich_markup_mode_envvar[0-False]",
+     "tests/test_rich_markup_mode.py::test_rich_markup_mode_envvar[FALSE-False]",
+     "tests/test_rich_markup_mode.py::test_rich_markup_mode_envvar[False-False]",
+     "tests/test_rich_markup_mode.py::test_rich_markup_mode_envvar[false-False]"
+    ]
+   },
+   {
+    "repo": "fastapi/typer",
+    "kind": "refactor",
+    "sha": "0b8fa09bb6b5ed5f9ed5e26c0e8a7c4eb984226d",
+    "parent": "f0334c2a1081b3ffcb99bc4c42d85cc9d360c0e0",
+    "title": "\u2728 Allow annotated parsing with a subclass of `Path` (#1183)",
+    "date": "2025-08-30",
+    "files": [
+     "typer/main.py"
+    ],
+    "functions": [
+     "param_path_convertor"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "celery/kombu",
+  "lines": 66271,
+  "tried": {
+   "fix": 2,
+   "refactor": 0
+  },
+  "cases": [
+   {
+    "repo": "celery/kombu",
+    "kind": "fix",
+    "sha": "f2f076e82333df4bafb7139c211abbdedf8d2d66",
+    "parent": "0a9796c0a4d98357244b95162a832e5bb27216dc",
+    "title": "fix(utils): treat writes as uses in LRUCache (#2763)",
+    "date": "2026-12-14",
+    "files": [
+     "kombu/utils/functional.py"
+    ],
+    "functions": [
+     "LRUCache.__init__",
+     "LRUCache.update",
+     "LRUCache.__setitem__",
+     "LRUCache.incr"
+    ],
+    "shows": [
+     "t/unit/utils/test_functional.py::test_LRUCache::test_incr_non_integer_keeps_key",
+     "t/unit/utils/test_functional.py::test_LRUCache::test_negative_limit_raises[-1]",
+     "t/unit/utils/test_functional.py::test_LRUCache::test_negative_limit_raises[-5]",
+     "t/unit/utils/test_functional.py::test_LRUCache::test_setitem_existing_key_becomes_most_recently_used",
+     "t/unit/utils/test_functional.py::test_LRUCache::test_update_existing_key_becomes_most_recently_used"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "graphql-python/graphql-core",
+  "lines": 123181,
+  "tried": {
+   "fix": 60,
+   "refactor": 9
+  },
+  "cases": [
+   {
+    "repo": "graphql-python/graphql-core",
+    "kind": "fix",
+    "sha": "39e7246d381d342b317bfe2cc4073454ab5fc414",
+    "parent": "2bd255772890e0b32241d793b3ee10a067c20cfd",
+    "title": "fix: settle owned execution tasks when consumers are cancelled (#323)",
+    "date": "2026-11-17",
+    "files": [
+     "src/graphql/execution/executor.py",
+     "src/graphql/execution/incremental/incremental_publisher.py",
+     "src/graphql/execution/incremental/work_queue.py"
+    ],
+    "functions": [
+     "Executor.with_abort_signal",
+     "Executor.with_aborted_execution_error",
+     "IncrementalPublisher._subscribe",
+     "WorkQueue._cancel_task"
+    ],
+    "shows": [
+     "tests/execution/test_cancellation.py::test_cancels_pending_work_when_the_consumer_task_is_cancelled[query]",
+     "tests/execution/test_cancellation.py::test_cancels_pending_work_when_the_consumer_task_is_cancelled[subscription]",
+     "tests/execution/test_cancellation.py::test_settles_incremental_work_when_the_consumer_times_out[False]",
+     "tests/execution/test_cancellation.py::test_settles_incremental_work_when_the_consumer_times_out[True]"
+    ]
+   },
+   {
+    "repo": "graphql-python/graphql-core",
+    "kind": "refactor",
+    "sha": "40250062e0737e21813778526c79b7988e2f1507",
+    "parent": "4210b5d60debcd78b4997fdd3065d22222c5e08a",
+    "title": "refactor(validation): make unordered pair lookup independent of key order",
+    "date": "2026-11-06",
+    "files": [
+     "src/graphql/validation/rules/overlapping_fields_can_be_merged.py"
+    ],
+    "functions": [
+     "PairSet.has",
+     "PairSet._has_ordered",
+     "PairSet.add"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "graphql-python/graphql-core",
+    "kind": "refactor",
+    "sha": "d21bcf874a3fe919d023a5838c2b985a7c753739",
+    "parent": "1f60159cb58e976d39df329a48b23552d6d98ab1",
+    "title": "refactor: account for subscription field collection",
+    "date": "2026-11-06",
+    "files": [
+     "src/graphql/execution/collect_fields.py",
+     "src/graphql/validation/rules/single_field_subscriptions.py"
+    ],
+    "functions": [
+     "collect_fields",
+     "visit_selection_sets",
+     "SingleFieldSubscriptionsRule.spend_selection_set_work",
+     "SingleFieldSubscriptionsRule.enter_operation_definition"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "fsspec/filesystem_spec",
+  "lines": 55775,
+  "tried": {
+   "fix": 3,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "fsspec/filesystem_spec",
+    "kind": "fix",
+    "sha": "53264a4ceda12596dd890c3638aa37174066c548",
+    "parent": "51e838fe800f9f50c7914db316e8fea08f52b3cd",
+    "title": "Fix stale block metadata after cache eviction (#2240)",
+    "date": "2026-11-26",
+    "files": [
+     "fsspec/implementations/cache_metadata.py"
+    ],
+    "functions": [
+     "CacheMetadata.pop_file",
+     "CacheMetadata.save"
+    ],
+    "shows": [
+     "fsspec/implementations/tests/test_cached.py::test_pop_blockcache_then_partial_refill",
+     "fsspec/implementations/tests/test_cached.py::test_pop_metadata_persists_without_losing_other_entries"
+    ]
+   },
+   {
+    "repo": "fsspec/filesystem_spec",
+    "kind": "refactor",
+    "sha": "971c43d284461c38177b0ff512f21057c20936b0",
+    "parent": "a62ed08e9f4f817692b35ab01afcb18a01e71470",
+    "title": "Keep DBFS importable without an undeclared typing dependency (#2385)",
+    "date": "2026-10-28",
+    "files": [
+     "fsspec/implementations/dbfs.py"
+    ],
+    "functions": [
+     "DatabricksFileSystem._ls_from_cache"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "twisted/twisted",
+  "lines": 398865,
+  "tried": {
+   "fix": 3,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "twisted/twisted",
+    "kind": "fix",
+    "sha": "e8494d50894fefc740b6c66dd89715f195a2b87b",
+    "parent": "2fb7adb98a4bd2f704964eb76dacb284f3bf3c3c",
+    "title": "fix wsgi underscores",
+    "date": "2026-12-13",
+    "files": [
+     "src/twisted/web/wsgi.py"
+    ],
+    "functions": [
+     "_WSGIResponse.__init__"
+    ],
+    "shows": [
+     "src/twisted/web/test/test_wsgi.py::EnvironTests::test_headers"
+    ]
+   },
+   {
+    "repo": "twisted/twisted",
+    "kind": "refactor",
+    "sha": "905ddc3a235ea0554330d50f8dc8ececc6c89498",
+    "parent": "6c15e3a3354e62a4641cb685708c8469986f1f49",
+    "title": "clean up redundant @type declarations (and also phantom nonexistent attributes?)",
+    "date": "2026-11-22",
+    "files": [
+     "src/twisted/web/_http2.py"
+    ],
+    "functions": [
+     "H2Connection.__init__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "twisted/twisted",
+    "kind": "refactor",
+    "sha": "e9b80c9b2432b294f357e5dfa3a9daedb90846a2",
+    "parent": "ec488f960a24bd0475da463b4c2bac82f89dfbcf",
+    "title": "push the type annotations through a bit further",
+    "date": "2026-11-18",
+    "files": [
+     "src/twisted/web/http.py",
+     "src/twisted/web/resource.py",
+     "src/twisted/web/static.py"
+    ],
+    "functions": [
+     "_UnsafeErrorPageBase.render"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "python-trio/trio",
+  "lines": 50054,
+  "tried": {
+   "fix": 5,
+   "refactor": 2
+  },
+  "cases": [
+   {
+    "repo": "python-trio/trio",
+    "kind": "refactor",
+    "sha": "22c892771258e8efa95829bbd7d2a0e3e80d1600",
+    "parent": "b8d658aa221bd4661f74bd98c7bebd81ef8ac793",
+    "title": "Clean up type hints for subprocess",
+    "date": "2026-10-22",
+    "files": [
+     "src/trio/_subprocess.py",
+     "src/trio/_tests/type_tests/subprocesses.py"
+    ],
+    "functions": [
+     "Process.__init__",
+     "_open_process",
+     "check_processes"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "simonw/sqlite-utils",
+  "lines": 33697,
+  "tried": {
+   "fix": 3,
+   "refactor": 4
+  },
+  "cases": [
+   {
+    "repo": "simonw/sqlite-utils",
+    "kind": "fix",
+    "sha": "cfcf5d7c7c32e50585deccc6ce7f24177ad13f1e",
+    "parent": "1c271c36d72c3594e247978df5118d713efd9d68",
+    "title": "Fix analyze_column() handling of columns containing nulls (#972)",
+    "date": "2026-11-29",
+    "files": [
+     "sqlite_utils/db.py"
+    ],
+    "functions": [
+     "Table.analyze_column"
+    ],
+    "shows": [
+     "tests/test_analyze_tables.py::test_analyze_column_least_common_counts_null_group",
+     "tests/test_analyze_tables.py::test_analyze_column_mixed_types_tied",
+     "tests/test_analyze_tables.py::test_analyze_column_null_tied_in_most_common",
+     "tests/test_analyze_tables.py::test_analyze_column_null_tied_with_string",
+     "tests/test_analyze_tables.py::test_analyze_column_nulls_plus_one_value[80]"
+    ]
+   },
+   {
+    "repo": "simonw/sqlite-utils",
+    "kind": "refactor",
+    "sha": "cf3373e7b7fb9342d705d7b5b8d52fe09ac46a34",
+    "parent": "8ee0b7c65cfa34f550672872bffa06183bea9963",
+    "title": "Refactor --functions option, improve help",
+    "date": "2026-07-07",
+    "files": [
+     "sqlite_utils/cli.py"
+    ],
+    "functions": [
+     "functions_option",
+     "bulk",
+     "query",
+     "memory"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "simonw/sqlite-utils",
+    "kind": "refactor",
+    "sha": "d9a0fd26e09a7e1c07b7356d0cd25a22695f89c5",
+    "parent": "c2a17744095553c7fcc4706cc5da1d20045a299e",
+    "title": "Transaction cleanup no longer masks transaction-destroying errors",
+    "date": "2026-07-06",
+    "files": [
+     "sqlite_utils/db.py"
+    ],
+    "functions": [
+     "Database.atomic",
+     "Database.query"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "jd/tenacity",
+  "lines": 5910,
+  "tried": {
+   "fix": 2,
+   "refactor": 3
+  },
+  "cases": [
+   {
+    "repo": "jd/tenacity",
+    "kind": "fix",
+    "sha": "b6201eceedfc719e996dcbc3f6c17f21011fb236",
+    "parent": "4a74682e0186b5f2d25906aa190cd639c705a958",
+    "title": "fix: only treat None and 0 as \"no wait\" (#741)",
+    "date": "2026-10-07",
+    "files": [
+     "tenacity/__init__.py",
+     "tenacity/asyncio/__init__.py"
+    ],
+    "functions": [
+     "_is_no_wait",
+     "BaseRetrying.__init__",
+     "BaseRetrying._run_wait",
+     "AsyncRetrying._run_wait"
+    ],
+    "shows": [
+     "tests/test_tenacity.py::TestWaitConditions::test_wait_falsy_callable_is_called"
+    ]
+   },
+   {
+    "repo": "jd/tenacity",
+    "kind": "refactor",
+    "sha": "e6ef84a1cebc01963106b1aecd598393054e0277",
+    "parent": "69b3fee7bd8ba900782da918b339f05b52272419",
+    "title": "refactor: drop always-true truthiness checks and enable truthy-bool (#679)",
+    "date": "2026-08-05",
+    "files": [
+     "tenacity/__init__.py",
+     "tenacity/asyncio/__init__.py"
+    ],
+    "functions": [
+     "BaseRetrying._run_wait",
+     "retry",
+     "AsyncRetrying._run_wait"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "jd/tenacity",
+    "kind": "refactor",
+    "sha": "6fec22548ba654d39028248b7a9f07153a4ef81a",
+    "parent": "cb884173f9f63d9dd609dc01d3aafe89cb32ba92",
+    "title": "Improve inline type annotations (#664)",
+    "date": "2026-08-05",
+    "files": [
+     "tenacity/__init__.py",
+     "tenacity/retry.py"
+    ],
+    "functions": [
+     "retry_if_exception_message.__init__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "agronholm/typeguard",
+  "lines": 10679,
+  "tried": {
+   "fix": 2,
+   "refactor": 10
+  },
+  "cases": [
+   {
+    "repo": "agronholm/typeguard",
+    "kind": "fix",
+    "sha": "3a89d1ac447ee22d428208387353069572b60372",
+    "parent": "d013bada284c949679b304e2c8a2445c0a5734ed",
+    "title": "fix: preserve falsy nonlocal annotations in @typechecked instrumentation (#643)",
+    "date": "2026-11-29",
+    "files": [
+     "src/typeguard/_decorators.py"
+    ],
+    "functions": [
+     "instrument"
+    ],
+    "shows": [
+     "tests/test_typechecked.py::test_falsy_nonlocal_annotation"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "nltk/nltk",
+  "lines": 270155,
+  "tried": {
+   "fix": 2,
+   "refactor": 6
+  },
+  "cases": [
+   {
+    "repo": "nltk/nltk",
+    "kind": "fix",
+    "sha": "99652398fd59e54410e2d0c8eb329f94f2e9ef83",
+    "parent": "bce5d68fb1b1e7e8f1ef44379d41100abc608a4f",
+    "title": "Fix FreqDist total cache after removals (#3995)",
+    "date": "2026-11-11",
+    "files": [
+     "nltk/probability.py"
+    ],
+    "functions": [
+     "FreqDist.pop",
+     "FreqDist.popitem",
+     "FreqDist.clear"
+    ],
+    "shows": [
+     "nltk/test/unit/test_freqdist.py::test_conditional_totals_after_removal[clear-args2]",
+     "nltk/test/unit/test_freqdist.py::test_conditional_totals_after_removal[pop-args0]",
+     "nltk/test/unit/test_freqdist.py::test_conditional_totals_after_removal[popitem-args1]",
+     "nltk/test/unit/test_freqdist.py::test_empty_removal_and_refill[False]",
+     "nltk/test/unit/test_freqdist.py::test_empty_removal_and_refill[True]"
+    ]
+   },
+   {
+    "repo": "nltk/nltk",
+    "kind": "refactor",
+    "sha": "80eaea3ba456af6722ad1611846ede78e46a5f7d",
+    "parent": "6daf3a612de3f09dfd11bdb97c9454234c4a62cf",
+    "title": "Install a chat80 store by rename and require its key manifest on every backend",
+    "date": "2026-10-12",
+    "files": [
+     "nltk/sem/chat80.py"
+    ],
+    "functions": [
+     "_pin_store_files",
+     "_restricted_shelve_open",
+     "val_dump",
+     "_install_store",
+     "_stored_items"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "nltk/nltk",
+    "kind": "refactor",
+    "sha": "8a5b5b7f124cff727b30276b7dee0d04dfe856f7",
+    "parent": "a48d8cb753d76db2b54e55e3b39956e97848556b",
+    "title": "support pipe/devnull strings + test cleanup",
+    "date": "2026-08-09",
+    "files": [
+     "nltk/internals.py"
+    ],
+    "functions": [
+     "java"
+    ],
+    "shows": []
+   }
+  ]
+ }
+]

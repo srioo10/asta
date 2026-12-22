@@ -175,11 +175,11 @@ def reviewed(c, python, ask, seconds):
             "meant": [{**m, "proof": shown(m["proof"])} for m in r.get("meant", ())], "problems": [x for x in (rows[0]["problem"], *(s.get("broken") for _, s in looks)) if x], "seconds": round(time.time() - t0)}
 
 
-def review(wild, out, python, model, seconds="30", many="2"):
-    """`python wild.py review WILD.json OUT.json PYTHON MODEL`. Can be stopped and started again. When the model's quota is gone it stops, and the case it was on isn't kept."""
+def review(wild, out, python, model, seconds="30", many="2", most="999"):
+    """`python wild.py review WILD.json OUT.json PYTHON MODEL [SECONDS MANY MOST]`, where MOST is where to stop for now. Can be stopped and started again. When the model's quota is gone it stops, and the case it was on isn't kept."""
     import asta as b
     from threading import Event, Lock
-    out = Path(out); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}; WORK.mkdir(parents=True, exist_ok=True); lock, empty = Lock(), Event(); cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in had]
+    out = Path(out); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}; WORK.mkdir(parents=True, exist_ok=True); lock, empty = Lock(), Event(); cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in had][:max(0, int(most) - len(had))]
     for c in cases: copies(c, WORK)
     def one(c):
         if empty.is_set(): return
