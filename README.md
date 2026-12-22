@@ -2,7 +2,7 @@
 
 Asta reviews a change to Python code by running it. It keeps a copy of the project from before the change, runs both versions on the same inputs, and shows you the script where they part ways.
 
-On 36 real bugs from five open source projects, it found **all 36** and proved 33 of them with a script. CodeRabbit found 30 of the same 36. ([The exam](#the-exam))
+In two exams on real bugs from open source projects, it found **all 56 of 56** and backed 49 of them with a script. CodeRabbit took the first of the two and found 30 of 36. It also cries wolf: in the newest exam it called 7 of 25 harmless refactors a bug. ([The exams](#the-newest-exam))
 
 ```
 python3 asta.py path/to/repo --model agy/gemini-4-hydrogen-high                 # check uncommitted work against HEAD
@@ -30,14 +30,35 @@ It needs `bwrap` (bubblewrap): everything it runs is boxed in with no network an
 
 ## What it checks
 
-- **Bugs.** First a search without any model: it runs the project's own tests that reach the change, cuts them into small calls and keeps changing the inputs. Then a model reads the whole change with its callers, says what could go wrong and writes scripts. Asta runs them on both versions, tells the model what really happened, and lets it try again, up to three rounds.
+- **Bugs.** A search without any model runs the project's own tests that reach the change, cuts them into small calls and keeps changing the inputs. Meanwhile a model reads the whole change with its callers, twice and independently, says what could go wrong and writes scripts. Asta runs them on both versions, tells the model what really happened, and lets it try again, up to three rounds.
+- **A second look.** Every claimed bug goes back to the model with what its script really did. If the change was meant that way, and the model can quote the line that says so, or if only a senseless input shows it, Asta lists it as "behaviour changed, looks deliberate" instead of a bug. It never drops it.
 - **Slowdowns.** It makes the inputs from the tests bigger and times both versions, and the model picks inputs where the difference should be largest. A model's opinion never counts here, only the clock.
 - **Speedups** (`--faster`). For a slow function it asks for a faster version, then searches for any input where the two differ. You only see it if there's none and it's measurably quicker.
 - **Lint and cleanups.** New Ruff warnings (if Ruff is installed), sorted into likely bug, slow, unused and simpler, plus functions this change made long, deeply nested or a copy of another.
 
 A difference has to show up again in fresh processes with another hash seed. Memory addresses and scripts that patch the library or fake attributes don't count. Rounding, and anything only seen through a private name or a senseless input, is marked minor. A bug the model is sure of but can't show is listed as "likely, not proven".
 
-## The exam
+## The newest exam
+
+20 bug fixes turned backwards and 25 refactors, from 17 projects Asta had never been run on: optuna, narwhals, falcon, cattrs, ipython, tornado, pdfminer.six, typer, kombu, graphql-core, fsspec, twisted, trio, sqlite-utils, tenacity, typeguard and nltk. 28 of the 45 are from the last two months. The cases, the rules ([`results/exam3_rule.md`](results/exam3_rule.md)) and the code were committed first, and it ran once. I read every catch and every flag next to the real commit.
+
+| Asta with Gemini 4 Hydrogen | |
+|---|---|
+| bugs caught | **20 of 20** |
+| with a script that shows a difference | 16 |
+| refactors wrongly flagged | 7 of 25 |
+| crashes | 0 |
+| time per review | 77 seconds (median) |
+
+The goal was at least 18 bugs, at most 2 false alarms and no crash. It passed on bugs and crashes and **missed on false alarms**.
+
+It flagged an eighth refactor, and that one was a real bug. tenacity had dropped a check that was "always true", so `Retrying(wait=None)` crashed on the first retry. No test noticed. tenacity fixed it the next day.
+
+Five of the seven false alarms are true differences that the author wanted: a renamed setting, a method with a new argument, a new error, guards taken out, plainer rounding. One needs a kind of template the class never supported, and one failed before the change too. The second look was built to stop these. It worked on the cases I tuned it on and stopped none here. Where the reason was written down, it was mostly in the commit message, which Asta doesn't read.
+
+On one twisted refactor the search couldn't start because a package (`h2`) was missing, so only the model reviewed it. Every answer is in [`results/exam3.json`](results/exam3.json), with a note on each flag. The warning about training data below goes for this exam too.
+
+## The exam before it
 
 36 bug fixes turned backwards and 15 refactors from attrs, marshmallow, click, networkx and packaging. The cases and the rules ([`results/exam2_rule.md`](results/exam2_rule.md)) were committed before any tool saw them, and it was run once. Every "caught" was read next to the real fix, and naming the wrong problem would have counted as a miss.
 
@@ -70,7 +91,9 @@ SymPy was never used for training. The adapter isn't published.
 - Python only, and only functions it can import and call.
 - It needs a before and an after. It reviews changes, it doesn't audit a codebase from scratch.
 - Without a model it only finds what the project's tests come near.
-- A review takes about 2 minutes per change and several model calls.
+- It can't tell well whether a change in behaviour was meant. Expect about one false alarm in four refactors.
+- A review takes a bit over a minute per change and about 3 model calls, plus the check for slowdowns.
+- If the model is missing, out of quota or talks nonsense, you still get what the search found, and the report says what wasn't reviewed.
 
 ## Files
 

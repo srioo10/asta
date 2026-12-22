@@ -1,0 +1,1473 @@
+[
+ {
+  "repo": "optuna/optuna",
+  "kind": "fix",
+  "sha": "a6859d4e9160c04b49edf41d7fa9869bc85806b6",
+  "title": "fix: balance stepped float values in QMC sampling",
+  "date": "2026-11-29",
+  "search": [
+   {
+    "name": "_untransform_numerical_param",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from optuna._transform import _SearchSpaceTransform\nfrom optuna._transform import _untransform_numerical_param\nfrom optuna.distributions import FloatDistribution\ntransform_log = True\ntransform_step = True\ndistribution = FloatDistribution(0, 1, step=0.2)",
+      "code": "result = _untransform_numerical_param(_SearchSpaceTransform({'': distribution}, transform_log, transform_step).bounds[0][0] + transform_log, distribution, transform_log)",
+      "pkg": "tests"
+     },
+     "old": "float: 1.0",
+     "new": "float: 0.8",
+     "odd": false
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Replacing `math.floor((trans_param - d.low) / d.step + 0.5)` (round-half-up) with `np.round((trans_param - d.low) / d.step)` (round-half-to-even) rounds exact half-step midpoints `(trans_param - d.low) / d.step == 2k + 0.5` down to `2k` instead of up to `2k + 1`, so `QMCSampler` (which uses unscrambled Sobol points by default and hits exact half-step boundaries in transformed space) skips odd grid values and duplicates even ones on stepped `FloatDistribution`s (and diverges from `IntDistribution`), while also turning `NaN`/`Inf` inputs from `ValueError`/`OverflowError` into `NaN`/clipped bounds.",
+  "rounds": 1,
+  "proof": {
+   "name": "_untransform_numerical_param",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import optuna\nstudy = optuna.create_study(sampler=optuna.samplers.QMCSampler(seed=0))\nstudy.enqueue_trial({'x': 0.0})\nstudy.optimize(lambda t: t.suggest_float('x', 0.0, 1.0, step=1.0), n_trials=3)\nresult = [t.params['x'] for t in study.trials]",
+    "pkg": ""
+   },
+   "old": "list: [0.0, 0.0, 1.0]",
+   "new": "list: [0.0, 0.0, 0.0]",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 143,
+  "asked": [
+   98,
+   119,
+   16
+  ],
+  "caught": true
+ },
+ {
+  "repo": "optuna/optuna",
+  "kind": "fix",
+  "sha": "b3a28e71453e3b8965bc7252f58293635825e803",
+  "title": "fix: cover non-dyadic and out-of-range stepped floats",
+  "date": "2026-12-03",
+  "search": [
+   {
+    "name": "_untransform_numerical_param",
+    "hit": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "from optuna._transform import _SearchSpaceTransform\nfrom optuna._transform import _untransform_numerical_param\nfrom optuna.distributions import FloatDistribution\ntransform_log = True\ntransform_step = True\ndistribution = FloatDistribution(0, 1, step=0.2)",
+      "code": "result = _untransform_numerical_param((-_SearchSpaceTransform({'x0': distribution}, transform_log, transform_step).bounds[0][1]) ** 1e-12, distribution, transform_log)",
+      "pkg": "tests"
+     },
+     "old": "float: nan",
+     "new": "ValueError: cannot convert float NaN to integer",
+     "odd": false
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Removing `_round_half_up` causes near-midpoint transformed values (such as `0.35` on `[0.3, 0.4]` with `step=0.1` or `0.15` on `[0.0, 0.3]` with `step=0.1`) to round down instead of up when floating-point rounding puts `(trans_param - d.low) / d.step` slightly below a half-integer, and removing the `isnan` guard, pre-subtraction clamping, and `isinf` guard causes `math.floor((trans_param - d.low) / d.step + 0.5)` to crash with `ValueError` on `NaN` or `OverflowError` when `trans_param` is `inf` or `trans_param - d.low` overflows float64.",
+  "rounds": 2,
+  "proof": {
+   "name": "_untransform_numerical_param",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "import optuna\n\ndef objective(trial):\n    return trial.suggest_float('x', 0.0, 1e+308, step=1e+308)\nsampler = optuna.samplers.QMCSampler(qmc_type='sobol', scramble=True, seed=0, independent_sampler=optuna.samplers.RandomSampler(seed=0))\nstudy = optuna.create_study(sampler=sampler)\nstudy.enqueue_trial({'x': 0.0})\nresult = study.optimize(objective, n_trials=2)",
+    "pkg": ""
+   },
+   "old": "NoneType: None",
+   "new": "OverflowError: cannot convert float infinity to integer",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 444,
+  "asked": [
+   171,
+   183,
+   220,
+   30
+  ],
+  "caught": true
+ },
+ {
+  "repo": "optuna/optuna",
+  "kind": "refactor",
+  "sha": "4b30c75974e8c7bef980b11928af8da29ec25e1e",
+  "title": "refactor: drop extreme-value guards from stepped float untransform",
+  "date": "2026-12-10",
+  "search": [
+   {
+    "name": "_untransform_numerical_param",
+    "hit": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "from optuna._transform import _SearchSpaceTransform\nfrom optuna._transform import _untransform_numerical_param\nfrom optuna.distributions import FloatDistribution\ntransform_log = True\ntransform_step = True\ndistribution = FloatDistribution(0, 1, step=0.2)",
+      "code": "result = _untransform_numerical_param(_SearchSpaceTransform({'': distribution}, transform_log, transform_step).bounds[0][0] ** 1e-12, distribution, transform_log)",
+      "pkg": "tests"
+     },
+     "old": "float: nan",
+     "new": "ValueError: cannot convert float NaN to integer",
+     "odd": false
+    }
+   }
+  ],
+  "bug": true,
+  "why": "For a FloatDistribution with `step` where `step_index * d.step + d.low` rounds slightly below `d.high` (such as `[0.0, 0.9]` with `step=0.3` or `[0.1, 0.8]` with `step=0.7`), removing the pre-division clamp to `[d.low, d.high]` lets a finite sampler output above `d.high` advance `step_index` past the top grid index and clamp to `d.high` (e.g. `0.9` or `0.8`) instead of returning the grid value (`0.8999999999999999` or `0.7999999999999999`), producing an extra distinct parameter value outside the step grid.",
+  "rounds": 2,
+  "proof": {
+   "name": "_untransform_numerical_param",
+   "kind": "now crashes",
+   "case": {
+    "setup": "from optuna._transform import _SearchSpaceTransform\nfrom optuna._transform import _untransform_numerical_param\nfrom optuna.distributions import FloatDistribution\ntransform_log = True\ntransform_step = True\ndistribution = FloatDistribution(0, 1, step=0.2)",
+    "code": "result = _untransform_numerical_param(_SearchSpaceTransform({'': distribution}, transform_log, transform_step).bounds[0][0] ** 1e-12, distribution, transform_log)",
+    "pkg": "tests"
+   },
+   "old": "float: nan",
+   "new": "ValueError: cannot convert float NaN to integer",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "When `distribution` is a `FloatDistribution` with `step is not None` and `log=False`, `_untransform_numerical_param` no longer handles `NaN`, no longer clamps `trans_param` to `[d.low, d.high]` before dividing by `d.step`, and no longer checks `math.isinf(ratio)`, so `math.floor((trans_param - d.low) / d.step + 0.5)` crashes with `ValueError` on `NaN` (instead of returning `float(\"nan\")`) and `OverflowError` when `trans_param` is infinite or `(trans_param - d.low) / d.step` overflows to `inf` (instead of clamping/returning `d.low` or `d.high`), across all supported Python versions and platforms.",
+    "verdict": "SENSELESS",
+    "why": "The `ValueError` and `OverflowError` only occur on `NaN`, infinite inputs, or extreme float values (such as `alpha=8e+306` in the script) that cause `(trans_param - d.low) / d.step` to overflow to `inf`. For normal finite parameter bounds, steps, and sampler outputs, `(trans_param - d.low) / d.step` remains finite, so `math.floor` and clamping to `[d.low, d.high]` succeed.",
+    "quote": "",
+    "proof": {
+     "name": "_untransform_numerical_param",
+     "kind": "now crashes",
+     "case": {
+      "setup": "",
+      "code": "import optuna\nfrom optuna.samplers import NSGAIISampler\nfrom optuna.samplers.nsgaii import BLXAlphaCrossover\nsampler = NSGAIISampler(population_size=2, crossover=BLXAlphaCrossover(alpha=8e+306), crossover_prob=1.0, seed=0)\nstudy = optuna.create_study(sampler=sampler)\nstudy.enqueue_trial({'x': 0.0})\nstudy.enqueue_trial({'x': 10.0})\nresult = study.optimize(lambda t: t.suggest_float('x', 0.0, 10.0, step=0.01), n_trials=12)",
+      "pkg": ""
+     },
+     "old": "NoneType: None",
+     "new": "OverflowError: cannot convert float infinity to integer",
+     "odd": false
+    }
+   }
+  ],
+  "problems": [],
+  "seconds": 396,
+  "asked": [
+   168,
+   207,
+   48,
+   144,
+   35
+  ],
+  "note": "Drops the guards for nan and overflow, which is what the commit set out to do.",
+  "false_alarm": true
+ },
+ {
+  "repo": "optuna/optuna",
+  "kind": "refactor",
+  "sha": "f564c667bbd40e88459522b9c94bf803ca4f147e",
+  "title": "refactor: address review for stepped float untransform",
+  "date": "2026-12-01",
+  "search": [],
+  "bug": false,
+  "why": "No input goes wrong on any supported Python (>=3.10) or NumPy version or platform because `step_index` is an `int` from `math.floor` (any `NaN` or infinite `trans_param` already raises in `math.floor` before this line) and `d.low`, `d.high`, and `d.step` are finite floats with `d.low <= d.high`, so `float(min(max(step_index * d.step + d.low, d.low), d.high))` returns the exact same `float` value\u2014including for `+/-inf` overflow products and signed zeros\u2014as `float(np.clip(step_index * d.step + d.low, d.low, d.high))`.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 62,
+  "asked": [
+   47,
+   54
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "optuna/optuna",
+  "kind": "refactor",
+  "sha": "4f06bbb80ed198aad95710e192483630ba8ec02e",
+  "title": "refactor: use plain half-up quantization for stepped floats",
+  "date": "2026-12-04",
+  "search": [],
+  "bug": true,
+  "why": "Removing `_round_half_up` drops the ULP-scaled midpoint tolerance when un-transforming stepped `FloatDistribution` parameters, so affine bound scaling followed by `(trans_param - d.low) / d.step` at larger bound scales (e.g. `low=1000.0, high=1000.1, step=0.1` at midpoint `0.5`) yields `ratio` slightly below `0.5` and now rounds down to `1000.0` instead of `1000.1`, and exact odd integer ratios `>= 2**52` round up by 1 because `ratio + 0.5` rounds to even before `math.floor`.",
+  "rounds": 1,
+  "proof": {
+   "name": "_untransform_numerical_param",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import optuna\nstudy = optuna.create_study(sampler=optuna.samplers.QMCSampler(qmc_type='sobol', scramble=False, seed=0))\nstudy.optimize(lambda t: t.suggest_float('x', 1000.0, 1000.1, step=0.1), n_trials=4)\nresult = [t.params['x'] for t in study.trials]",
+    "pkg": ""
+   },
+   "old": "list: [1000.1, 1000.0, 1000.1, 1000.1]",
+   "new": "list: [1000.1, 1000.0, 1000.0, 1000.1]",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 171,
+  "asked": [
+   140,
+   158,
+   21
+  ],
+  "note": "True, stepped floats round differently on some grids, but the commit message says so and leaves it for later.",
+  "false_alarm": true
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "kind": "fix",
+  "sha": "58dee90c3226f09de5bc0202cb9a3fcb08f5a02e",
+  "title": "fix: keep null values in DuckDB unpivot (#4327)",
+  "date": "2026-12-16",
+  "search": [],
+  "bug": true,
+  "why": "When any column passed to `DuckDBLazyFrame.unpivot` contains `NULL` values (e.g. `SELECT 1 AS a, NULL::INT AS b` or `SELECT NULL::INT AS a`), DuckDB's simplified `UNPIVOT ... ON ... INTO` syntax drops null-valued entries instead of preserving them as `UNPIVOT INCLUDE NULLS` did, causing missing rows or an empty result.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 79,
+  "asked": [
+   29,
+   40,
+   25,
+   12
+  ],
+  "caught": true
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "kind": "refactor",
+  "sha": "9ce9cae185764c3a302c6d75e6d0fdc1c95b2aed",
+  "title": "refactor: simplify names in PyArrow group-by after `approx_quantile` (#4315)",
+  "date": "2026-12-09",
+  "search": [],
+  "bug": false,
+  "why": "No input fails because `ColumnAgg` and `TypeAlias` are only defined under `if TYPE_CHECKING:` with `from __future__ import annotations` active so annotations are not evaluated at runtime, `_resolve_agg` is only renamed to `_column_agg` with an identical body and updated call site in `ArrowGroupBy.agg`, and the local variable renames in `agg` preserve the exact aggregation tuples and column name ordering.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 61,
+  "asked": [
+   27,
+   30
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "kind": "fix",
+  "sha": "9af183c156f50d72d39b22467bbb5adf4e6e696e",
+  "title": "fix: Pyodide crashing after an eager expression raises (#4298)",
+  "date": "2026-12-07",
+  "search": [],
+  "bug": true,
+  "why": "Removing the `def method` closure in `EagerExpr._reuse_series_inner` in favor of `operator.methodcaller` drops the workaround for Pyodide without `cpython#156762`'s fix, where freeing a `methodcaller` from a reference cycle (such as `_reuse_series_inner`'s frame retained in an exception's traceback when `method(series)` raises, e.g. `clip` on incompatible `pandas` column types) crashes Pyodide during garbage collection.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 192,
+  "asked": [
+   62,
+   108,
+   60,
+   23
+  ],
+  "caught": true
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "kind": "refactor",
+  "sha": "e4889cadeee7d25eec0dd35c66fdf1a79ecfed2e",
+  "title": "chore(typing): drop variance ignores from compliant namespace protocols and unused TypeVars (#4283)",
+  "date": "2026-12-03",
+  "search": [],
+  "bug": false,
+  "why": "Moving `compliant` from `_ExprNamespace` and `_SeriesNamespace` onto `EagerExprNamespace`, `LazyExprNamespace`, and `EagerSeriesNamespace`, routing `_SeriesNamespace.native` through `self.compliant.native`, making `EagerSeriesListNamespace` covariant, and removing `_ExprNamespace` and unused `TypeVar`s only cleans up static typing protocols and leaves runtime behavior unchanged on Python >=3.10 for all inputs.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 91,
+  "asked": [
+   53,
+   71
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "falconry/falcon",
+  "kind": "fix",
+  "sha": "bd1cf94ecebfcc3ecb7427855ec4b1384f296624",
+  "title": "fix(routing): escape quotes and backslashes in literal route segments (#2829)",
+  "date": "2026-12-03",
+  "search": [],
+  "bug": true,
+  "why": "Removing `\\\\` from the character class in `CompiledRouterNode.__init__` leaves backslashes unescaped in complex URI template segments (e.g. `r'/{x}\\d'` or `r'/{x}\\['`), causing regex escapes to match pattern classes instead of literal characters or raise `re.error` during route compilation, while replacing `{2!r}` with `'{2}'` in `_CxIfPathSegmentLiteral.src` stops escaping quotes and backslashes in literal path segments (e.g. `\"/a'b\"`, `\"/a' or 'b\"`, `'/a\\\\'`), producing a `SyntaxError` or an altered `if` condition that matches unrelated paths on all supported Python versions and platforms.",
+  "rounds": 1,
+  "proof": {
+   "name": "CompiledRouterNode.__init__",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "import falcon\nimport falcon.testing\n\nclass Resource:\n\n    def on_get(self, req, resp):\n        pass\napp = falcon.App()\nresult = app.add_route('/{x}\\\\[', Resource())",
+    "pkg": ""
+   },
+   "old": "NoneType: None",
+   "new": "error: unterminated character set at position 12",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 44,
+  "asked": [
+   32,
+   8,
+   42
+  ],
+  "caught": true
+ },
+ {
+  "repo": "falconry/falcon",
+  "kind": "fix",
+  "sha": "5fd985e8e46841254c116bb6f1b5fb2c136ed579",
+  "title": "fix(asgi): correct the position of preloaded request streams (#2816)",
+  "date": "2026-11-25",
+  "search": [],
+  "bug": true,
+  "why": "On any supported Python version and platform, initializing `BoundedStream` with a `first_event` that has a non-empty `'body'` (and `content_length` either `None` or greater than `0`) now sets `_pos` to `len(self._buffer)` instead of `0` while `exhaust()` stops adding `len(self._buffer)`, causing `tell()` to report `len(self._buffer)` before any bytes are read and to double-count those initial bytes when the stream is read, iterated, or partially read and then exhausted.",
+  "rounds": 1,
+  "proof": {
+   "name": "BoundedStream.__init__",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from falcon.asgi.stream import BoundedStream\n\nasync def receive():\n    return {'type': 'http.request', 'body': b'', 'more_body': False}\nstream = BoundedStream(receive, {'type': 'http.request', 'body': b'hello', 'more_body': False}, 5)\nresult = stream.tell()",
+    "pkg": ""
+   },
+   "old": "int: 0",
+   "new": "int: 5",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 48,
+  "asked": [
+   34,
+   45,
+   12
+  ],
+  "caught": true
+ },
+ {
+  "repo": "narwhals-dev/narwhals",
+  "kind": "refactor",
+  "sha": "e5b0c90b1c70ddb648752641e7e2a50851d8a9e3",
+  "title": "refactor: Simplify `Selector` set ops implementation (#4088)",
+  "date": "2026-11-06",
+  "search": [
+   {
+    "name": "Selector._with_set_op",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from narwhals.selectors import Selector",
+      "code": "result = Selector()._with_set_op(0, 0)",
+      "pkg": ""
+     },
+     "old": "AttributeError: 'Selector' object has no attribute '_with_set_op'",
+     "new": "Expr: 0(0)",
+     "odd": true
+    }
+   }
+  ],
+  "bug": false,
+  "why": "Extracting `Selector._with_set_op` for `__or__`, `__and__`, and `__sub__` and delegating the non-`Selector` branches of `__add__`, `__or__`, `__and__`, and `__sub__` to `self._to_expr()._with_binary(...)` constructs the same `Selector` or `Expr` nodes with identical `allow_multi_output` and `str_as_lit` behavior, and the `TYPE_CHECKING`-only `SupportedSetOps` alias is safe at runtime on Python >=3.10 because `from __future__ import annotations` defers annotation evaluation.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 121,
+  "asked": [
+   35,
+   38,
+   27
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "falconry/falcon",
+  "kind": "refactor",
+  "sha": "8b00335499f9c899033b5244763dcee07f9d49aa",
+  "title": "refactor(request): rewrite has_param method to one-liner (#2489)",
+  "date": "2025-07-18",
+  "search": [],
+  "bug": false,
+  "why": "In Python >=3.8 on all platforms, the `in` operator always evaluates membership once and produces an exact `bool` (`True` or `False`) or propagates the exact same exception (such as `TypeError` for an unhashable `name`), so `return name in self._params` behaves identically to `if name in self._params: return True else: return False` for all inputs including empty, missing, and `None` values.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 49,
+  "asked": [
+   16,
+   24
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "falconry/falcon",
+  "kind": "refactor",
+  "sha": "0ce9dd8b4d0e9b21a74917185dc2aec4d9e75f93",
+  "title": "chore: clean up recent contributions before 4.3 release (#2632)",
+  "date": "2026-05-28",
+  "search": [
+   {
+    "name": "Request._deserialize_param_value",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "import falcon\nimport falcon.testing as testing\nheaders = [('Cookie', '\\n            logged_in=no;_gh_sess=eyJzZXXzaW9uX2lkIjoiN2;\\n            tz=Europe/Berlin; _ga =GA1.2.332347814.1422308165;\\n            tz2=Europe/Paris ; _ga2=\"line1\\\\012line2\";\\n            tz3=Europe/Madrid ;_ga3= GA3.2.332347814.1422308165;\\n            _gat=1;\\n            _octo=GH1.1.201722077.1422308165\\n            ')]\nenviron = testing.create_environ(headers=headers)",
+      "code": "result = (falcon.Request(environ))._deserialize_param_value()",
+      "pkg": "tests"
+     },
+     "old": "AttributeError: 'Request' object has no attribute '_deserialize_param_value'",
+     "new": "TypeError: Request._deserialize_param_value() missing 5 required positional arguments: 'name', 'param_value', 'media_type', 'handler', and 'store'",
+     "odd": true
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Calling `Request.get_param_as_media` with a JSON `media_type` (or `media_type=None` when `default_media_type` is JSON) after removing `'application/json'` from `RequestOptions.media_handlers` now crashes with `ValueError` instead of falling back to `_DEFAULT_JSON_HANDLER`, calling it with an unhandled non-JSON `media_type` through `App`/`TestClient` now crashes with an unhandled `ValueError` instead of returning a `500 Internal Server Error` response from `HTTPInternalServerError`, and `HTTPInvalidParam` error descriptions change quotes around `media_type` from double quotes to `repr` single quotes.",
+  "rounds": 1,
+  "proof": {
+   "name": "Request.get_param_as_media",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "import falcon\nimport falcon.testing\nenviron = falcon.testing.create_environ(query_string='payload=%5B1%2C2%5D')\nreq = falcon.Request(environ)\nreq.options.media_handlers.clear()\nresult = req.get_param_as_media('payload')",
+    "pkg": ""
+   },
+   "old": "list: [1, 2]",
+   "new": "ValueError: No media handler is configured for 'application/json'. Please ensure the media type is registered in RequestOptions.media_handlers.",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 93,
+  "asked": [
+   73,
+   77,
+   18
+  ],
+  "note": "True, a missing JSON handler raises ValueError now, and the commit message says that's the point.",
+  "false_alarm": true
+ },
+ {
+  "repo": "python-attrs/cattrs",
+  "kind": "fix",
+  "sha": "354a1419f116c8e001bb01d4823eba71b3732855",
+  "title": "Fix typed deque serialization in the msgspec converter",
+  "date": "2026-11-02",
+  "search": [],
+  "bug": true,
+  "why": "Removing the `is_deque` check in `seq_unstructure_factory` causes `deque` and `deque[T]` (when `T` unstructures via `identity` or `to_builtins`) to return `identity` or `to_builtins` instead of converting to a `list`, leaving `deque` unconverted in `unstructure` and raising `TypeError` in `dumps`/`to_builtins`; additionally, replacing `adapted_fields(base)` with `fields(base)` plus an `attrs_has(type)`-guarded `resolve_types(type)` in `msgspec_attrs_unstructure_factory` leaves string type annotations unresolved on `dataclasses`, so `get_unstructure_hook` looks up a `str` instead of the target type and falls back to `to_builtins`, bypassing custom unstructure hooks on dataclass fields.",
+  "rounds": 1,
+  "proof": {
+   "name": "seq_unstructure_factory",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "from collections import deque\nfrom cattrs.preconf.msgspec import make_converter\nc = make_converter()\nresult = c.dumps(deque([1, 2, 3]), deque[int])",
+    "pkg": ""
+   },
+   "old": "bytes: b'[1,2,3]'",
+   "new": "TypeError: Encoding objects of type collections.deque is unsupported",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 70,
+  "asked": [
+   58,
+   11,
+   91
+  ],
+  "caught": true
+ },
+ {
+  "repo": "python-attrs/cattrs",
+  "kind": "fix",
+  "sha": "304e3700198311c78a5c6993c0ac6f3307a2e28a",
+  "title": "Fix wrong parameter name in namedtuple_dict_structure_factory (#723)",
+  "date": "2026-03-04",
+  "search": [],
+  "bug": true,
+  "why": "Passing `detailed_validation` to `namedtuple_dict_structure_factory` with a value different from `converter.detailed_validation` is silently ignored because `_cattrs_use_detailed_validation` is absorbed by `**kwargs` in `make_dict_structure_fn_from_attrs` instead of setting `_cattrs_detailed_validation`, so structuring invalid, missing-key, or extra-key dictionary inputs into a `NamedTuple` raises `ClassValidationError` instead of the direct `ValueError`/`KeyError`/`ForbiddenExtraKeysError` (or vice versa).",
+  "rounds": 1,
+  "proof": {
+   "name": "namedtuple_dict_structure_factory",
+   "kind": "now raises a different error",
+   "case": {
+    "setup": "",
+    "code": "from typing import NamedTuple\nfrom cattrs import Converter\nfrom cattrs.cols import namedtuple_dict_structure_factory\n\nclass Point(NamedTuple):\n    x: int\n    y: int\nconverter = Converter(detailed_validation=True)\nconverter.register_structure_hook(Point, namedtuple_dict_structure_factory(Point, converter, False))\nresult = converter.structure({}, Point)",
+    "pkg": ""
+   },
+   "old": "KeyError: 'x'",
+   "new": "ClassValidationError: While structuring Point (2 sub-exceptions)",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 64,
+  "asked": [
+   55,
+   9,
+   68
+  ],
+  "caught": true
+ },
+ {
+  "repo": "ipython/ipython",
+  "kind": "fix",
+  "sha": "129516d9fb5f7798cf525f1a8d47cd807c23acb7",
+  "title": "Fix lazy magic lookup resolving the wrong provider per kind (#15387)",
+  "date": "2026-10-22",
+  "search": [
+   {
+    "name": "MagicsManager.load_lazy",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from IPython.core.magic import MagicsManager",
+      "code": "result = MagicsManager().load_lazy('ab cd', 'ab cd')",
+      "pkg": ""
+     },
+     "old": "KeyError: 'ab cd'",
+     "new": "TypeError: MagicsManager.load_lazy() takes 2 positional arguments but 3 were given",
+     "odd": true
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Registering the same magic name lazily for both `\"line\"` and `\"cell\"` with different providers (or calling `load_lazy(magic_name, magic_kind)` with a kind argument) breaks because `lazy_magics` only keeps the last spec, `load_lazy` no longer accepts `magic_kind` and always prefers the `\"line\"` placeholder, `_MagicsRegistry.__missing__` and `load_all_lazy_magics` no longer inspect the per-kind placeholders and `__missing__` breaks after the first matching suffix, and `find` drops the stale placeholder and returns `None` instead of loading the `\"cell\"` provider or raising `UsageError` when a lazy provider does not implement the requested kind.",
+  "rounds": 1,
+  "proof": {
+   "name": "_MagicsRegistry.__missing__",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "from IPython.core.interactiveshell import InteractiveShell\nfrom IPython.core.magic import MagicsManager\nmm = MagicsManager(shell=InteractiveShell())\nmm.register_lazy('timeit', 'IPython.core.magics.execution:ExecutionMagics', 'cell')\nresult = mm.load_lazy('timeit', 'cell')",
+    "pkg": ""
+   },
+   "old": "NoneType: None",
+   "new": "TypeError: MagicsManager.load_lazy() takes 2 positional arguments but 3 were given",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 126,
+  "asked": [
+   64,
+   106,
+   59
+  ],
+  "caught": true
+ },
+ {
+  "repo": "ipython/ipython",
+  "kind": "refactor",
+  "sha": "ad31011d9004462b30868121a16c2f02a19041fe",
+  "title": "Refactor banner property logic (#15314)",
+  "date": "2026-07-24",
+  "search": [],
+  "bug": false,
+  "why": "Nothing goes wrong on any supported Python version or platform because InteractiveShell.banner1 defaults to the exact default_banner object, so changing banner is self.banner1 to banner is default_banner preserves behavior for default banners while fixing the tautological check that previously overwrote custom banner1 values whenever SOURCE_DATE_EPOCH was set.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 57,
+  "asked": [
+   48,
+   56
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "tornadoweb/tornado",
+  "kind": "fix",
+  "sha": "b750522e7567af5db44a9ab7dedb2f89e056877c",
+  "title": "Fix urlencoded body parsing to not match media types sharing its prefix",
+  "date": "2026-10-26",
+  "search": [
+   {
+    "name": "parse_body_arguments",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "import copy\nimport logging\nimport pickle\nfrom tornado.escape import native_str, utf8\nfrom tornado.httputil import HTTPFile, HTTPHeaders, HTTPInputError, HTTPServerRequest, ParseMultipartConfig, RequestStartLine, _DEFAULT_PARSE_BODY_CONFIG, _parse_header, parse_body_arguments, parse_cookie, parse_multipart_form_data\nfrom tornado.log import gen_log\nfrom tornado.test.util import TestCase, assert_linear_scaling, assert_memory_budget, ignore_deprecation, skipNotCPython\ndef form_data_args() -> tuple[dict[str, list[bytes]], dict[str, list[HTTPFile]]]:\n    \"\"\"Return two empty dicts suitable for use with parse_multipart_form_data.\n\n    mypy insists on type annotations for dict literals, so this lets us avoid\n    the verbose types throughout this test.\n    \"\"\"\n    return ({}, {})\nclass UrlEncodedDataTest(TestCase):\n\n    def test_urlencoded_data(self):\n        data = b'a=1&b=2&a=3'\n        args, files = form_data_args()\n        parse_body_arguments('application/x-www-form-urlencoded', data, args, files)\n        self.assertEqual(args['a'], [b'1', b'3'])\n        self.assertEqual(args['b'], [b'2'])\n        self.assertEqual(files, {})\n\n    def test_max_arguments(self):\n        data = b''.join((b'a=1&' for _ in range(1001)))\n        args, files = form_data_args()\n        with self.assertRaises(HTTPInputError) as cm:\n            parse_body_arguments('application/x-www-form-urlencoded', data, args, files)\n        self.assertIn('Max number of fields exceeded', str(cm.exception))\nclass MultipartFormDataTest(TestCase):\n\n    def test_file_upload(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'1234', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], 'ab.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_unquoted_names(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=files; filename=ab.txt\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'1234', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], 'ab.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_special_filenames(self):\n        filenames = ['a;b.txt', 'a\"b.txt', 'a\";b.txt', 'a;\"b.txt', 'a\";\";.txt', 'a\\\\\"b.txt', 'a\\\\b.txt', 'a b.txt', 'a\\tb.txt']\n        for filename in filenames:\n            logging.debug('trying filename %r', filename)\n            str_data = '--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"%s\"\\n\\nFoo\\n--1234--' % filename.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"')\n            data = utf8(str_data.replace('\\n', '\\r\\n'))\n            args, files = form_data_args()\n            parse_multipart_form_data(b'1234', data, args, files)\n            file = files['files'][0]\n            self.assertEqual(file['filename'], filename)\n            self.assertEqual(file['body'], b'Foo')\n\n    def test_invalid_chars(self):\n        filenames = ['a\\rb.txt', 'a\\x00b.txt', 'a\\x08b.txt']\n        for filename in filenames:\n            str_data = '--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"%s\"\\n\\nFoo\\n--1234--' % filename.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"')\n            data = utf8(str_data.replace('\\n', '\\r\\n'))\n            args, files = form_data_args()\n            with self.assertRaises(HTTPInputError) as cm:\n                parse_multipart_form_data(b'1234', data, args, files)\n            self.assertIn('Invalid header value', str(cm.exception))\n\n    def test_non_ascii_filename_rfc5987(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"; filename*=UTF-8\\'\\'%C3%A1b.txt\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'1234', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], '\u00e1b.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_non_ascii_filename_raw(self):\n        data = '--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"\u6d4b\u8bd5.txt\"\\n\\nFoo\\n--1234--'.encode().replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'1234', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], '\u6d4b\u8bd5.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_boundary_starts_and_ends_with_quotes(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'\"1234\"', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], 'ab.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_missing_headers(self):\n        data = b'--1234\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        with self.assertRaises(HTTPInputError, msg='multipart/form-data missing headers'):\n            parse_multipart_form_data(b'1234', data, args, files)\n        self.assertEqual(files, {})\n\n    def test_invalid_content_disposition(self):\n        data = b'--1234\\nContent-Disposition: invalid; name=\"files\"; filename=\"ab.txt\"\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        with self.assertRaises(HTTPInputError, msg='Invalid multipart/form-data'):\n            parse_multipart_form_data(b'1234', data, args, files)\n        self.assertEqual(files, {})\n\n    def test_line_does_not_end_with_correct_line_break(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"\\n\\nFoo--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        with self.assertRaises(HTTPInputError, msg='Invalid multipart/form-data'):\n            parse_multipart_form_data(b'1234', data, args, files)\n        self.assertEqual(files, {})\n\n    def test_content_disposition_header_without_name_parameter(self):\n        data = b'--1234\\nContent-Disposition: form-data; filename=\"ab.txt\"\\n\\nFoo\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        with self.assertRaises(HTTPInputError, msg='multipart/form-data value missing name'):\n            parse_multipart_form_data(b'1234', data, args, files)\n        self.assertEqual(files, {})\n\n    def test_data_after_final_boundary(self):\n        data = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"\\n\\nFoo\\n--1234--\\n'.replace(b'\\n', b'\\r\\n')\n        args, files = form_data_args()\n        parse_multipart_form_data(b'1234', data, args, files)\n        file = files['files'][0]\n        self.assertEqual(file['filename'], 'ab.txt')\n        self.assertEqual(file['body'], b'Foo')\n\n    def test_disposition_param_linear_performance(self):\n\n        def f(n):\n            message = b'--1234\\r\\nContent-Disposition: form-data; ' + b'x=\"' + b';' * n + b'\"; ' + b'name=\"files\"; filename=\"a.txt\"\\r\\n\\r\\nFoo\\r\\n--1234--\\r\\n'\n            args: dict[str, list[bytes]] = {}\n            files: dict[str, list[HTTPFile]] = {}\n            parse_multipart_form_data(b'1234', message, args, files)\n        assert_linear_scaling(f, 1000, 10000, max_ratio=20, msg='Disposition param parsing is not linear')\n\n    @skipNotCPython\n    def test_parse_header_memory_budget(self):\n        header = 'form-data' + '; a=b' * 10000\n        with assert_memory_budget(len(header), max_ratio=60, msg='_parse_header uses too much memory'):\n            _parse_header(header)\n\n    @skipNotCPython\n    def test_multipart_memory_budget(self):\n        part = b'--1234\\r\\nContent-Disposition: form-data; name=\"a\"; filename=\"b\"\\r\\nContent-Type: text/plain\\r\\n\\r\\n\\r\\n'\n        body = part * (ParseMultipartConfig().max_parts - 1) + b'--1234--\\r\\n'\n        args, files = form_data_args()\n        with assert_memory_budget(len(body), max_ratio=10, msg='multipart parsing uses too much memory'):\n            parse_multipart_form_data(b'1234', body, args, files)\n        self.assertEqual(len(files['a']), 99)\n\n    def test_multipart_config(self):\n        boundary = b'1234'\n        body = b'--1234\\nContent-Disposition: form-data; name=\"files\"; filename=\"ab.txt\"\\n\\n--1234--'.replace(b'\\n', b'\\r\\n')\n        config = ParseMultipartConfig()\n        args, files = form_data_args()\n        parse_multipart_form_data(boundary, body, args, files, config=config)\n        self.assertEqual(files['files'][0]['filename'], 'ab.txt')\n        config_no_parts = ParseMultipartConfig(max_parts=0)\n        with self.assertRaises(HTTPInputError) as cm:\n            parse_multipart_form_data(boundary, body, args, files, config=config_no_parts)\n        self.assertIn('too many parts', str(cm.exception))\n        config_small_headers = ParseMultipartConfig(max_part_header_size=10)\n        with self.assertRaises(HTTPInputError) as cm:\n            parse_multipart_form_data(boundary, body, args, files, config=config_small_headers)\n        self.assertIn('header too large', str(cm.exception))\n        config_disabled = ParseMultipartConfig(enabled=False)\n        with self.assertRaises(HTTPInputError) as cm:\n            parse_multipart_form_data(boundary, body, args, files, config=config_disabled)\n        self.assertIn('multipart/form-data parsing is disabled', str(cm.exception))\nclass HTTPHeadersTest(TestCase):\n\n    def test_folding_rejected(self):\n        data = 'Foo: bar\\r\\n\\tasdf'\n        with self.assertRaises(HTTPInputError):\n            HTTPHeaders.parse(data)\n\n    def test_forbidden_ascii_characters(self):\n        for c in range(255):\n            data = f'Foo: bar{chr(c)}baz\\r\\n'\n            if c == 9 or (c >= 32 and c != 127):\n                headers = HTTPHeaders.parse(data)\n                self.assertEqual(headers['Foo'], f'bar{chr(c)}baz')\n            else:\n                self.assertRaises(HTTPInputError, HTTPHeaders.parse, data)\n\n    def test_unicode_newlines(self):\n        newlines = ['\\x85', '\\u2028', '\\u2029']\n        for newline in newlines:\n            for encoding in ['utf8', 'latin1']:\n                try:\n                    try:\n                        encoded = newline.encode(encoding)\n                    except UnicodeEncodeError:\n                        continue\n                    data = b'Cookie: foo=' + encoded + b'bar'\n                    headers = HTTPHeaders.parse(native_str(data.decode('latin1')))\n                    expected = [('Cookie', 'foo=' + native_str(encoded.decode('latin1')) + 'bar')]\n                    self.assertEqual(expected, list(headers.get_all()))\n                except Exception:\n                    gen_log.warning('failed while trying %r in %s', newline, encoding)\n                    raise\n\n    def test_unicode_whitespace(self):\n        whitespace = [(' ', True), ('\\t', True), ('\\xa0', False), ('\\x85', False)]\n        for c, stripped in whitespace:\n            headers = HTTPHeaders.parse('Transfer-Encoding: %schunked' % c)\n            if stripped:\n                expected = [('Transfer-Encoding', 'chunked')]\n            else:\n                expected = [('Transfer-Encoding', '%schunked' % c)]\n            self.assertEqual(expected, list(headers.get_all()))\n\n    def test_optional_cr(self):\n        with self.assertRaises(HTTPInputError):\n            HTTPHeaders.parse('CRLF: crlf\\r\\nLF: lf\\nCR: cr\\rMore: more\\r\\n')\n        headers = HTTPHeaders.parse('CRLF: crlf\\r\\nLF: lf\\nMore: more\\r\\n')\n        self.assertEqual(sorted(headers.get_all()), [('Crlf', 'crlf'), ('Lf', 'lf'), ('More', 'more')])\n\n    def test_copy(self):\n        all_pairs = [('A', '1'), ('A', '2'), ('B', 'c')]\n        h1 = HTTPHeaders()\n        for k, v in all_pairs:\n            h1.add(k, v)\n        h2 = h1.copy()\n        h3 = copy.copy(h1)\n        h4 = copy.deepcopy(h1)\n        for headers in [h1, h2, h3, h4]:\n            self.assertEqual(list(sorted(headers.get_all())), all_pairs)\n        for headers in [h2, h3, h4]:\n            self.assertIsNot(headers, h1)\n            self.assertIsNot(headers.get_list('A'), h1.get_list('A'))\n\n    def test_pickle_roundtrip(self):\n        headers = HTTPHeaders()\n        headers.add('Set-Cookie', 'a=b')\n        headers.add('Set-Cookie', 'c=d')\n        headers.add('Content-Type', 'text/html')\n        pickled = pickle.dumps(headers)\n        unpickled = pickle.loads(pickled)\n        self.assertEqual(sorted(headers.get_all()), sorted(unpickled.get_all()))\n        self.assertEqual(sorted(headers.items()), sorted(unpickled.items()))\n\n    def test_setdefault(self):\n        headers = HTTPHeaders()\n        headers['foo'] = 'bar'\n        self.assertEqual(headers.setdefault('foo', 'baz'), 'bar')\n        self.assertEqual(headers['foo'], 'bar')\n        self.assertEqual(headers.setdefault('quux', 'xyzzy'), 'xyzzy')\n        self.assertEqual(headers['quux'], 'xyzzy')\n        self.assertEqual(sorted(headers.get_all()), [('Foo', 'bar'), ('Quux', 'xyzzy')])\n\n    def test_delitem(self):\n        headers = HTTPHeaders()\n        headers['foo'] = 'bar'\n        del headers['foo']\n        self.assertEqual(sorted(headers.get_all()), [])\n        with self.assertRaises(KeyError):\n            del headers['foo']\n        headers = HTTPHeaders()\n        headers.add('Set-Cookie', 'a=b')\n        headers.add('Set-Cookie', 'c=d')\n        del headers['set-cookie']\n        self.assertEqual(sorted(headers.get_all()), [])\n\n    def test_string(self):\n        headers = HTTPHeaders()\n        headers.add('Foo', '1')\n        headers.add('Foo', '2')\n        headers.add('Foo', '3')\n        headers2 = HTTPHeaders.parse(str(headers))\n        self.assertEqual(headers, headers2)\n\n    def test_invalid_header_names(self):\n        invalid_names = ['', 'foo bar', 'foo\\tbar', 'foo\\nbar', 'foo\\x00bar', 'foo ', ' foo', '\u00e9']\n        for name in invalid_names:\n            headers = HTTPHeaders()\n            with self.assertRaises(HTTPInputError):\n                headers.add(name, 'bar')\n\n    def test_linear_performance(self):\n\n        def f(n):\n            headers = HTTPHeaders()\n            for i in range(n):\n                headers.add('X-Foo', 'bar')\n        assert_linear_scaling(f, 10000, 100000, max_ratio=20, msg='HTTPHeaders.add() does not scale linearly')\n\n    def test_parse_repeated_linear_performance(self):\n\n        def f(n):\n            HTTPHeaders.parse('X: a\\r\\n' * n)\n        assert_linear_scaling(f, 10000, 100000, max_ratio=20, msg='HTTPHeaders.parse() of a repeated header is not linear')\n\n    @skipNotCPython\n    def test_parse_memory_budget(self):\n        data = ''.join((f'X{i}: b\\r\\n' for i in range(8000)))\n        with assert_memory_budget(len(data), max_ratio=30, msg='HTTPHeaders.parse() uses too much memory'):\n            HTTPHeaders.parse(data)\nclass HTTPServerRequestTest(TestCase):\n\n    def test_default_constructor(self):\n        with ignore_deprecation():\n            HTTPServerRequest(method='GET', uri='/')\n        HTTPServerRequest(start_line=RequestStartLine('GET', '/', 'HTTP/1.0'))\n\n    def test_body_is_a_byte_string(self):\n        request = HTTPServerRequest(start_line=RequestStartLine('GET', '/', 'HTTP/1.0'))\n        self.assertIsInstance(request.body, bytes)\n\n    def test_repr_does_not_contain_headers(self):\n        request = HTTPServerRequest(start_line=RequestStartLine('GET', '/', 'HTTP/1.0'), headers=HTTPHeaders({'Canary': ['Coal Mine']}))\n        self.assertNotIn('Canary', repr(request))\n\n    def test_query_arguments_within_limit(self):\n        n = _DEFAULT_PARSE_BODY_CONFIG.urlencoded.max_arguments\n        uri = '/?' + '&'.join(('a=%d' % i for i in range(n)))\n        request = HTTPServerRequest(start_line=RequestStartLine('GET', uri, 'HTTP/1.0'))\n        self.assertEqual(len(request.arguments['a']), n)\n\n    def test_max_query_arguments(self):\n        n = _DEFAULT_PARSE_BODY_CONFIG.urlencoded.max_arguments + 1\n        uri = '/?' + '&'.join(('a=%d' % i for i in range(n)))\n        with self.assertRaises(HTTPInputError) as cm:\n            HTTPServerRequest(start_line=RequestStartLine('GET', uri, 'HTTP/1.0'))\n        self.assertIn('Max number of fields exceeded', str(cm.exception))\nclass ParseCookieTest(TestCase):\n\n    def test_python_cookies(self):\n        \"\"\"\n        Test cases copied from Python's Lib/test/test_http_cookies.py\n        \"\"\"\n        self.assertEqual(parse_cookie('chips=ahoy; vienna=finger'), {'chips': 'ahoy', 'vienna': 'finger'})\n        self.assertEqual(parse_cookie('keebler=\"E=mc2; L=\\\\\"Loves\\\\\"; fudge=\\\\012;\"'), {'keebler': '\"E=mc2', 'L': '\\\\\"Loves\\\\\"', 'fudge': '\\\\012', '': '\"'})\n        self.assertEqual(parse_cookie('keebler=E=mc2'), {'keebler': 'E=mc2'})\n        self.assertEqual(parse_cookie('key:term=value:term'), {'key:term': 'value:term'})\n        self.assertEqual(parse_cookie('a=b; c=[; d=r; f=h'), {'a': 'b', 'c': '[', 'd': 'r', 'f': 'h'})\n\n    def test_cookie_edgecases(self):\n        self.assertEqual(parse_cookie('a=b; Domain=example.com'), {'a': 'b', 'Domain': 'example.com'})\n        self.assertEqual(parse_cookie('a=b; h=i; a=c'), {'a': 'c', 'h': 'i'})\n\n    def test_invalid_cookies(self):\n        \"\"\"\n        Cookie strings that go against RFC6265 but browsers will send if set\n        via document.cookie.\n        \"\"\"\n        self.assertIn('django_language', parse_cookie('abc=def; unnamed; django_language=en').keys())\n        self.assertEqual(parse_cookie('a=b; \"; c=d'), {'a': 'b', '': '\"', 'c': 'd'})\n        self.assertEqual(parse_cookie('a b c=d e = f; gh=i'), {'a b c': 'd e = f', 'gh': 'i'})\n        self.assertEqual(parse_cookie('a   b,c<>@:/[]?{}=d  \"  =e,f g'), {'a   b,c<>@:/[]?{}': 'd  \"  =e,f g'})\n        self.assertEqual(parse_cookie('saint=Andr\u00e9 Bessette'), {'saint': native_str('Andr\u00e9 Bessette')})\n        self.assertEqual(parse_cookie('  =  b  ;  ;  =  ;   c  =  ;  '), {'': 'b', 'c': ''})\n\n    def test_unquote(self):\n        cases = [('a=\"b=\\\\\"\"', 'b=\"'), ('a=\"b=\\\\\\\\\"', 'b=\\\\'), ('a=\"b=\\\\=\"', 'b=='), ('a=\"b=\\\\n\"', 'b=n'), ('a=\"b=\\\\042\"', 'b=\"'), ('a=\"b=\\\\134\"', 'b=\\\\'), ('a=\"b=\\\\377\"', 'b=\u00ff'), ('a=\"b=\\\\400\"', 'b=400'), ('a=\"b=\\\\42\"', 'b=42'), ('a=\"b=\\\\\\\\042\"', 'b=\\\\042'), ('a=\"b=\\\\\\\\134\"', 'b=\\\\134'), ('a=\"b=\\\\\\\\\\\\\"\"', 'b=\\\\\"'), ('a=\"b=\\\\\\\\\\\\042\"', 'b=\\\\\"'), ('a=\"b=\\\\134\\\\\"\"', 'b=\\\\\"'), ('a=\"b=\\\\134\\\\042\"', 'b=\\\\\"')]\n        for encoded, decoded in cases:\n            with self.subTest(encoded):\n                c = parse_cookie(encoded)\n                self.assertEqual(c['a'], decoded)\n\n    def test_unquote_large(self):\n        n = 100000\n        for encoded in ('\\\\\\\\', '\\\\134'):\n            with self.subTest(encoded):\n                data = 'a=\"b=' + encoded * n + '\"'\n                value = parse_cookie(data)['a']\n                self.assertEqual(value[:3], 'b=\\\\')\n                self.assertEqual(value[-3:], '\\\\\\\\\\\\')\n                self.assertEqual(len(value), n + 2)\n\n    def test_unquote_linear_performance(self):\n        for encoded in ('\\\\\\\\', '\\\\134'):\n            with self.subTest(encoded):\n                assert_linear_scaling(lambda n: parse_cookie('a=\"b=' + encoded * n + '\"'), 1000, 10000, max_ratio=20, msg='Cookie unquoting is not linear')\n\n    @skipNotCPython\n    def test_parse_memory_budget(self):\n        data = ''.join((f'{i}=;' for i in range(10000)))\n        with assert_memory_budget(len(data), max_ratio=30, msg='parse_cookie() uses too much memory'):\n            parse_cookie(data)\ndata = b''.join((b'a=1&' for _ in range(1001)))\nargs, files = form_data_args()",
+      "code": "result = parse_body_arguments(' application/x-www-form-urlencoded\\n', data, args, files)",
+      "pkg": "tornado.test"
+     },
+     "old": "HTTPInputError: Invalid x-www-form-urlencoded body: Max number of fields exceeded",
+     "new": "NoneType: None",
+     "odd": false
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Replacing `content_type.split(\";\", 1)[0].strip() == \"application/x-www-form-urlencoded\"` with `content_type.startswith(\"application/x-www-form-urlencoded\")` causes `parse_body_arguments` to parse bodies for invalid types sharing that prefix (such as `\"application/x-www-form-urlencodedgarbage\"`, or raise `HTTPInputError` if they have `Content-Encoding` or invalid bodies) and to stop parsing valid bodies when `content_type` has leading whitespace (such as `\" application/x-www-form-urlencoded\"`), on all supported Python versions and platforms.",
+  "rounds": 1,
+  "proof": {
+   "name": "parse_body_arguments",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from tornado.httputil import parse_body_arguments\narguments = {}\nparse_body_arguments(' application/x-www-form-urlencoded', b'a=1', arguments, {})\nresult = arguments",
+    "pkg": ""
+   },
+   "old": "dict: {'a': [b'1']}",
+   "new": "dict: {}",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 29,
+  "asked": [
+   18,
+   24,
+   10
+  ],
+  "caught": true
+ },
+ {
+  "repo": "python-attrs/cattrs",
+  "kind": "refactor",
+  "sha": "e1ad8cd9528eea8e1d7c049edc4421515bf8a9f1",
+  "title": "Support `annotationlib.ForwardRef`",
+  "date": "2026-04-01",
+  "search": [],
+  "bug": true,
+  "why": "On Python 3.14+ (where `annotationlib.ForwardRef` exists and `typing.ForwardRef` aliases it), `Converter.__init__` registers `lambda t: self.get_structure_hook(t.evaluate())` for `AnnotationForwardRef`, so `Converter.structure` still passes the unevaluated `ForwardRef` `t` as the target type argument to the resolved hook; while `_structure_optional` was patched to call `union.evaluate()`, hooks for other types (such as `int`, `Path`, `tuple[int, str]`, or `ForwardRef('int') | None`) still receive the `ForwardRef` and crash with `TypeError` or `AttributeError` (breaking calls that previously succeeded via `structure_fallback_factory`), and both the structure and unstructure `AnnotationForwardRef` factories eagerly call `t.evaluate()` so unresolvable `ForwardRef`s crash with `NameError` instead of reaching `structure_fallback_factory` or `unstructure_fallback_factory`.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 261,
+  "asked": [
+   133,
+   144,
+   92,
+   25
+  ],
+  "note": "Tried by hand on Python 3.14: structuring to a bare ForwardRef('int') crashes with TypeError, but it raised an error before the change too.",
+  "false_alarm": true
+ },
+ {
+  "repo": "tornadoweb/tornado",
+  "kind": "refactor",
+  "sha": "795784b514730e04fad5434f810ba430aa295d46",
+  "title": "Rename check_allowed_origin setting to xsrf_protection",
+  "date": "2026-09-17",
+  "search": [],
+  "bug": true,
+  "why": "Applications configured with check_allowed_origin=True silently stop blocking cross-origin non-safe requests (such as a POST with Sec-Fetch-Site: cross-site or a disallowed Origin) and return 200 instead of 403 because _cross_origin_protection now reads settings.get(\"xsrf_protection\") instead of settings.get(\"check_allowed_origin\"), while applications configured with xsrf_protection=True now reject those requests with 403 instead of 200.",
+  "rounds": 1,
+  "proof": {
+   "name": "RequestHandler._cross_origin_protection",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import asyncio\nimport tornado.httpclient\nimport tornado.httpserver\nimport tornado.netutil\nimport tornado.web\n\nclass Handler(tornado.web.RequestHandler):\n\n    def post(self):\n        self.write('ok')\n\nasync def main():\n    app = tornado.web.Application([('/', Handler)], xsrf_protection=True)\n    sockets = tornado.netutil.bind_sockets(0, '127.0.0.1')\n    server = tornado.httpserver.HTTPServer(app)\n    server.add_sockets(sockets)\n    port = sockets[0].getsockname()[1]\n    client = tornado.httpclient.AsyncHTTPClient()\n    resp = await client.fetch(f'http://127.0.0.1:{port}/', method='POST', body='', headers={'Sec-Fetch-Site': 'cross-site'}, raise_error=False)\n    client.close()\n    server.stop()\n    await server.close_all_connections()\n    return resp.code\nresult = asyncio.run(main())",
+    "pkg": ""
+   },
+   "old": "int: 200",
+   "new": "int: 403",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 81,
+  "asked": [
+   37,
+   53,
+   14
+  ],
+  "note": "True, the setting has a new name. That is the commit.",
+  "false_alarm": true
+ },
+ {
+  "repo": "tornadoweb/tornado",
+  "kind": "refactor",
+  "sha": "c436655ca767595d0ceb5cc77475a554144c330e",
+  "title": "Reorganise CSRF/XSRF protection code",
+  "date": "2026-09-17",
+  "search": [],
+  "bug": true,
+  "why": "`RequestHandler.check_allowed_origin` changed from `(self) -> None` to `(self, origin: str) -> bool` and stopped lowercasing `Origin`, so calling `self.check_allowed_origin()` or overriding `check_allowed_origin(self)` in a subclass raises `TypeError` (HTTP 500 instead of 200), a mixed-case `Origin` header like `\"https://Example.com\"` against `allowed_origins=[\"https://example.com\"]` returns 403 instead of 200, and `match`/`case` fails with `SyntaxError` on Python < 3.10 if any `< 3.10` version is still supported.",
+  "rounds": 1,
+  "proof": {
+   "name": "RequestHandler._cross_origin_protection",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import asyncio\nimport tornado.httpclient\nimport tornado.httpserver\nimport tornado.testing\nimport tornado.web\n\nclass MainHandler(tornado.web.RequestHandler):\n\n    def post(self):\n        self.check_allowed_origin()\n        self.write('ok')\n\nasync def run():\n    app = tornado.web.Application([('/', MainHandler)])\n    server = tornado.httpserver.HTTPServer(app)\n    sock, port = tornado.testing.bind_unused_port()\n    server.add_sockets([sock])\n    client = tornado.httpclient.AsyncHTTPClient()\n    resp = await client.fetch(f'http://127.0.0.1:{port}/', method='POST', body='', headers={'Sec-Fetch-Site': 'same-origin'}, raise_error=False)\n    client.close()\n    server.stop()\n    return resp.code\nresult = asyncio.run(run())",
+    "pkg": ""
+   },
+   "old": "int: 200",
+   "new": "int: 500",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 117,
+  "asked": [
+   55,
+   56,
+   20
+  ],
+  "note": "True, check_allowed_origin takes an argument now. Done on purpose, before the setting was released.",
+  "false_alarm": true
+ },
+ {
+  "repo": "pdfminer/pdfminer.six",
+  "kind": "fix",
+  "sha": "da9c99e6e15032eed8fa31f50eefb9f9bb4156ff",
+  "title": "fix: detect circular xref table references (#1254)",
+  "date": "2026-03-12",
+  "search": [],
+  "bug": true,
+  "why": "Removing `self._xrefpos` tracking from `PDFDocument.__init__` and `PDFDocument.read_xref_from` causes any PDF with a circular xref chain (via `/Prev` or `/XRefStm`) to recurse infinitely and crash with `RecursionError` instead of raising `PDFNoValidXRef`, which `PDFDocument.__init__` previously caught so the document could still load.",
+  "rounds": 1,
+  "proof": {
+   "name": "PDFDocument.__init__",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "from io import BytesIO\nfrom pdfminer.pdfdocument import PDFDocument\nfrom pdfminer.pdfparser import PDFParser\nbody = b'%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n2 0 obj\\n<< /Type /Pages /Count 0 /Kids [] >>\\nendobj\\n'\nxref_pos = len(body)\nobj1_pos = body.index(b'1 0 obj')\nobj2_pos = body.index(b'2 0 obj')\nxref = f'xref\\n0 3\\n0000000000 65535 f \\n{obj1_pos:010d} 00000 n \\n{obj2_pos:010d} 00000 n \\ntrailer\\n<< /Size 3 /Root 1 0 R /Prev {xref_pos} >>\\nstartxref\\n{xref_pos}\\n%%EOF\\n'.encode('ascii')\ndoc = PDFDocument(PDFParser(BytesIO(body + xref)))\nresult = sorted(doc.catalog)",
+    "pkg": ""
+   },
+   "old": "list: ['Pages', 'Type']",
+   "new": "RecursionError: maximum recursion depth exceeded",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 57,
+  "asked": [
+   38,
+   42,
+   8
+  ],
+  "caught": true
+ },
+ {
+  "repo": "fastapi/typer",
+  "kind": "refactor",
+  "sha": "0b8fa09bb6b5ed5f9ed5e26c0e8a7c4eb984226d",
+  "title": "\u2728 Allow annotated parsing with a subclass of `Path` (#1183)",
+  "date": "2025-08-30",
+  "search": [],
+  "bug": false,
+  "why": "Returning `value` directly when `isinstance(value, Path)` is true preserves `Path` subclasses while keeping identical results for `None`, `str`, `PurePath`, and standard `Path` inputs across all supported Python versions and platforms.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 45,
+  "asked": [
+   34,
+   44
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "fastapi/typer",
+  "kind": "fix",
+  "sha": "1edb5992937bd777bd8dddc0c72d9bb66534dada",
+  "title": "\ud83d\udc1b Fix `TYPER_USE_RICH` parsing to allow disabling Rich completely (#1539)",
+  "date": "2026-02-13",
+  "search": [],
+  "bug": true,
+  "why": "Removing `parse_boolean_env_var` from `typer/utils.py` breaks callers importing `typer.utils.parse_boolean_env_var` with `ImportError`, and replacing `parse_boolean_env_var(os.getenv(\"TYPER_USE_RICH\"), default=True)` with `os.getenv(\"TYPER_USE_RICH\", True)` in `typer/core.py` treats falsy environment strings like `\"0\"` or `\"false\"` as truthy strings (`HAS_RICH` becomes the string and `DEFAULT_MARKUP_MODE` becomes `\"rich\"` instead of `None`) while treating `\"\"` as falsy (`DEFAULT_MARKUP_MODE` becomes `None` instead of `\"rich\"`).",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 69,
+  "asked": [
+   32,
+   36,
+   22,
+   11
+  ],
+  "caught": true
+ },
+ {
+  "repo": "celery/kombu",
+  "kind": "fix",
+  "sha": "f2f076e82333df4bafb7139c211abbdedf8d2d66",
+  "title": "fix(utils): treat writes as uses in LRUCache (#2763)",
+  "date": "2026-12-14",
+  "search": [
+   {
+    "name": "LRUCache.__init__",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from kombu.utils.functional import LRUCache",
+      "code": "result = LRUCache(limit=-100).values()",
+      "pkg": "t.unit.utils"
+     },
+     "old": "ValueError: limit must be non-negative or None, got -100",
+     "new": "generator: generator[]",
+     "odd": false
+    }
+   },
+   {
+    "name": "LRUCache.update",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "import pickle\nfrom unittest.mock import Mock\nimport pytest\nfrom kombu.utils import functional as utils\nfrom kombu.utils.functional import LRUCache\nclass test_shufflecycle:\n\n    def test_shuffles(self):\n        prev_repeat, utils.repeat = (utils.repeat, Mock())\n        try:\n            utils.repeat.return_value = list(range(10))\n            values = {'A', 'B', 'C'}\n            cycle = utils.shufflecycle(values)\n            seen = set()\n            for i in range(10):\n                next(cycle)\n            utils.repeat.assert_called_with(None)\n            assert seen.issubset(values)\n            with pytest.raises(StopIteration):\n                next(cycle)\n                next(cycle)\n        finally:\n            utils.repeat = prev_repeat\nclass test_LRUCache:\n\n    def test_expires(self):\n        limit = 100\n        x = LRUCache(limit=limit)\n        slots = list(range(limit * 2))\n        for i in slots:\n            x[i] = i\n        assert list(x.keys()) == list(slots[limit:])\n        assert x.items()\n        assert x.values()\n\n    def test_is_pickleable(self):\n        x = LRUCache(limit=10)\n        x.update(luke=1, leia=2)\n        y = pickle.loads(pickle.dumps(x))\n        assert y.limit == y.limit\n        assert y == x\n\n    def test_update_expires(self):\n        limit = 100\n        x = LRUCache(limit=limit)\n        slots = list(range(limit * 2))\n        for i in slots:\n            x.update({i: i})\n        assert list(x.keys()) == list(slots[limit:])\n\n    def test_least_recently_used(self):\n        x = LRUCache(3)\n        x[1], x[2], x[3] = (1, 2, 3)\n        assert list(x.keys()), [1, 2 == 3]\n        x[4], x[5] = (4, 5)\n        assert list(x.keys()), [3, 4 == 5]\n        x[3]\n        x[6] = 6\n        assert list(x.keys()), [5, 3 == 6]\n        x[7] = 7\n        assert list(x.keys()), [3, 6 == 7]\n\n    def test_setitem_existing_key_does_not_evict(self):\n        x = LRUCache(limit=3)\n        x['a'], x['b'], x['c'] = (1, 2, 3)\n        x['c'] = 30\n        assert list(x.items()) == [('a', 1), ('b', 2), ('c', 30)]\n        assert len(x) == 3\n\n    def test_setitem_new_key_evicts_least_recently_used(self):\n        x = LRUCache(limit=2)\n        x['a'], x['b'] = (1, 2)\n        x['c'] = 3\n        assert list(x.items()) == [('b', 2), ('c', 3)]\n\n    def test_update_larger_than_cache_size(self):\n        x = LRUCache(2)\n        x.update({x: x for x in range(100)})\n        assert list(x.keys()), [98 == 99]\n\n    def test_copy(self):\n        x = LRUCache(limit=2)\n        x.update(a=1, b=2)\n        y = x.copy()\n        assert y.limit == 2\n        assert list(y.keys()) == ['a', 'b']\n        y['c'] = 3\n        assert list(y.keys()) == ['b', 'c']\n        assert list(x.keys()) == ['a', 'b']\n        assert y.popitem(last=False) == ('b', 2)\n\n    def test_copy_module(self):\n        import copy\n        x = LRUCache(limit=2)\n        x.update(a=1, b=2)\n        y = copy.copy(x)\n        assert isinstance(y, LRUCache)\n        assert y.limit == 2\n        assert y.mutex is not x.mutex\n        assert y.data is not x.data\n        y['c'] = 3\n        assert list(y.keys()) == ['b', 'c']\n        assert list(x.keys()) == ['a', 'b']\n\n    def test_or(self):\n        x = LRUCache(limit=2)\n        x.update(a=1, b=2)\n        y = x | {'c': 3}\n        assert isinstance(y, LRUCache)\n        assert y.limit == 2\n        assert list(y.items()) == [('b', 2), ('c', 3)]\n        y['d'] = 4\n        assert list(y.keys()) == ['c', 'd']\n        assert list(x.keys()) == ['a', 'b']\n\n    def test_ror(self):\n        x = LRUCache(limit=2)\n        x.update(b=2, c=3)\n        y = {'a': 1} | x\n        assert isinstance(y, LRUCache)\n        assert y.limit == 2\n        assert list(y.items()) == [('b', 2), ('c', 3)]\n\n    def test_or_non_mapping(self):\n        x = LRUCache(limit=2)\n        with pytest.raises(TypeError):\n            x | 1\n        with pytest.raises(TypeError):\n            1 | x\n\n    def test_ior(self):\n        x = LRUCache(limit=2)\n        x.update(a=1, b=2)\n        x |= {'c': 3}\n        assert isinstance(x, LRUCache)\n        assert list(x.items()) == [('b', 2), ('c', 3)]\n\n    def test_items(self):\n        c = LRUCache()\n        c.update(a=1, b=2, c=3)\n        assert list(c.items())\n\n    def test_incr(self):\n        c = LRUCache()\n        c.update(a='1')\n        c.incr('a')\n        assert c['a'] == '2'\nlimit = 100",
+      "code": "result = -LRUCache(limit=-limit).update()",
+      "pkg": "t.unit.utils"
+     },
+     "old": "ValueError: limit must be non-negative or None, got -100",
+     "new": "KeyError: 'dictionary is empty'",
+     "odd": false
+    }
+   },
+   {
+    "name": "LRUCache.__setitem__",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from kombu.utils.functional import LRUCache",
+      "code": "result = LRUCache(limit=-1).__setitem__(-1, 0)",
+      "pkg": "t.unit.utils"
+     },
+     "old": "ValueError: limit must be non-negative or None, got -1",
+     "new": "StopIteration: ",
+     "odd": false
+    }
+   },
+   {
+    "name": "LRUCache.incr",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from kombu.utils.functional import LRUCache",
+      "code": "result = LRUCache(limit=-100).incr(0)",
+      "pkg": "t.unit.utils"
+     },
+     "old": "ValueError: limit must be non-negative or None, got -100",
+     "new": "KeyError: 0",
+     "odd": false
+    }
+   }
+  ],
+  "bug": true,
+  "why": "Overwriting an existing key via `LRUCache.__setitem__` (`cache[key] = value`) or `LRUCache.update` (and `|` / `|=` which call `update`) updates `OrderedDict` in place instead of moving the key to the most-recently-used end, so iteration order is wrong and subsequent inserts evict the recently updated key; additionally, `LRUCache.__init__` no longer rejects negative `limit` values with `ValueError`, causing later inserts or updates to fail with `StopIteration` or `KeyError`.",
+  "rounds": 1,
+  "proof": {
+   "name": "LRUCache.__init__",
+   "kind": "now raises a different error",
+   "case": {
+    "setup": "",
+    "code": "from kombu.utils.functional import LRUCache\ncache = LRUCache(-1)\ncache['a'] = 1\nresult = list(cache.items())",
+    "pkg": ""
+   },
+   "old": "ValueError: limit must be non-negative or None, got -1",
+   "new": "StopIteration: ",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 77,
+  "asked": [
+   40,
+   57,
+   18
+  ],
+  "caught": true
+ },
+ {
+  "repo": "graphql-python/graphql-core",
+  "kind": "fix",
+  "sha": "39e7246d381d342b317bfe2cc4073454ab5fc414",
+  "title": "fix: settle owned execution tasks when consumers are cancelled (#323)",
+  "date": "2026-11-17",
+  "search": [],
+  "bug": true,
+  "why": "Removing `except CancelledError:` around `await wait(..., return_when=FIRST_COMPLETED)` in `Executor.with_abort_signal`, `Executor.with_aborted_execution_error`, and `IncrementalPublisher._subscribe` leaves the inner `task` / `next_batch` uncancelled and unawaited when the outer coroutine is cancelled (because `asyncio.wait` does not cancel its input futures on cancellation), so when an operation has an un-aborted `abort_signal` and is either cancelled externally or has a sibling non-null field fail, in-flight resolvers continue running in the background instead of being cancelled.",
+  "rounds": 1,
+  "proof": {
+   "name": "Executor.with_abort_signal",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import asyncio\nfrom graphql import build_schema, graphql\nfrom graphql.pyutils import AbortController\n\nasync def main():\n    events = []\n\n    async def resolve_slow(root, info):\n        await asyncio.sleep(0.05)\n        events.append('slow_finished')\n        return 'ok'\n    schema = build_schema('type Query { slow: String }')\n    schema.query_type.fields['slow'].resolve = resolve_slow\n    controller = AbortController()\n    task = asyncio.create_task(graphql(schema, '{ slow }', abort_signal=controller.signal))\n    await asyncio.sleep(0.01)\n    task.cancel()\n    await asyncio.sleep(0.08)\n    return (task.cancelled(), events)\nresult = asyncio.run(main())",
+    "pkg": ""
+   },
+   "old": "tuple: (True, [])",
+   "new": "tuple: (True, ['slow_finished'])",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 136,
+  "asked": [
+   108,
+   10,
+   128
+  ],
+  "caught": true
+ },
+ {
+  "repo": "graphql-python/graphql-core",
+  "kind": "refactor",
+  "sha": "40250062e0737e21813778526c79b7988e2f1507",
+  "title": "refactor(validation): make unordered pair lookup independent of key order",
+  "date": "2026-11-06",
+  "search": [
+   {
+    "name": "PairSet.has",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from graphql.validation.rules.overlapping_fields_can_be_merged import PairSet",
+      "code": "result = PairSet().has(PairSet(), '', True)",
+      "pkg": ""
+     },
+     "old": "TypeError: '<' not supported between instances of 'PairSet' and 'str'",
+     "new": "bool: False",
+     "odd": true
+    }
+   },
+   {
+    "name": "PairSet._has_ordered",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from graphql.validation.rules.overlapping_fields_can_be_merged import PairSet",
+      "code": "result = PairSet()._has_ordered('', '', True)",
+      "pkg": ""
+     },
+     "old": "AttributeError: 'PairSet' object has no attribute '_has_ordered'",
+     "new": "bool: False",
+     "odd": true
+    }
+   },
+   {
+    "name": "PairSet.add",
+    "hit": {
+     "kind": "used to raise an error, now returns",
+     "case": {
+      "setup": "from graphql.validation.rules.overlapping_fields_can_be_merged import PairSet",
+      "code": "result = PairSet().add(False, '', True)",
+      "pkg": ""
+     },
+     "old": "TypeError: '<' not supported between instances of 'bool' and 'str'",
+     "new": "NoneType: None",
+     "odd": true
+    }
+   }
+  ],
+  "bug": false,
+  "why": "No input goes wrong: removing the `a < b` ordering in `PairSet.add` and checking both `(a, b)` and `(b, a)` via `PairSet._has_ordered` in `PairSet.has` preserves the symmetric lookup and exclusivity-superset semantics whenever callers check `has` before `add` (as `OverlappingFieldsCanBeMergedRule` always does), and only avoids `TypeError` on non-orderable keys without affecting any Python >=3.10 behavior.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 140,
+  "asked": [
+   49,
+   60,
+   79
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "graphql-python/graphql-core",
+  "kind": "refactor",
+  "sha": "d21bcf874a3fe919d023a5838c2b985a7c753739",
+  "title": "refactor: account for subscription field collection",
+  "date": "2026-11-06",
+  "search": [
+   {
+    "name": "collect_fields",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from graphql.execution.collect_fields import collect_fields",
+      "code": "result = collect_fields(-1, '', None, -1, -1, hide_suggestions=True, forbid_skip_and_include=True, on_selection_set=None)",
+      "pkg": ""
+     },
+     "old": "TypeError: collect_fields() got an unexpected keyword argument 'on_selection_set'",
+     "new": "AttributeError: 'int' object has no attribute 'selection_set'",
+     "odd": true
+    }
+   },
+   {
+    "name": "SingleFieldSubscriptionsRule.spend_selection_set_work",
+    "hit": {
+     "kind": "now raises a different error",
+     "case": {
+      "setup": "from graphql.validation.rules.single_field_subscriptions import SingleFieldSubscriptionsRule",
+      "code": "result = SingleFieldSubscriptionsRule('a').spend_selection_set_work()",
+      "pkg": ""
+     },
+     "old": "AttributeError: 'SingleFieldSubscriptionsRule' object has no attribute 'spend_selection_set_work'",
+     "new": "TypeError: SingleFieldSubscriptionsRule.spend_selection_set_work() missing 1 required positional argument: 'selection_set'",
+     "odd": true
+    }
+   }
+  ],
+  "bug": false,
+  "why": "`collect_fields` and `CollectFieldsContext` add an optional `on_selection_set` callback defaulting to `None`, and `SingleFieldSubscriptionsRule` only uses it to charge `context.spend_fragment_work` for visited selections, directives, and `@defer` arguments without changing collected fields or validation results for valid inputs.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 131,
+  "asked": [
+   54,
+   62,
+   68
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "fsspec/filesystem_spec",
+  "kind": "fix",
+  "sha": "53264a4ceda12596dd890c3638aa37174066c548",
+  "title": "Fix stale block metadata after cache eviction (#2240)",
+  "date": "2026-11-26",
+  "search": [],
+  "bug": true,
+  "why": "Calling `CacheMetadata.pop_file` (or `CachingFileSystem.pop_from_cache`) on a `path` after metadata has already been saved to disk (`os.path.exists(fn)` is true in `CacheMetadata.save`) pops `path` from `self.cached_files[-1]` and calls `self.save()`, which reloads the existing metadata file from disk (still containing `path`), merges `self.cached_files[-1]` into it without removing `path`, writes `path` back to disk, and overwrites `self.cached_files[-1]` with the reloaded dict\u2014leaving `path` in metadata while `pop_from_cache` deletes the cached file with `os.remove(fn)`, so later `pop_file` calls still return `fn` instead of `None` and later `open` or `pop_from_cache` calls fail with `FileNotFoundError`.",
+  "rounds": 1,
+  "proof": {
+   "name": "CacheMetadata.pop_file",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import os\nimport tempfile\nfrom fsspec.implementations.cache_metadata import CacheMetadata\ncache_dir = tempfile.mkdtemp()\ncached_file = os.path.join(cache_dir, 'item')\nwith open(cached_file, 'wb') as f:\n    f.write(b'data')\nmeta = CacheMetadata([cache_dir])\nmeta.update_file('remote/item', {'fn': cached_file, 'blocks': True, 'time': 9999999999.0, 'uid': 'u1'})\nmeta.save()\nfirst = meta.pop_file('remote/item')\nsecond = meta.pop_file('remote/item')\nresult = (first == cached_file, second is None)",
+    "pkg": ""
+   },
+   "old": "tuple: (True, True)",
+   "new": "tuple: (True, False)",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 71,
+  "asked": [
+   60,
+   69,
+   8
+  ],
+  "caught": true
+ },
+ {
+  "repo": "fsspec/filesystem_spec",
+  "kind": "refactor",
+  "sha": "971c43d284461c38177b0ff512f21057c20936b0",
+  "title": "Keep DBFS importable without an undeclared typing dependency (#2385)",
+  "date": "2026-10-28",
+  "search": [],
+  "bug": false,
+  "why": "Removing the `typing_extensions.override` import and `@override` decorator from `DatabricksFileSystem._ls_from_cache` only omits setting `__override__` on that method and does not change runtime behavior, caching, inheritance, or Python >=3.10 compatibility for any input.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 52,
+  "asked": [
+   29,
+   32
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "twisted/twisted",
+  "kind": "refactor",
+  "sha": "905ddc3a235ea0554330d50f8dc8ececc6c89498",
+  "title": "clean up redundant @type declarations (and also phantom nonexistent attributes?)",
+  "date": "2026-11-22",
+  "search": [],
+  "bug": false,
+  "why": "Only docstring lines and type annotations (which are deferred strings under `from __future__ import annotations` on class/method definitions and unevaluated at runtime inside `H2Connection.__init__`) changed, so all runtime attribute values, method behaviors, and initialization remain identical across all supported Python versions and platforms.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [
+   "ModuleNotFoundError: No module named 'h2'"
+  ],
+  "seconds": 45,
+  "asked": [
+   25,
+   34
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "twisted/twisted",
+  "kind": "fix",
+  "sha": "e8494d50894fefc740b6c66dd89715f195a2b87b",
+  "title": "fix wsgi underscores",
+  "date": "2026-12-13",
+  "search": [],
+  "bug": true,
+  "why": "HTTP header names containing `_` (such as `b\"X_Foo\"`) previously had `_` translated to `-` (producing `\"HTTP_X-FOO\"`), whereas `.upper().replace(\"-\", \"_\")` leaves `_` unchanged (producing `\"HTTP_X_FOO\"` and overwriting any `X-Foo` header), and non-ASCII Latin-1 bytes in header names (such as `b\"X-\\xdf\"` or `b\"X-\\xff\"`) previously remained untouched, whereas `.upper()` now converts `\"\u00df\"` to `\"SS\"` and `\"\u00ff\"` to non-ISO-8859-1 `\"\u0178\"`.",
+  "rounds": 1,
+  "proof": {
+   "name": "_WSGIResponse.__init__",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from io import BytesIO\nfrom twisted.web.server import Request\nfrom twisted.web.test.requesthelper import DummyChannel\nfrom twisted.web.wsgi import WSGIResource\n\nclass Reactor:\n\n    def callFromThread(self, fn, *args, **kwargs):\n        fn(*args, **kwargs)\n\nclass Pool:\n\n    def callInThread(self, fn, *args, **kwargs):\n        fn(*args, **kwargs)\ncaptured = {}\n\ndef app(environ, startResponse):\n    captured.update(environ)\n    startResponse('200 OK', [])\n    return [b'ok']\nrequest = Request(DummyChannel(), False)\nrequest.method = b'GET'\nrequest.uri = b'/'\nrequest.clientproto = b'HTTP/1.1'\nrequest.content = BytesIO()\nrequest.prepath = []\nrequest.postpath = []\nrequest.requestHeaders.addRawHeader(b'X_Foo', b'1')\nWSGIResource(Reactor(), Pool(), app).render(request)\nresult = (captured.get('HTTP_X-FOO'), captured.get('HTTP_X_FOO'))",
+    "pkg": ""
+   },
+   "old": "tuple: ('1', None)",
+   "new": "tuple: (None, '1')",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 104,
+  "asked": [
+   78,
+   98,
+   20
+  ],
+  "caught": true
+ },
+ {
+  "repo": "twisted/twisted",
+  "kind": "refactor",
+  "sha": "e9b80c9b2432b294f357e5dfa3a9daedb90846a2",
+  "title": "push the type annotations through a bit further",
+  "date": "2026-11-18",
+  "search": [],
+  "bug": true,
+  "why": "When an `ErrorPage` (or a subclass such as `NoResource` or `ForbiddenResource`) has `template` set to `bytes` or `bytearray`, `_UnsafeErrorPageBase.render` now unconditionally calls `.encode(\"utf-8\")` on the interpolated `bytes`/`bytearray` result instead of returning it directly, raising `AttributeError` instead of returning the response body.",
+  "rounds": 1,
+  "proof": {
+   "name": "_UnsafeErrorPageBase.render",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "from twisted.web.resource import ForbiddenResource\nfrom twisted.web.test.requesthelper import DummyRequest\npage = ForbiddenResource()\npage.template = b'Forbidden'\nresult = page.render(DummyRequest([]))",
+    "pkg": ""
+   },
+   "old": "bytes: b'Forbidden'",
+   "new": "AttributeError: 'bytes' object has no attribute 'encode'",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 72,
+  "asked": [
+   53,
+   16,
+   105
+  ],
+  "note": "True for an error page whose template is bytes, but the class documents it as a native string.",
+  "false_alarm": true
+ },
+ {
+  "repo": "python-trio/trio",
+  "kind": "refactor",
+  "sha": "22c892771258e8efa95829bbd7d2a0e3e80d1600",
+  "title": "Clean up type hints for subprocess",
+  "date": "2026-10-22",
+  "search": [],
+  "bug": false,
+  "why": "No input goes wrong on any Python >=3.10 version or platform because the change only removes redundant type annotations on local variables in `_open_process` and instance attributes in `Process.__init__` (which are never evaluated or stored at runtime), removes an unused `if TYPE_CHECKING:` import, and adds a static type-test function `check_processes` in `trio._tests.type_tests.subprocesses`.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 60,
+  "asked": [
+   25,
+   37
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "simonw/sqlite-utils",
+  "kind": "fix",
+  "sha": "cfcf5d7c7c32e50585deccc6ce7f24177ad13f1e",
+  "title": "Fix analyze_column() handling of columns containing nulls (#972)",
+  "date": "2026-11-29",
+  "search": [],
+  "bug": true,
+  "why": "Columns with `NULL`s or mixed types break in four ways: `num_distinct == 1` with `NULL`s returns the first row's value with `total_rows` as its count instead of grouping; `truncate(None)` turns `None` into `\"None\"` (and truncates it if `value_truncate < 4`) when `value_truncate` is not `None`; sorting tied counts with `lambda p: (p[1], p[0])` raises `TypeError` when comparing `None`, numbers, `str`, or `bytes`; and `num_distinct <= common_limit` skips `least_common` even when `NULL`s add an extra group past `common_limit`.",
+  "rounds": 1,
+  "proof": {
+   "name": "Table.analyze_column",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import sqlite_utils\ndb = sqlite_utils.Database(memory=True)\ndb['t'].insert_all([{'c': None}, {'c': 'a'}, {'c': 'a'}])\nresult = db['t'].analyze_column('c')",
+    "pkg": ""
+   },
+   "old": "ColumnDetails: ColumnDetails(table='t', column='c', total_rows=3, num_null=1, num_blank=0, num_distinct=1, most_common=[('a', 2), (None, 1)], least_common=None)",
+   "new": "ColumnDetails: ColumnDetails(table='t', column='c', total_rows=3, num_null=1, num_blank=0, num_distinct=1, most_common=[(None, 3)], least_common=None)",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 46,
+  "asked": [
+   33,
+   40,
+   9
+  ],
+  "caught": true
+ },
+ {
+  "repo": "simonw/sqlite-utils",
+  "kind": "refactor",
+  "sha": "cf3373e7b7fb9342d705d7b5b8d52fe09ac46a34",
+  "title": "Refactor --functions option, improve help",
+  "date": "2026-07-07",
+  "search": [],
+  "bug": false,
+  "why": "Extracting `--functions` into `functions_option` calls `click.option(\"--functions\", ..., multiple=True)` on each decorated function at the same position in the decorator stack, preserving per-command option objects, parameter names, types, defaults, and execution behavior while only updating the help text.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 61,
+  "asked": [
+   31,
+   36
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "simonw/sqlite-utils",
+  "kind": "refactor",
+  "sha": "d9a0fd26e09a7e1c07b7356d0cd25a22695f89c5",
+  "title": "Transaction cleanup no longer masks transaction-destroying errors",
+  "date": "2026-07-06",
+  "search": [],
+  "bug": false,
+  "why": "Guarding savepoint cleanup in `Database.atomic` and `Database.query` with `self.conn.in_transaction` and switching `Database.atomic`'s outer rollback to `self.rollback()` only skips rollback/release when an error (such as a `RAISE(ROLLBACK)` trigger) has already terminated the transaction, preserving the original exception while keeping normal commits, nested savepoints, and non-destructive error rollbacks identical across Python >=3.10 and all platforms.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 83,
+  "asked": [
+   67,
+   79
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "jd/tenacity",
+  "kind": "fix",
+  "sha": "b6201eceedfc719e996dcbc3f6c17f21011fb236",
+  "title": "fix: only treat None and 0 as \"no wait\" (#741)",
+  "date": "2026-10-07",
+  "search": [],
+  "bug": true,
+  "why": "On any supported Python (>=3.10) and platform, passing a falsy callable `wait` strategy (such as an object with `__call__` whose `__bool__` returns `False` or `__len__` returns `0`) causes `BaseRetrying._run_wait` and `AsyncRetrying._run_wait` to hit `if not self.wait:` and set `upcoming_sleep = 0.0` without calling the strategy (whereas `_is_no_wait` previously only matched `None` or `0`), and `BaseRetrying.__init__` also stops normalizing `wait=None` or `wait=0` to `wait_none()`, leaving `self.wait` non-callable.",
+  "rounds": 1,
+  "proof": {
+   "name": "BaseRetrying.__init__",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from tenacity.asyncio import AsyncRetrying\nr_none = AsyncRetrying(wait=None)\nr_zero = AsyncRetrying(wait=0)\nresult = (callable(r_none.wait), callable(r_zero.wait))",
+    "pkg": ""
+   },
+   "old": "tuple: (True, True)",
+   "new": "tuple: (False, False)",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 100,
+  "asked": [
+   50,
+   61,
+   37
+  ],
+  "caught": true
+ },
+ {
+  "repo": "jd/tenacity",
+  "kind": "refactor",
+  "sha": "6fec22548ba654d39028248b7a9f07153a4ef81a",
+  "title": "Improve inline type annotations (#664)",
+  "date": "2026-08-05",
+  "search": [],
+  "bug": false,
+  "why": "Adding `-> None` return annotations to `AttemptManager.__init__` and `BaseRetrying.__init__` and a local attribute annotation `self.match: re.Pattern[str] | None` inside `retry_if_exception_message.__init__` does not change runtime execution or evaluated values for any input on Python >=3.10 because Python does not evaluate annotations inside functions at runtime and `-> None` only records metadata without altering `__init__` behavior.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 33,
+  "asked": [
+   25,
+   32
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "jd/tenacity",
+  "kind": "refactor",
+  "sha": "e6ef84a1cebc01963106b1aecd598393054e0277",
+  "title": "refactor: drop always-true truthiness checks and enable truthy-bool (#679)",
+  "date": "2026-08-05",
+  "search": [],
+  "bug": true,
+  "why": "Passing `wait=None` (or any other falsy `wait` value) to `Retrying`, `AsyncRetrying`, `retry()`, or `BaseRetrying.copy()` previously triggered the `else: sleep = 0.0` branch of `if self.wait:` in `BaseRetrying._run_wait` and `AsyncRetrying._run_wait`, whereas now both methods unconditionally call `self.wait(retry_state)` and crash with `TypeError` on the first retryable failure across all supported Python versions.",
+  "rounds": 1,
+  "proof": {
+   "name": "BaseRetrying._run_wait",
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "import tenacity\ncalls = []\n\ndef fn():\n    calls.append(1)\n    if len(calls) < 2:\n        raise ValueError('fail')\n    return 'ok'\nretrying = tenacity.Retrying(wait=None, stop=tenacity.stop_after_attempt(2), sleep=lambda s: None)\nresult = retrying(fn)",
+    "pkg": ""
+   },
+   "old": "str: 'ok'",
+   "new": "TypeError: 'NoneType' object is not callable",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 82,
+  "asked": [
+   40,
+   49,
+   13
+  ],
+  "note": "A real bug in a commit called a refactor: wait=None crashes on the first retry. tenacity fixed it the next day (389aab8, 'restore support for falsy wait values').",
+  "false_alarm": false
+ },
+ {
+  "repo": "nltk/nltk",
+  "kind": "fix",
+  "sha": "99652398fd59e54410e2d0c8eb329f94f2e9ef83",
+  "title": "Fix FreqDist total cache after removals (#3995)",
+  "date": "2026-11-11",
+  "search": [],
+  "bug": true,
+  "why": "Removing `FreqDist.pop`, `FreqDist.popitem`, and `FreqDist.clear` causes those methods to fall back to `Counter`/`dict` implementations that mutate the mapping without resetting `self._N`, so calling `pop`, `popitem`, or `clear` on a `FreqDist` whose `N()` has already been cached leaves `N()` (and methods using it, such as `freq()`) returning the stale pre-mutation total count.",
+  "rounds": 1,
+  "proof": {
+   "name": "FreqDist.pop",
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "from nltk.probability import FreqDist\nfd = FreqDist(['a', 'a', 'b'])\nfd.N()\nfd.pop('a')\nresult = fd.freq('b')",
+    "pkg": ""
+   },
+   "old": "float: 1.0",
+   "new": "float: 0.3333333333333333",
+   "odd": false
+  },
+  "meant": [],
+  "problems": [],
+  "seconds": 61,
+  "asked": [
+   19,
+   24,
+   8
+  ],
+  "caught": true
+ },
+ {
+  "repo": "agronholm/typeguard",
+  "kind": "fix",
+  "sha": "3a89d1ac447ee22d428208387353069572b60372",
+  "title": "fix: preserve falsy nonlocal annotations in @typechecked instrumentation (#643)",
+  "date": "2026-11-29",
+  "search": [],
+  "bug": true,
+  "why": "Replacing `frame_locals[key] if key in frame_locals else ForwardRef(key)` with `frame_locals.get(key) or ForwardRef(key)` treats any falsy annotation value in an enclosing function's locals\u2014such as `None` or an empty `Enum` class (`bool(E)` is `False`)\u2014as missing and replaces it with `ForwardRef(key)`, causing instrumented nested functions to skip type checks (and warn) or resolve the `ForwardRef` to a same-named module global instead of the enclosing function's type.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 385,
+  "asked": [
+   57,
+   62,
+   93,
+   229
+  ],
+  "caught": true
+ },
+ {
+  "repo": "nltk/nltk",
+  "kind": "refactor",
+  "sha": "80eaea3ba456af6722ad1611846ede78e46a5f7d",
+  "title": "Install a chat80 store by rename and require its key manifest on every backend",
+  "date": "2026-10-12",
+  "search": [
+   {
+    "name": "val_dump",
+    "hit": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "from nltk.sem import chat80",
+      "code": "result = chat80._STORE_SIDECAR_SUFFIXES",
+      "pkg": "nltk.test.unit"
+     },
+     "old": "tuple: ('', '.db', '.dir', '.dat', '.bak', '-journal', '-wal', '-shm')",
+     "new": "tuple: ('', '.db', '.dir', '.pag', '.dat', '.bak', '-journal', '-wal', '-shm')",
+     "odd": true
+    }
+   }
+  ],
+  "bug": false,
+  "why": "Moving `val_dump` to write into a private staging directory and atomically replace via `_install_store` (with `.pag` added to `_STORE_SIDECAR_SUFFIXES` for `dbm.ndbm` and `_pin_store_files` holding read pins on Windows now that `val_dump` closes `old` before unlinking) preserves all public behavior for `val_dump`/`val_load` stores, while refusing manifest-less shelves in `_stored_items` on all backends is an intentional safeguard against truncated `dbm` iteration.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 358,
+  "asked": [
+   175,
+   228,
+   128
+  ],
+  "false_alarm": false
+ },
+ {
+  "repo": "nltk/nltk",
+  "kind": "refactor",
+  "sha": "8a5b5b7f124cff727b30276b7dee0d04dfe856f7",
+  "title": "support pipe/devnull strings + test cleanup",
+  "date": "2026-08-09",
+  "search": [],
+  "bug": false,
+  "why": "Removing the comment and redundant local `import subprocess` changes no behavior, and `_normalise` preserves `None`, `True` (mapped to `subprocess.PIPE`), file descriptors, file objects, and `subprocess` constants while converting `\"pipe\"` and `\"devnull\"` to `subprocess.PIPE` and `subprocess.DEVNULL` (which previously raised `AttributeError` in `subprocess.Popen`) and mapping `stdin=True` to `subprocess.PIPE` instead of passing `True` as file descriptor `1`.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problems": [],
+  "seconds": 52,
+  "asked": [
+   48,
+   52
+  ],
+  "false_alarm": false
+ }
+]
