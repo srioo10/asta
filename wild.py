@@ -18,10 +18,14 @@ PRACTISE_ON = {"tobymao/sqlglot": "sqlglot duckdb pandas", "py-pdf/pypdf": "pypd
                "Kludex/starlette": "starlette httpx itsdangerous jinja2 python-multipart anyio trio", "python-jsonschema/jsonschema": "jsonschema", "Python-Markdown/markdown": "markdown", "arrow-py/arrow": "arrow pytz simplejson dateparser pytest-mock", "agronholm/anyio": "anyio trio trustme psutil",
                "hynek/structlog": "structlog freezegun pretend pytest-asyncio", "getsentry/responses": "responses tomli-w pytest-httpserver", "rthalley/dnspython": "dnspython trio httpx", "Textualize/textual": "textual pytest-asyncio textual-dev", "sqlfluff/sqlfluff": "sqlfluff",
                "fastapi/fastapi": "fastapi httpx dirty-equals inline-snapshot python-multipart orjson sqlmodel", "pallets/flask": "flask asgiref", "psf/requests": "requests pytest-httpbin pytest-mock trustme PySocks", "beetbox/beets": "beets responses pillow"}      # real bugs to train on. None of them is in a test set
-assert not PRACTISE_ON.keys() & (REPOS.keys() | EXAM2.keys())
+EXAM3 = {"optuna/optuna": "optuna scipy", "narwhals-dev/narwhals": "narwhals pandas polars pyarrow duckdb", "falconry/falcon": "falcon msgpack jsonschema httpx orjson", "python-attrs/cattrs": "cattrs msgpack pyyaml tomlkit ujson orjson immutables cbor2 msgspec", "ipython/ipython": "ipython testpath pytest-asyncio", "tornadoweb/tornado": "tornado pycurl",
+         "pdfminer/pdfminer.six": "pdfminer.six", "fastapi/typer": "typer coverage", "celery/kombu": "kombu redis msgpack pyyaml", "graphql-python/graphql-core": "graphql-core pytest-asyncio pytest-describe", "zarr-developers/zarr-python": "zarr pytest-asyncio fsspec aiohttp", "fsspec/filesystem_spec": "fsspec aiohttp requests pytest-asyncio",
+         "twisted/twisted": "twisted[tls] pyhamcrest", "python-trio/trio": "trio trustme astor jedi", "streamlink/streamlink": "streamlink requests-mock freezegun pytest-asyncio", "simonw/sqlite-utils": "sqlite-utils", "jd/tenacity": "tenacity tornado typeguard", "agronholm/typeguard": "typeguard", "nltk/nltk": "nltk", "urllib3/urllib3": "urllib3 trustme pysocks brotli", "tox-dev/filelock": "filelock pytest-asyncio pytest-mock"}      # picked 2026-12-22 for the third exam
+assert not PRACTISE_ON.keys() & (REPOS.keys() | EXAM2.keys()) and not EXAM3.keys() & (REPOS.keys() | EXAM2.keys() | PRACTISE_ON.keys())
 REPOS |= EXAM2
 PRACTICE = {"dask/dask", "Textualize/rich", "pygments/pygments"}                  # split before Asta ran on any of them: these three are for fixing what breaks, the other six are the test
 SINCE, SECONDS = "2025-06-01", 5400
+WORK = Path.home() / ".cache/asta/wild"
 BUGS, SAFE, TRIES = 8, 4, 90                            # wanted per project, and how many commits to try for them
 FIX = re.compile(r"\b(fix|fixes|fixed|bug|regression|crash|incorrect|wrong)\b", re.I); CALM = re.compile(r"\b(refactor|simplif|clean ?up|rename|reorgani|type hints?|annotat|typing|modernize)", re.I); NOT = re.compile(r"\b(typos?|docs?|docstring|ci|changelog|lint|mypy|pyright|tests?|flaky|release|bump|workflow|revert)\b", re.I)
 
@@ -53,7 +57,7 @@ def dig_up(repo, work):
         if not kind or not parent or len(out[kind]) >= (BUGS if kind == "fix" else SAFE) or tried[kind] >= TRIES or time.time() - t0 > SECONDS: continue
         try: files = b.git(git, "diff", "--name-only", "--diff-filter=AM", parent, sha).split()
         except subprocess.CalledProcessError: continue                                                # the edge of the shallow clone
-        code = [f for f in files if f.endswith(".py") and not is_test(f) and not re.search(r"(^|/)(docs?|examples?|benchmarks?|asv_bench|tools|scripts)/|setup\.py", f)]; tests = [f for f in files if f.endswith(".py") and is_test(f)]
+        code = [f for f in files if f.endswith(".py") and not is_test(f) and not re.search(r"(^|/)(docs?|examples?|benchmarks?|asv_bench|tools|scripts|typing_tests|type_check)/|setup\.py", f)]; tests = [f for f in files if f.endswith(".py") and is_test(f)]
         if not 1 <= len(code) <= 3 or kind == "fix" and not tests: continue
         d = work / "try" / f"{name}-{sha[:8]}"
         try:
@@ -85,6 +89,22 @@ def mine(only=None):
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, only or [r for r in REPOS if r not in EXAM2]))
 
 
+def pick(out, bugs="20", safe="25"):
+    """The third exam's cases, looked for on this machine: `python wild.py pick OUT.json`, with an interpreter that has the packages in EXAM3. At most 2 bugs and 3 refactors per project, the first of every project before the second of any."""
+    global BUGS, SAFE, TRIES, SECONDS
+    BUGS, SAFE, TRIES, SECONDS = 2, 3, 60, 900; WORK.mkdir(parents=True, exist_ok=True); done = []
+    def one(r):
+        try: done.append(dig_up(r, WORK))
+        except Exception as e: print("==", r, "failed", repr(e)[:300], flush=True)
+    with ThreadPoolExecutor(3) as ex: list(ex.map(one, EXAM3))
+    done.sort(key=lambda d: list(EXAM3).index(d["repo"])); Path(out).write_text(json.dumps(few(done, {"fix": int(bugs), "refactor": int(safe)}), indent=1))
+
+
+def few(sets, most):
+    keep = {c["sha"] for kind, n in most.items() for _, _, c in sorted(((i, k, c) for k, r in enumerate(sets) for i, c in enumerate([c for c in r["cases"] if c["kind"] == kind])), key=lambda x: x[:2])[:n]}
+    return [{**r, "cases": cs} for r in sets if (cs := [c for c in r["cases"] if c["sha"] in keep])]
+
+
 def mine_training():
     """Many real bugs instead of a few: the planted ones taught the model a skill that didn't carry over to libraries it hadn't seen."""
     global REPOS, SINCE, SECONDS, BUGS, SAFE, TRIES
@@ -97,6 +117,10 @@ def copies(c, work):
     if not git.exists(): subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
     if not d.exists():
         for side, ref in (("old", c["sha"]), ("new", c["parent"])) if c["kind"] == "fix" else (("old", c["parent"]), ("new", c["sha"])): b.export(git, ref, d / side)
+        for f in b.git(git, "diff", "--name-only", "--no-renames", c["parent"], c["sha"]).splitlines():      # tests, docs and changelogs are the ones of the changed side in both, so they can't tell a fix played backwards from a refactor
+            if f.endswith(".py") and not is_test(f): continue
+            (d / "old" / f).unlink(missing_ok=True)
+            if (d / "new" / f).is_file(): (d / "old" / f).parent.mkdir(parents=True, exist_ok=True); (d / "old" / f).write_bytes((d / "new" / f).read_bytes())
     return d / "old", d / "new"
 
 
@@ -139,47 +163,48 @@ def search():
 def hunt(wild, searched, out, python):
     import asta as b, train
     won = {r["sha"] for r in json.loads(Path(searched).read_text()) if proven(r)}; cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in won]
-    each(cases, Path.home() / ".cache/bugproof/wild", Path(out), python, lambda pair, ch, new, st: b.dig(pair, ch, new, lambda p: train.patient(train.TEACHER, p), stats=st), many=4)
+    each(cases, WORK, Path(out), python, lambda pair, ch, new, st: b.dig(pair, ch, new, lambda p: train.patient(train.TEACHER, p), stats=st), many=4)
 
 
-def reviewed(c, work, python, model, searched, seconds):
-    """What a user gets with --model: the search first, then the reviewer with what the search found."""
+def reviewed(c, python, ask, seconds):
+    """What a user gets with --model, without the check for slowdowns."""
     import asta as b
-    old, new = copies(c, work); t0 = time.time(); todo = b.changes(old, new, c["files"])[0]; pair = b.Pair(old, new, python, jobs=1); row = {k: c[k] for k in ("repo", "kind", "sha", "title")}; found, problems = [], []
-    if searched is None:
-        for ch in todo:
-            try: hit = b.check(pair, ch, new, seconds, cover=True)
-            except Exception as e: hit = None; problems.append(repr(e)[:200])
-            if hit: found.append((ch, hit))
-            if hit and not hit.get("odd"): break
-    else: found = [(ch, f["hit"]) for f in searched["functions"] if f["hit"] for ch in todo if ch["name"] == f["name"]]
-    try:
-        for wait in range(12):
-            try: r = b.review(pair, todo, new, lambda p: b.ask(model, p), found=found); break
-            except b.Limited as e: print(e, flush=True); time.sleep(e.seconds)
-        else: r = None; problems.append("model limit")
-    finally: pair.close()
-    proof = r and r["proof"]
-    return row | {"search": [{"name": ch["name"], "hit": h} for ch, h in found], "bug": r and r["bug"], "why": r and r["why"], "rounds": r and r["rounds"], "proof": proof and {"name": proof[0]["name"], **proof[1]}, "problems": problems, "seconds": round(time.time() - t0)}
+    old, new = copies(c, WORK); t0 = time.time(); todo, rest = b.changes(old, new, c["files"]); looks, rows = b.examine(old, new, todo, rest, ask, python, seconds, many=2, clock=False); r = rows[0]["review"] or {}
+    shown = lambda p: p and {"name": p[0]["name"], **p[1]}
+    return {k: c[k] for k in ("repo", "kind", "sha", "title", "date")} | {"search": [{"name": ch["name"], "hit": h} for ch, (h, _) in zip(todo, looks) if h], "bug": r.get("bug"), "why": r.get("why"), "rounds": r.get("rounds"), "proof": shown(r.get("proof")),
+            "meant": [{**m, "proof": shown(m["proof"])} for m in r.get("meant", ())], "problems": [x for x in (rows[0]["problem"], *(s.get("broken") for _, s in looks)) if x], "seconds": round(time.time() - t0)}
 
 
-def review(wild, out, python, model, searched="", seconds="30"):
-    """`python wild.py review WILD.json OUT.json PYTHON MODEL [SEARCH.json]`. Can be stopped and started again."""
-    from threading import Lock
-    out = Path(out); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}; work = Path.home() / ".cache/bugproof/wild"; work.mkdir(parents=True, exist_ok=True); lock = Lock()
-    s = {r["sha"]: r for r in json.loads(Path(searched).read_text())} if searched else {}; cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in had]
-    for c in cases: copies(c, work)
+def review(wild, out, python, model, seconds="30", many="2"):
+    """`python wild.py review WILD.json OUT.json PYTHON MODEL`. Can be stopped and started again. When the model's quota is gone it stops, and the case it was on isn't kept."""
+    import asta as b
+    from threading import Event, Lock
+    out = Path(out); done = json.loads(out.read_text()) if out.exists() else []; had = {r["sha"] for r in done}; WORK.mkdir(parents=True, exist_ok=True); lock, empty = Lock(), Event(); cases = [c for r in json.loads(Path(wild).read_text()) for c in r["cases"] if c["sha"] not in had]
+    for c in cases: copies(c, WORK)
     def one(c):
-        try: r = reviewed(c, work, python, model, s.get(c["sha"]) if searched else None, int(seconds))
+        if empty.is_set(): return
+        asked = []
+        def ask(p):
+            for _ in range(4):
+                t0 = time.time()
+                try: r = b.ask(model, p); asked.append(round(time.time() - t0)); return r
+                except b.Limited as e:
+                    print(e, flush=True)
+                    if e.seconds > 900: empty.set(); raise
+                    time.sleep(e.seconds)
+            empty.set(); raise b.Unreachable("limited four times in a row")
+        try: r = reviewed(c, python, ask, int(seconds)) | {"asked": asked}
         except Exception as e: print("failed", c["sha"][:8], repr(e)[:300], flush=True); return
-        with lock: done.append(r); out.write_text(json.dumps(done, indent=1)); print(len(done), r["repo"], r["kind"], r["sha"][:8], "BUG" if r["bug"] else "OK" if r["bug"] is False else "?", "proven" if r["proof"] or any(not h["hit"].get("odd") for h in r["search"]) else "", r["seconds"], "s |", r["title"][:60], "|", (r["why"] or "")[:160].replace("\n", " "), r["problems"] or "", flush=True)
-    with ThreadPoolExecutor(4) as ex: list(ex.map(one, cases))
+        if empty.is_set(): return
+        with lock: done.append(r); out.write_text(json.dumps(done, indent=1)); print(len(done), r["repo"], r["kind"], r["sha"][:8], "BUG" if r["bug"] else "OK" if r["bug"] is False else "?", "proven" if r["proof"] else "", *(m["verdict"] for m in r["meant"]), r["seconds"], "s", len(asked), "calls |", r["title"][:60], "|", (r["why"] or "")[:160].replace("\n", " "), r["problems"] or "", flush=True)
+    with ThreadPoolExecutor(int(many)) as ex: list(ex.map(one, cases))
+    if empty.is_set(): print("stopped, the model's quota is gone:", len(done), "cases done")
 
 
 def here(wild, out, python):
     """Keeps the bugs that can be seen on this machine: with the fix's own tests, at least one that shows the bug fails on the code before the fix and passes after. Asta isn't involved."""
     import shutil, tempfile
-    work = Path.home() / ".cache/bugproof/wild"; work.mkdir(parents=True, exist_ok=True); sets = json.loads(Path(wild).read_text()); cases = [c for r in sets for c in r["cases"] if c["kind"] == "fix"]
+    work = WORK; work.mkdir(parents=True, exist_ok=True); sets = json.loads(Path(wild).read_text()); cases = [c for r in sets for c in r["cases"] if c["kind"] == "fix"]
     for c in cases: copies(c, work)
     def shows(c):
         old, new = copies(c, work)
@@ -208,4 +233,4 @@ def build(mode, out):
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 
-if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here)[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here, pick=pick)[sys.argv[1]](*sys.argv[2:])

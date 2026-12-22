@@ -172,7 +172,7 @@ def test_a_package_missing_here_is_no_proof(tmp_path):
     (tmp_path / "new/pkg/calc.py").write_text("import not_on_this_machine\ndef f(x): return x + 0 + 0\n"); pair = b.Pair(tmp_path / "old", tmp_path / "new"); todo = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0]
     try:
         hit = b.hunt(pair, todo[0], [b.as_case("from pkg.calc import f\nf(1)")], 3); assert hit["odd"] and "not_on_this_machine" in hit["new"]
-        seen = []; assert b.review(pair, todo, tmp_path / "new", lambda p: seen.append(p) or "OK\nWHY: the project lists it.", rounds=1, found=[(todo[0], hit)])["bug"] is False and "only be this machine" in seen[0]
+        seen = []; assert b.review(pair, todo, tmp_path / "new", lambda p: seen.append(p) or "OK\nWHY: the project lists it.", found=lambda: [(todo[0], hit)])["bug"] is False and len(seen) == 3 and "only be this machine" in seen[2]
         (tmp_path / "new/pkg/calc.py").write_text("import pkg.gone\ndef f(x): return x + 0 + 0\n")
     finally: pair.close()
     pair = b.Pair(tmp_path / "old", tmp_path / "new")
@@ -360,16 +360,61 @@ BUG, FINE = "BUG\nWHY: mean([]) crashes now\n```python\nfrom pkg.calc import mea
 MEAN = "def mean(x):\n    if not x: return 0\n    return sum(x) / len(x)\n"
 
 
+def says(*replies, look="HURTS\nWHY: people pass empty lists"):
+    """A model that gives these reviews in turn, the last one again and again, and always the same second look. `asked` and `looked` keep the prompts."""
+    def ask(p):
+        if "DELIBERATE" in p: ask.looked.append(p); return look
+        ask.asked.append(p); return replies[min(len(ask.asked), len(replies)) - 1]
+    ask.asked, ask.looked = [], []; return ask
+
+
 def test_the_reviewer_backs_up_a_bug_with_a_run(tmp_path):
-    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); asked = []
-    r = b.review(pair, todo, new, lambda p: asked.append(p) or BUG); pair.close()
-    assert r["bug"] and r["proof"][1]["old"] == "int: 0" and "ZeroDivisionError" in r["proof"][1]["new"] and "mean([])" in r["why"] and len(asked) == 1
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); ask = says(BUG)
+    r = b.review(pair, todo, new, ask); pair.close()
+    assert r["bug"] and r["proof"][1]["old"] == "int: 0" and "ZeroDivisionError" in r["proof"][1]["new"] and "mean([])" in r["why"] and r["rounds"] == 1 and len(ask.looked) == 1 and "ZeroDivisionError" in ask.looked[0]
 
 
 def test_the_reviewer_sees_its_scripts_fail_and_can_change_its_mind(tmp_path):
-    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n"); asked = []
-    r = b.review(pair, todo, new, lambda p: asked.append(p) or (BUG if len(asked) == 1 else FINE)); pair.close()
-    assert not r["bug"] and r["proof"] is None and "both gave int: 0" in asked[1]
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n"); ask = says(BUG, BUG, FINE)
+    r = b.review(pair, todo, new, ask); pair.close()
+    assert not r["bug"] and r["proof"] is None and "both gave int: 0" in ask.asked[2] and not ask.looked
+
+
+def test_two_reviewers_who_see_nothing_are_enough(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n"); ask = says(FINE)
+    r = b.review(pair, todo, new, ask); pair.close(); assert not r["bug"] and len(ask.asked) == 2
+
+
+GONE = "BUG\nWHY: average is gone, so importing it fails\n```python\nimport pkg.calc\npkg.calc.average([1])\n```"
+
+
+@pytest.mark.parametrize("now, reply, look, bug", [
+    ("def _average(x): return sum(x) / len(x)\n", GONE, "DELIBERATE\nWHY: renamed\nQUOTE: `average` is gone from pkg/calc.py, it's called `_average` now", False),
+    ("def _average(x): return sum(x) / len(x)\n", GONE, "DELIBERATE\nWHY: renamed\nQUOTE: Removed the public average function.", True),                    # nothing in the change says that
+    ("def _average(x): return sum(x) / len(x)\n", GONE, "I am not sure about this one.", True), ("def _average(x): return sum(x) / len(x)\n", GONE, "", True),
+    ("def average(x): return sum(x) / len(x)  # empty lists raise now\n", "BUG\nWHY: average([]) crashes\n```python\nfrom pkg.calc import average\naverage([])\n```", "DELIBERATE\nWHY: the comment says so\nQUOTE: # empty lists raise now", True),
+    ("def average(x): return sum(x) / len(x) if x else None  # nothing in, nothing out\n", "BUG\nWHY: average([]) is None\n```python\nfrom pkg.calc import average\naverage([])\n```", "DELIBERATE\nWHY: the comment says so\nQUOTE: # nothing in, nothing out", False),
+    ("def average(x): return sum(x) / len(x) if x else -1\n", "BUG\nWHY: average([]) is -1\n```python\nfrom pkg.calc import average\naverage([])\n```", "SENSELESS\nWHY: nobody averages nothing", False)])
+def test_the_second_look_needs_a_reason_from_the_change(tmp_path, now, reply, look, bug):
+    pair, todo, new = changed(tmp_path, "def average(x): return sum(x) / len(x) if x else 0\n", now); r = b.review(pair, todo, new, says(reply, look=look)); pair.close()
+    assert r["bug"] is bug and (bug or r["meant"][0]["proof"][1]["new"] and r["meant"][0]["claim"])                       # what isn't called a bug is still there, with its script
+
+
+def test_a_helper_that_went_away_is_no_excuse_for_a_wrong_result(tmp_path):
+    pair, todo, new = changed(tmp_path, "def _safe(x): return x or [0]\ndef mean(x): return sum(x) / len(_safe(x))\n", "def mean(x): return sum(x) / len(x)\n")
+    r = b.review(pair, todo, new, says(BUG, look="DELIBERATE\nWHY: the helper is gone\nQUOTE: `_safe` is gone from pkg/calc.py")); pair.close(); assert r["bug"]
+
+
+def test_who_still_uses_a_name_that_went_away(tmp_path):
+    pair, _, new = changed(tmp_path, "LIMIT = 1\ndef mean(x): return x\ndef total(x): return x\n", "def _mean(x): return x\n"); pair.close(); (new / "app.py").write_text("from pkg.calc import total\n")
+    said = "\n".join(b.gone(tmp_path / "old", new, ["pkg/calc.py"])); assert "`mean` is gone from pkg/calc.py, it's called `_mean` now" in said and "`total` is gone from pkg/calc.py. Still named in 1 places: app.py:1" in said and "`LIMIT` is gone" in said
+
+
+def test_what_the_change_wrote_down(tmp_path):
+    for side, news, test in (("old", "1.0\n- first\n", "def test_a(): assert f(1) == 1\n"), ("new", "1.1\n- f returns None for 0\n1.0\n- first\n", "def test_a(): assert f(0) is None\n")):
+        (tmp_path / side / "tests").mkdir(parents=True); (tmp_path / side / "CHANGES.md").write_text(news); (tmp_path / side / "tests/test_a.py").write_text(test); (tmp_path / side / "pyproject.toml").write_text('[project]\nrequires-python = ">=3.10"\ndependencies = ["numpy>=2"]\n')
+    said = "\n".join(b.written(tmp_path / "old", tmp_path / "new")); assert "- f returns None for 0" in said and "assert f(0) is None" in said and "- first" not in said and "f(1) == 1" not in said
+    assert b.supports(tmp_path / "new") == ["The project needs Python >=3.10.", "It declares these dependencies: numpy>=2."]
 
 
 def test_the_reviewer_sees_what_changed_outside_functions(tmp_path):
@@ -380,15 +425,43 @@ def test_the_reviewer_sees_what_changed_outside_functions(tmp_path):
 
 def test_a_likely_bug_is_kept_when_nothing_can_show_it(tmp_path):
     pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n")
-    r = b.review(pair, todo, new, lambda p: "BUG\nWHY: only on Python 3.9, where x is None"); assert r["bug"] and not r["proof"] and r["rounds"] == 3
+    r = b.review(pair, todo, new, says("BUG\nWHY: only on Python 3.9, where x is None")); assert r["bug"] and not r["proof"] and r["rounds"] == 2
     assert b.review(pair, todo, new, lambda p: "") is None; pair.close()
 
 
+def test_a_dead_runner_costs_one_batch_and_not_the_review(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); case = b.as_case("from pkg.calc import mean\nmean([2])"); pair.sides[1].p.kill()
+    with pytest.raises(b.Stuck): pair.run(todo[0], [case])
+    assert pair.run(todo[0], [case])[1][0]["ok"] == "float: 2.0"
+    pair.sides[0].p.kill(); r = b.review(pair, todo, new, says(BUG)); pair.close(); assert r["bug"] and r["proof"]
+
+
+def fake_agy(tmp_path, monkeypatch, *steps, status="SUCCESS", response="BUG", also=""):
+    monkeypatch.setenv("PATH", f"{tmp_path}:{b.os.environ['PATH']}"); monkeypatch.setattr(b, "SPARE", {}); fake = tmp_path / "agy"
+    fake.write_text("#!/bin/sh\nread q\ncat <<'X'\n" + "\n".join([*(json.dumps({"event": "step_update", "step_update": {"step_type": x}}) for x in steps), also, json.dumps({"event": "result", "result": {"status": status, "response": response}})]) + "\nX\n"); fake.chmod(0o755)
+
+
 def test_an_answer_that_used_a_tool_is_thrown_away(tmp_path, monkeypatch):
-    fake = tmp_path / "agy"; monkeypatch.setenv("PATH", f"{tmp_path}:{b.os.environ['PATH']}")
-    def says(*steps): fake.write_text("#!/bin/sh\ncat <<'X'\n" + "\n".join(json.dumps(x) for x in [*({"event": "step_update", "step_update": {"step_type": s}} for s in steps), {"event": "result", "result": {"status": "SUCCESS", "response": "BUG"}}]) + "\nX\n"); fake.chmod(0o755)
-    says("user_input", "agent_response"); assert b.ask("agy/x", "hi") == "BUG"
-    says("user_input", "web_search", "agent_response"); assert b.ask("agy/x", "hi") == ""
+    fake_agy(tmp_path, monkeypatch, "user_input", "agent_response"); assert b.ask("agy/x", "hi" * 200000) == "BUG"      # and a long prompt fits
+    fake_agy(tmp_path, monkeypatch, "user_input", "web_search", "agent_response", response="HTTP 429 means rate limit"); assert b.ask("agy/x", "hi") == ""
+
+
+def test_a_model_that_cant_answer_says_why(tmp_path, monkeypatch):
+    fake_agy(tmp_path, monkeypatch, status="ERROR", response="", also="quota exhausted. Resets in 1h2m3s")
+    with pytest.raises(b.Limited) as e: b.ask("agy/x", "hi")
+    assert e.value.seconds == 3753
+    with pytest.raises(b.Unreachable): b.ask("http://127.0.0.1:9", "hi")
+
+
+@pytest.mark.parametrize("agy, said", [("echo '[1, 2'; echo 7", "the model gave no answer that could be used"), ("exit 1", "the model gave no answer that could be used"), ("echo 'quota exhausted'; exit 1", "Going on without the model: the model's usage limit is reached"), (None, "Going on without the model: agy/x can't be reached")])
+def test_a_broken_model_still_leaves_an_honest_report(tmp_path, agy, said):
+    repo, bin_ = tmp_path / "repo", tmp_path / "bin"; repo.mkdir(); bin_.mkdir(); [(bin_ / t).symlink_to(b.shutil.which(t)) for t in ("git", "bwrap", "tar", "cat", "sh")]
+    if agy: (bin_ / "agy").write_text(f"#!/bin/sh\n{agy}\n"); (bin_ / "agy").chmod(0o755)
+    def g(*a): subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@a", *a], cwd=repo, check=True, capture_output=True)
+    (repo / "shop.py").write_text("def average(prices):\n    return sum(prices) / len(prices) if prices else 0\n"); (repo / "test_shop.py").write_text("from shop import average\n\n\ndef test_average(): assert average([2, 4]) == 3\n"); (repo / "template.py").write_text("average({{ broken }}\n")
+    g("init", "-q"); g("add", "-A"); g("commit", "-qm", "a"); (repo / "shop.py").write_text("def average(prices):\n    return sum(prices) / len(prices)\n")
+    r = subprocess.run([sys.executable, b.__file__, str(repo), "--seconds", "5", "--model", "agy/x", "--python", sys.executable], capture_output=True, text=True, env={**b.os.environ, "PATH": str(bin_)})
+    assert r.returncode == 1 and "Traceback" not in r.stderr and said in r.stdout and "average now crashes" in r.stdout and "Not reviewed, only searched" in r.stdout, r.stdout + r.stderr
 
 
 def test_the_whole_command(tmp_path):
@@ -398,3 +471,15 @@ def test_the_whole_command(tmp_path):
     g("init", "-q"); g("add", "-A"); g("commit", "-qm", "a"); (tmp_path / "shop.py").write_text("import os\n\n\ndef average(prices):\n    return sum(prices) / len(prices)\n")
     r = subprocess.run([sys.executable, b.__file__, str(tmp_path), "--seconds", "10", "--python", sys.executable], capture_output=True, text=True)
     assert r.returncode == 1 and not r.stderr and "average now crashes" in r.stdout and ("F401 (unused)" in r.stdout or "Ruff isn't installed" in r.stdout), r.stdout + r.stderr
+
+
+def test_an_exam_hides_the_fixs_tests_and_stops_when_the_quota_is_gone(tmp_path, monkeypatch, capsys):
+    import wild
+    repo = tmp_path / "work/shop"; (repo / "tests").mkdir(parents=True); monkeypatch.setattr(wild, "WORK", tmp_path / "work"); g = lambda *a: subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@a", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+    def commit(src, test): (repo / "shop.py").write_text(src); (repo / "tests/test_shop.py").write_text(test); g("add", "-A"); g("commit", "-qm", "x"); return g("rev-parse", "HEAD")
+    g("init", "-q"); was = commit(MEAN.replace("if not x: return 0", "pass"), "def test_a(): pass\n"); fix = commit(MEAN, "from shop import mean\ndef test_a(): assert mean([]) == 0\n")
+    case = {"repo": "me/shop", "kind": "fix", "sha": fix, "parent": was, "title": "fix empty", "date": "2026-12-01", "files": ["shop.py"]}; old, new = wild.copies(case, wild.WORK)
+    assert (old / "shop.py").read_text() == MEAN and (old / "tests/test_shop.py").read_text() == (new / "tests/test_shop.py").read_text() == "def test_a(): pass\n"
+    def ask(model, prompt): raise b.Limited(5000)
+    monkeypatch.setattr(b, "ask", ask); (tmp_path / "w.json").write_text(json.dumps([{"repo": "me/shop", "cases": [case]}]))
+    wild.review(tmp_path / "w.json", tmp_path / "out.json", sys.executable, "agy/x", "2"); assert not (tmp_path / "out.json").exists() and "quota is gone: 0 cases done" in capsys.readouterr().out

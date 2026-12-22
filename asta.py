@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Proves bugs in Python changes. Give it a reviewer's comments, or let it search: it runs the old and new code on the same inputs and shows one that differs."""
-import argparse, ast, textwrap, builtins, copy, difflib, doctest, json, os, random, re, shutil, select, subprocess, sys, tempfile, time, urllib.request
+import argparse, ast, atexit, textwrap, builtins, copy, difflib, doctest, json, os, queue, random, re, shutil, select, subprocess, sys, tempfile, threading, time, tomllib, urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -53,7 +54,7 @@ def shape(n):
 
 def parse(path):
     try: return ast.parse(path.read_text())
-    except (OSError, UnicodeDecodeError): return None
+    except (OSError, ValueError, SyntaxError, RecursionError): return None         # a project can carry templates, Python 2 or broken files on purpose
 
 
 def home(root, file):
@@ -338,7 +339,7 @@ class Side:
         self.tree = tree
         pre = box(python, tree) + ["--setenv", "PYTHONHASHSEED", str(seed)] if sandbox else []; env = None if sandbox else {**os.environ, "PYTHONHASHSEED": str(seed)}
         self.p = subprocess.Popen([*pre, python, str(HERE / "runner.py"), str(tree), str(LIMIT), str(jobs)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "home": home(self.tree, ch["file"]), "names": [ch["name"]] if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush(); self.wait = 120 + len(cases) * (limit + 2)
+    def send(self, ch, cases, limit=QUICK, trace=True): self.p.stdin.write(json.dumps({"file": ch["file"], "home": home(self.tree, ch["file"]), "names": ch.get("names", [ch["name"]]) if trace else [], "cases": cases, "limit": limit}) + "\n"); self.p.stdin.flush(); self.wait = 120 + len(cases) * (limit + 2)
     def get(self):
         if not select.select([self.p.stdout], [], [], self.wait)[0]: raise RuntimeError("the runner got stuck")
         line = self.p.stdout.readline()
@@ -347,17 +348,25 @@ class Side:
     def close(self): self.p.kill(); self.p.wait()
 
 
+class Stuck(Exception): """A batch that took the runner down with it, on either side."""
+
+
 class Pair:
     """Both versions, kept running so each batch is cheap."""
-    def __init__(self, old, new, python=sys.executable, sandbox=True, jobs=2): self.how = (python, sandbox); self.trees = (old, new); self.fresh = []; self.sides = [Side(t, *self.how, jobs=jobs) for t in self.trees]
+    def __init__(self, old, new, python=sys.executable, sandbox=True, jobs=2): self.how, self.jobs = (python, sandbox), jobs; self.trees = (old, new); self.fresh = []; self.sides = [Side(t, *self.how, jobs=jobs) for t in self.trees]
     def run(self, ch, cases, limit=QUICK, trace=True):
-        for s in self.sides: s.send(ch, cases, limit, trace)
-        return [s.get() for s in self.sides]
+        try:
+            for s in self.sides: s.send(ch, cases, limit, trace)
+            return [s.get() for s in self.sides]
+        except (RuntimeError, OSError, ValueError) as e:                  # one of the two died or hangs: start both again, so only this batch is lost
+            self.close(); self.fresh = []; self.sides = [Side(t, *self.how, jobs=self.jobs) for t in self.trees]; raise Stuck(f"the code under test stopped the runner ({e})") from None
     def steady(self, ch, c, kind):
         """The same difference has to show up again in other processes with another hash seed, twice, so random inputs don't count."""
         self.fresh = self.fresh or [Side(t, *self.how, seed=7) for t in self.trees * 2]
-        for s in self.fresh: s.send(ch, [c, c], LIMIT)
-        got = [s.get() for s in self.fresh]
+        try:
+            for s in self.fresh: s.send(ch, [c, c], LIMIT)
+            got = [s.get() for s in self.fresh]
+        except (RuntimeError, OSError, ValueError): [s.close() for s in self.fresh]; self.fresh = []; return False
         if any(isinstance(g, dict) for g in got): return False
         return all(plain(g[0]) == plain(g[1]) for g in got) and all(plain(got[k][0]) == plain(got[k + 2][0]) for k in (0, 1)) and differs(got[0][0], got[1][0]) == kind
     def speed(self, ch, cases):
@@ -612,7 +621,7 @@ def private(c):
 
 def odd(x, y, c=None):
     """Real, but minor: rounding, type names, crashes on senseless input, an object's insides, or only seen through a private name."""
-    return c is not None and (private(c) or "fields" in x and "fields" in y) or "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError") for r in (x, y)) or "timeout" in y and x.get("t", LIMIT) > .5      # quick before and no answer now is a real hang
+    return c is not None and (private(c) or "fields" in x and "fields" in y) or "ok" in x and "ok" in y and tiny(x["ok"], y["ok"]) or any(r.get("error") in ("TypeError", "AttributeError", "RecursionError", "UnboundLocalError", "NameError") for r in (x, y)) or "timeout" in y and x.get("t", LIMIT) > .5      # quick before and no answer now is a real hang
 
 
 def outcome(r): return r["ok"] if "ok" in r else f"{r['error']}: {r['message']}" if "error" in r else f"no answer in {LIMIT} seconds"
@@ -651,14 +660,19 @@ def ask_server(url, prompt, n=3):
     return out
 
 
-def ask(model, prompt):
-    """A URL is a server on this machine. Anything else is a model in opencode, which may run on someone else's."""
-    return ask_server(model, prompt, 1)[0] if re.match(r"https?://", model) else ask_agy(model[4:], prompt) if model.startswith("agy/") else ask_opencode(model, prompt)
+class Unreachable(Exception): """No model to ask: not installed, not running, or out of quota."""
 
 
-class Limited(Exception):
+class Limited(Unreachable):
     """The provider wants a break. Not the same as a model with nothing to say."""
     def __init__(self, seconds): super().__init__(f"the model's usage limit is reached, try again in {seconds // 60 + 1:.0f} minutes"); self.seconds = seconds
+
+
+def ask(model, prompt):
+    """A URL is a server on this machine. Anything else is a model in opencode, which may run on someone else's. An answer that makes no sense comes back empty."""
+    try: return (ask_server(model, prompt, 1)[0] if re.match(r"https?://", model) else ask_agy(model[4:], prompt) if model.startswith("agy/") else ask_opencode(model, prompt)) or ""
+    except OSError as e: raise Unreachable(f"{model} can't be reached ({e})") from None
+    except (ValueError, KeyError, IndexError, TypeError): return ""
 
 
 def ask_opencode(model, prompt, folder=None, end="\n\nReply with the code blocks only. Don't use any tools."):
@@ -676,19 +690,33 @@ def ask_opencode(model, prompt, folder=None, end="\n\nReply with the code blocks
     return "".join(p["part"]["text"] for p in parts if isinstance(p, dict) and p.get("type") == "text")
 
 
+LIVE, SPARE, LOCK = set(), {}, threading.Lock()
+atexit.register(lambda: [(p.kill(), shutil.rmtree(p.folder, True)) for p in list(LIVE)])
+
+
+def agy(model):
+    """Gemini's command line, waiting for its question in an empty folder."""
+    d = tempfile.mkdtemp(prefix="asta-ask-"); p = subprocess.Popen(["agy", "--model", model, "--mode", "plan", "--input-format", "stream-json", "--output-format", "stream-json", "-p="], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    p.folder = d; LIVE.add(p); return p
+
+
 def ask_agy(model, prompt):
-    """One answer from Gemini through its command line. An answer that used a tool is thrown away: it could have looked up the real fix."""
-    with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
-        for _ in range(3):
-            try: r = subprocess.run(["agy", "--model", model, "--mode", "plan", "--output-format", "stream-json", "-p=" + prompt + "\n\nAnswer from this text alone. Don't use any tools, files or the web."], cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
-            except subprocess.TimeoutExpired: continue
-            rows = []
-            for l in r.stdout.splitlines():
-                try: rows.append(json.loads(l))
-                except ValueError: pass
-            end = next((x["result"] for x in rows if x.get("event") == "result"), {}); steps = {x["step_update"].get("step_type") for x in rows if "step_update" in x}
-            if end.get("status") == "SUCCESS" and end.get("response") and steps <= {"user_input", "agent_response"}: return end["response"]
-            if re.search(r"(?i)quota|rate.?limit|exhausted|429", out := r.stderr + r.stdout): m = re.search(r"Resets in (?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", out); raise Limited(sum(int(n or 0) * k for n, k in zip(m.groups(), (3600, 60, 1))) + 30 if m else 600)
+    """One answer from Gemini. It takes 6 seconds to start, so the next one is started while this one thinks. An answer that used a tool is thrown away: it could have looked up the real fix."""
+    for _ in range(3):
+        with LOCK: p = SPARE.pop(model, None); p = p if p and p.poll() is None else agy(model); SPARE[model] = agy(model)
+        rows, other, late = [], [], threading.Timer(240, p.kill); late.start()
+        try:
+            p.stdin.write(json.dumps({"event": "user", "message": {"role": "user", "content": prompt + "\n\nAnswer from this text alone. Don't use any tools, files or the web."}}) + "\n"); p.stdin.close()
+        except OSError: pass                                                 # it's gone already, and says why in what it printed
+        for l in p.stdout:
+            try: x = json.loads(l)
+            except ValueError: x = None
+            (rows if isinstance(x, dict) else other).append(x if isinstance(x, dict) else l)
+            if isinstance(x, dict) and x.get("event") == "result": break
+        late.cancel(); p.kill(); p.wait(); LIVE.discard(p); shutil.rmtree(p.folder, True)
+        end = next((x["result"] for x in rows if x.get("event") == "result"), {}); steps = {x["step_update"].get("step_type") for x in rows if "step_update" in x}
+        if end.get("status") == "SUCCESS" and end.get("response") and steps <= {"user_input", "agent_response"}: return end["response"]
+        if end.get("status") != "SUCCESS" and re.search(r"(?i)quota|rate.?limit|exhausted|429", out := "".join(other) + str(end.get("error", ""))): m = re.search(r"Resets in (?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", out); raise Limited(sum(int(n or 0) * k for n, k in zip(m.groups(), (3600, 60, 1))) + 30 if m else 600)
     return ""
 
 
@@ -711,6 +739,7 @@ def happened(c, x, y, edited):
     """What one script did, in words the model can use to write a better one."""
     if "bad" in x or "bad" in y: return f"didn't run, {x.get('bad') or y.get('bad')}"
     near = "" if edited & ({(0, l) for l in x["lines"]} | {(1, l) for l in y["lines"]}) else ", and never ran the changed lines"
+    if "error" in x and x["error"] == y.get("error") and x["message"] != y["message"]: return f"raised {x['error']} both times, with the message {x['message'][:160]!r} before and {y['message'][:160]!r} after{near}"
     return f"both gave {outcome(x)[:160]}{near}" if not differs(x, y) else f"differed only in a way that doesn't count, {outcome(x)[:120]} and {outcome(y)[:120]}{near}"
 
 
@@ -786,30 +815,141 @@ ASK_REVIEW = ("Review this change to a Python project. It may be a harmless refa
               "Each has all its imports, builds its own input, and has the value to compare as its last line. No asserts, prints or comments.") + RULES
 
 
-def review(pair, todo, root, ask, rounds=3, found=(), also=()):
-    """BUG or OK for a whole change, why, and a script that shows it if there is one. It sees what its scripts did before it makes up its mind.
-    `found` is what the search turned up, as (function, hit): the reviewer says whether that's a bug or a change nobody minds."""
-    change = change_text(todo, root, Path(pair.trees[0]), also); told = [f"In `{ch['name']}`, this gives {h['old'][:300]} before and {h['new'][:300]} after" + (f":\n```python\n{h['case']['setup'][-900:]}\n{h['case']['code'][-900:]}\n```" if h["case"] else ". That may only be this machine: check if the project already needs the package.") for ch, h in found]; best, said = None, None
+def top_names(path):
+    """What a file offers: its functions, classes and constants, and the methods of its classes."""
+    t = parse(path); out = {n for n, _ in functions(t)} if t else set()
+    for n in t.body if t else (): out |= {n.name} if isinstance(n, ast.ClassDef) else {x.id for a in getattr(n, "targets", [getattr(n, "target", None)]) for x in ast.walk(a or ast.Pass()) if isinstance(x, ast.Name)}
+    return out
+
+
+def written(old, new, most=2500):
+    """The lines a change adds to the changelog, the docs and the tests. Only added ones: a line that's gone says nothing about what somebody wanted."""
+    out = []
+    for kind, fits in (("changelog", r"(?i)(change|news|history|release|whats?.?new)[^/]*(/.*)?\.(rst|md|txt)$|(?i:news|changes?|changelog)(\.d|fragments?)?/"), ("docs", r"\.(rst|md)$"), ("tests", r"(^|/)(tests?/.*|test_[^/]*|[^/]*_test)\.py$")):
+        lines = []
+        for p in sorted(new.rglob("*")):
+            f = p.relative_to(new).as_posix()
+            if not re.search(fits, f) or kind == "docs" and any(f in o for o in out) or not p.is_file() or p.is_symlink(): continue
+            try: a, b = ((d / f).read_text() if (d / f).exists() else "" for d in (old, new))
+            except (OSError, ValueError): continue
+            if a != b and (add := [l[1:] for l in list(difflib.unified_diff(a.splitlines(), b.splitlines(), n=0, lineterm=""))[2:] if l.startswith("+") and l[1:].strip()]): lines += [f"# {f}", *add]
+        if lines: out.append(f"Added to the {kind}:\n" + "\n".join(lines)[:most])
+    return out
+
+
+def gone(old, new, files):
+    """Names the change takes away, and who still uses them. A rename that moved every caller looks different from one that forgot some."""
+    out = []; lost = [(f, n) for f in files for n in sorted(top_names(old / f) - top_names(new / f)) if not n.split(".")[-1].startswith("__")][:12]
+    if not lost: return out
+    texts = {p.relative_to(new).as_posix(): p.read_text(errors="replace") for p in new.rglob("*") if p.suffix in (".py", ".rst", ".md", ".pyi") and p.is_file() and not p.is_symlink()}
+    for f, n in lost:
+        last = n.split(".")[-1]; word = re.compile(rf"(?<!\w){re.escape(last)}(?!\w)"); use = [f"{g}:{i}: {l.strip()[:120]}" for g, t in texts.items() if last in t for i, l in enumerate(t.splitlines(), 1) if word.search(l)]
+        now = next((m for m in top_names(new / f) if m.split(".")[-1].strip("_") == last.strip("_")), None)
+        out.append(f"`{n}` is gone from {f}" + (f", it's called `{now}` now" if now else "") + (f". Still named in {len(use)} places: " + " | ".join(use[:4]) if use else ". Nothing in the project, its tests or its docs names it any more") + ("" if last.startswith("_") else f". It was{'' if re.search(rf'__all__[^\]]*[\"\\\']{re.escape(last)}[\"\\\']', (old / f).read_text(errors='replace')) else ' not'} listed in __all__"))
+    return out
+
+
+def swapped(todo):
+    """Parameters that were replaced by others. One that's only gone could be a mistake, one with a successor is a rename."""
+    out = []
+    for ch in todo:
+        a, b = ([x.arg for x in ast.walk(f.args) if isinstance(x, ast.arg)] if (f := function_of(ch[side])) and hasattr(f, "args") else [] for side in ("old", "new"))
+        if (lost := [x for x in a if x not in b]) and (came := [x for x in b if x not in a]) and b: out.append(f"The parameters {', '.join(f'`{x}`' for x in lost)} of `{ch['name']}` were replaced by {', '.join(f'`{x}`' for x in came)}")
+    return out
+
+
+def supports(root):
+    """The Python and library versions the project says it works with, so nobody worries about ones it doesn't."""
+    try: t = tomllib.loads((root / "pyproject.toml").read_text())
+    except (OSError, ValueError): t = {}
+    p = t.get("project") or t.get("tool", {}).get("poetry", {}); need = p.get("dependencies"); py = p.get("requires-python") or isinstance(need, dict) and need.get("python")
+    if not py:
+        for f in ("setup.cfg", "setup.py"):
+            try: py = py or (m := re.search(r"python_requires\s*=\s*(.+)", (root / f).read_text())) and m[1].strip(" ,")
+            except (OSError, ValueError): pass
+    return ([f"The project needs Python {py}."] if py else []) + ([f"It declares these dependencies: {', '.join(map(str, need)) or 'none'}."] if need is not None else [])
+
+
+ASK_SECOND = ("A reviewer says that this change to a Python project breaks something. Decide if the author should hear about it as a bug.\n\n{change}\n\n{facts}The reviewer says:\n{why}\n\n{shown}\n\n"
+              "Start with one line that is only HURTS, DELIBERATE or SENSELESS.\n"
+              "HURTS: somebody who uses the project the way it's meant to be used now gets a wrong result, a crash, a hang or lost data, and nothing shows that the author wanted that. Rare input counts, so do empty values, unusual platforms and other supported versions. If you aren't sure, it's HURTS.\n"
+              "DELIBERATE: what the reviewer complains about is the very thing the change set out to do, and the change says so itself: a changelog or docs line, a deprecation, a new comment, docstring or error message, an updated test, or a name or parameter that was taken away, renamed or made private with no use of it left (nobody deletes a definition by accident, what gets forgotten is a use). "
+              "Other code that is simply gone or different is no evidence, because that's also what a mistake looks like.\n"
+              "SENSELESS: it only shows with input the function was never meant to take and gave no meaningful answer for before either, or with values nobody has (weights or sizes that are nan, infinite or next to the smallest float), or it's about something nobody relies on, like an internal attribute, a type hint or a very unusual way to subclass.\n"
+              "What the script shows is certain. Anything else the reviewer says is an opinion, so check it against the code; if one part really hurts, it's HURTS. "
+              "Then one line that starts with WHY: and says why in one or two sentences. For DELIBERATE add one line that starts with QUOTE: and has the line that says so, copied exactly from the facts above or from the lines the change adds.")
+
+
+def second_look(change, facts, why, proof, told, ask, before=()):
+    """Whether a claimed bug is one: (verdict, why, quote). Anything unclear stays a bug, and so does a DELIBERATE whose quote isn't something the change adds."""
+    shown = f"This script gave {proof['old'][:400]} before the change and {proof['new'][:400]} after it:\n```python\n{proof['case']['setup'][-900:]}\n{proof['case']['code'][-1200:]}\n```" if proof else "No script has shown it so far. " + ("These were tried:\n\n" + "\n\n".join(told[-6:]) if told else "")
+    if before: shown += "\n\nThese were looked at before and aren't bugs. The same thing in other words, or with a similar input, isn't one either:\n" + "\n".join(f"- {m['claim'][:500]} ({m['verdict']}: {m['why'][:300]})" for m in before)
+    got = ask(ASK_SECOND.format(change=change, facts=facts and facts + "\n\n", why=why, shown=shown)); v = re.search(r"^\W*(HURTS|DELIBERATE|SENSELESS)\b", got, re.M); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*\W*QUOTE:|\Z)", got, re.S); q = re.search(r"QUOTE:[\s*]*(.+)", got)
+    if not v: return "HURTS", "", ""
+    says = facts if proof and proof["kind"] == "now crashes" else facts + "\n".join(l for l in change.splitlines() if l.startswith("+"))      # a new comment or docstring isn't enough to excuse a crash
+    flat = lambda t: re.sub(r"[\W_]+", " ", t).strip(); quote = q[1].strip() if q else ""; m = re.search(r"`([^`]+)` is gone from", quote)
+    if m and m[1].split(".")[-1] not in (proof["case"]["setup"] + proof["case"]["code"] if proof else why): quote = ""         # a helper that went away is no excuse for a wrong result
+    return ("HURTS" if v[1] == "DELIBERATE" and not (len(flat(quote)) > 5 and flat(quote) in flat(says)) else v[1]), w[1].strip()[:600] if w else "", quote[:300]
+
+
+def several(ask, prompt, n):
+    """The same question n times at once, answers as they come. Whoever stops listening doesn't have to wait for the rest."""
+    got = queue.SimpleQueue()
+    def one():
+        try: got.put(ask(prompt))
+        except BaseException as e: got.put(e)
+    for _ in range(n): threading.Thread(target=one, daemon=True).start()
+    for _ in range(n):
+        if isinstance(r := got.get(), BaseException): raise r
+        yield r
+
+
+def tried(pair, todo, root, reply, told):
+    """Runs a reply's scripts on both versions and writes down what each one did. Gives back the first steady difference that counts, as (function, hit)."""
+    for f in dict.fromkeys(ch["file"] for ch in todo):
+        mine = [ch for ch in todo if ch["file"] == f]; ch = {**mine[0], "names": [c["name"] for c in mine]}
+        cases = [c for c in filled(cases_from(reply)[:20], root, ch) if unfair(c) != "changes the library itself"]; mine[0]["known"] = ch["known"]
+        if not cases: return
+        try: a, b = pair.run(ch, cases, 6)
+        except Stuck as e: told.append(f"The scripts couldn't be run: {e}."); continue
+        if isinstance(a, dict) or isinstance(b, dict): continue
+        edited = {(k, l) for c in mine for k, side in enumerate(("old_lines", "new_lines")) for l in c[side]}
+        for c, x, y in sorted(zip(cases, a, b), key=lambda r: (minor(r[1], r[2], r[0]), len(r[0]["code"]))):
+            if (kind := differs(x, y)) and not minor(x, y, c) and pair.steady(ch, c, kind):
+                told.append(f"```python\n{c['setup'][-900:]}\n{c['code'][-900:]}\n```\nThis gave {outcome(x)[:300]} before and {outcome(y)[:300]} after.")
+                return next((m for m in mine if set(range(m["span"][0], m["span"][1] + 1)) & set(y["lines"])), mine[0]), {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": False}
+            if f == todo[0]["file"]: told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}.")
+
+
+def review(pair, todo, root, ask, rounds=3, found=lambda: (), also=(), first=2):
+    """BUG or OK for a whole change, why, and a script that shows it if there is one. Two reviewers read it at the same time without the search's findings, which `found()` waits for and gives as (function, hit).
+    A bug has to pass a second look. What doesn't pass is kept in `meant`, and the next round is asked for something else."""
+    old = Path(pair.trees[0]); change = "\n\n".join([*supports(root), change_text(todo, root, old, also)]); facts = "\n\n".join([*swapped(todo), *gone(old, root, dict.fromkeys([ch["file"] for ch in todo] + list(also))), *written(old, root)])
+    told, meant, best, said, seen, doubt = [], [], None, None, [], None
+    def stands(why, proof):
+        hit = proof and proof[1]
+        if hit and any(m["proof"] and (m["proof"][1]["old"], m["proof"][1]["new"]) == (hit["old"], hit["new"]) for m in meant): return False
+        verdict, reason, quote = second_look(change, facts, why, hit, told, ask, meant)
+        if verdict == "HURTS": return True
+        meant.append({"claim": why, "verdict": verdict, "why": reason, "quote": quote, "proof": proof}); told.append(f"Somebody said: {why}\nThat was looked at and it's {'meant that way' if verdict == 'DELIBERATE' else 'nothing a user would run into'}: {reason}\nDon't bring it up again. Does anything else break?"); return False
     for n in range(rounds):
-        got = ask(ASK_REVIEW.format(change=change, seen="I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\nTake these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else ""))
-        v = re.search(r"^\W*(BUG|OK)\b", got, re.M)
-        if not v: continue
-        why = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*```|\Z)", got, re.S); said = {"bug": v[1] == "BUG", "why": why[1].strip()[:900] if why else "", "rounds": n + 1}; wins = []
-        for ch in todo:
-            cases = [c for c in filled(cases_from(got)[:20], root, ch) if unfair(c) != "changes the library itself"]
-            if not cases: break
-            a, b = pair.run(ch, cases, 6)
-            if isinstance(a, dict) or isinstance(b, dict): continue
-            edited = {(0, l) for l in ch["old_lines"]} | {(1, l) for l in ch["new_lines"]}
-            for c, x, y in sorted(zip(cases, a, b), key=lambda r: (minor(r[1], r[2], r[0]), len(r[0]["code"]))):
-                if (kind := differs(x, y)) and not minor(x, y, c) and pair.steady(ch, c, kind): wins.append((ch, {"kind": kind, "case": c, "old": outcome(x), "new": outcome(y), "odd": False})); break
-                if ch is todo[0]: told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}.")
-            if wins: break                                               # one is enough, and the same script would only show it again
-        if wins:
-            best = wins[0]; told.append(f"```python\n{best[1]['case']['setup'][-900:]}\n{best[1]['case']['code'][-900:]}\n```\nThis gave {best[1]['old'][:300]} before and {best[1]['new'][:300]} after.")
-            if said["bug"]: break
-        elif said["bug"] and found: break
-    return said and {**said, "proof": best}
+        claims, loose, fine = [], False, False
+        for got in several(ask, ASK_REVIEW.format(change=change, seen="I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\nTake these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else ""), 1 if n else first):
+            v = re.search(r"^\W*(BUG|OK)\b", got, re.M)
+            if not v: continue
+            w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*```|\Z)", got, re.S); why = w[1].strip()[:900] if w else ""; proof = tried(pair, todo, root, got, told)
+            if v[1] == "OK": said, fine, loose, best = {"bug": False, "why": why, "rounds": n + 1}, True, loose or bool(proof), best or proof; continue
+            if proof and stands(why, proof): return {"bug": True, "why": why, "rounds": n + 1, "proof": proof, "meant": meant}
+            if not proof: claims.append(why)
+        if not n:                                                            # now the search has to be done too
+            seen = [(ch, h) for ch, h in found()]
+            told += [f"In `{ch['name']}`, this gives {h['old'][:300]} before and {h['new'][:300]} after" + (f":\n```python\n{h['case']['setup'][-900:]}\n{h['case']['code'][-900:]}\n```" if h["case"] else ". That may only be this machine: check if the project already needs the package.") for ch, h in seen]
+            if fine and not (claims or seen or loose): break
+        doubt = claims[0] if claims else None if fine else doubt
+        if n and (fine or claims): break
+    if doubt and stands(doubt, None): return {"bug": True, "why": doubt, "rounds": n + 1, "proof": next(((ch, h) for ch, h in seen if not h.get("odd")), None), "meant": meant}      # nothing could show it, so it comes down to the second look
+    said = said or meant and {"bug": False, "why": meant[-1]["why"], "rounds": n + 1} or None
+    return said and {**said, "proof": best, "meant": meant}
 
 
 # ---------- a slowdown, measured on inputs the model picks ----------
@@ -1144,6 +1284,35 @@ def lint(old, new, files, python=sys.executable):
     return out
 
 
+# ---------- everything at once ----------
+
+def examine(old, new, todo, rest, say, python=sys.executable, seconds=30, sandbox=True, many=3, clock=True):
+    """The search keeps the processor busy and the reviewer only waits for the network, so they run side by side. Gives ([hit or None, stats] per function, a dict per handful of functions).
+    Whatever breaks in one part ends up in its `problem`, and the other parts go on."""
+    def search(ch):
+        stats, pair = {"runs": 0, "touched": False}, None
+        try: pair = Pair(old, new, python, sandbox, jobs=1); return [check(pair, ch, new, seconds, stats=stats), stats]
+        except Exception as e: stats["broken"] = str(e)[:300] or type(e).__name__; return [None, stats]
+        finally: pair and pair.close()
+    def read(part, also):
+        row, pair = {"part": part, "also": also, "review": None, "slower": None, "problem": ""}, None
+        try: pair = Pair(old, new, python, sandbox); row["review"] = review(pair, part, new, say, found=lambda: [(ch, hit) for ch, f in zip(todo, looks) if any(ch is c for c in part) and (hit := f.result()[0])], also=also); row["problem"] = "" if row["review"] else "the model gave no answer that could be used"
+        except Exception as e: row["problem"] = str(e)[:300] or type(e).__name__
+        finally: pair and pair.close()
+        return row
+    def timed_later(part, also):
+        def quiet(p): r = say(p); wait(looks + reads); return r                    # the clock needs the machine to itself
+        pair = None
+        try: pair = Pair(old, new, python, sandbox); return slower(pair, part, new, quiet, also=also)
+        except Exception: return None
+        finally: pair and pair.close()
+    parts = [(todo[i:i + 6], () if i else rest) for i in range(0, max(len(todo), bool(rest)), 6)] if say else []      # a few functions at a time, so the model can keep them all in mind
+    with ThreadPoolExecutor(many) as cpu, ThreadPoolExecutor(3) as net, ThreadPoolExecutor(1) as last:
+        looks = [cpu.submit(search, ch) for ch in todo]; reads = [net.submit(read, *p) for p in parts]; clocks = [last.submit(timed_later, *p) if clock and p[0] else None for p in parts]; rows = [f.result() for f in reads]
+        for row, c in zip(rows, clocks): row["slower"] = c and c.result()
+        return [f.result() for f in looks], rows
+
+
 # ---------- the command ----------
 
 def as_test(hit, ch, i):
@@ -1186,7 +1355,7 @@ def report(claim, r, pair, done, i):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__); p.add_argument("repo", nargs="?", default="."); p.add_argument("--old", default="HEAD", help="commit to compare with"); p.add_argument("--new", help="commit to check, or your uncommitted work if left out")
-    p.add_argument("--seconds", type=int, default=60, help="time per changed function"); p.add_argument("--model", metavar="URL|NAME", help="reviews the change and writes scripts that Asta runs to back it up: the URL of a local llama-server, agy/gemini-4-hydrogen-high, or an opencode model like opencode/deepseek-v4.1-flash-free. The last two send the changed code to that provider"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []
+    p.add_argument("--seconds", type=int, help="how long to search per changed function: 30 with a model, 60 without"); p.add_argument("--model", metavar="URL|NAME", help="reviews the change and writes scripts that Asta runs to back it up: the URL of a local llama-server, agy/gemini-4-hydrogen-high, or an opencode model like opencode/deepseek-v4.1-flash-free. The last two send the changed code to that provider"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []; a.seconds = a.seconds or (30 if a.model else 60)
     if a.faster and not a.model: sys.exit("--faster needs --model")
     if not shutil.which("bwrap"): sys.exit("needs bwrap (bubblewrap), so the code it runs can't touch your files")
     repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip()); venv = repo / ".venv/bin/python"; python = a.python or (str(venv) if venv.exists() else sys.executable)
@@ -1194,40 +1363,45 @@ def main():
     with tempfile.TemporaryDirectory(prefix="asta-") as tmp:
         old, new = Path(tmp, "old"), Path(tmp, "new"); export(repo, a.old, old); export(repo, a.new, new); built(repo, old, new)
         for f in files:
-            try: parse(new / f)
-            except SyntaxError as e: sys.exit(f"{f}:{e.lineno} doesn't parse: {e.msg}")
-        todo, rest = changes(old, new, files); pair = Pair(old, new, python); quiet, tidy, quick, found, bad, done = [], [], [], [], [], set()
+            try: ast.parse((new / f).read_bytes())
+            except (SyntaxError, ValueError) as e: sys.exit(f"{f}:{getattr(e, 'lineno', 1)} doesn't parse: {getattr(e, 'msg', e)}")
+        todo, rest = changes(old, new, files); pair = Pair(old, new, python); quiet, tidy, quick, bad, unread, done, fine = [], [], [], [], [], set(), set(); lost = threading.Event()
         def say(prompt):
-            if not a.model: return ""
+            if lost.is_set() or not a.model: return ""
             try: return ask(a.model, prompt)
-            except Limited as e: print(f"Going on without the model: {e}\n"); a.model = None; return ""
-        print(f"{len(todo)} changed functions in {len(files)} files\n")
+            except Unreachable as e:
+                if not lost.is_set(): lost.set(); print(f"Going on without the model: {e}\n")
+                return ""
+        print(f"{len(todo)} changed functions in {len(files)} files\n", flush=True)
         for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [say(claim_prompt(ch, c["text"], new)) for ch in meant(todo, c)[0][:1]] if a.model else ()), pair, done, i)
-        for i, ch in enumerate(todo):
-            if ch["name"] in done: continue
-            stats = {}; hit = check(pair, ch, new, a.seconds, stats=stats)
+        todo = [ch for ch in todo if ch["name"] not in done]; looks, rows = examine(old, new, todo, rest, a.model and say, python, a.seconds)
+        verdict = {id(ch): row["review"] for row in rows for ch in row["part"]}
+        for i, (ch, (hit, stats)) in enumerate(zip(todo, looks)):
             if x := stats.get("slower") or slows(pair, ch, stats.get("good", [])): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
             if a.faster and not hit and (took := hot(pair, ch, stats)) and (src := next((r for t in [say(rewrite_prompt(ch, new, took))] if (r := rewritten(ch, t))), None)):
                 x = improve(new, ch, src, tmp, python, budget=a.seconds)
                 if x["verdict"] == "faster": quick.append(f"{ch['file']}  {ch['name']} can be {x['old'] / max(x['new'], 1e-6):.1f} times faster like this, with no difference in {x['runs']} runs:\n{src}")
-            where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]
+            where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]; r = verdict.get(id(ch))
             if hit:
-                found.append((ch, hit)); done.add(ch["name"]); print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else ""))
+                calm = r and not r["bug"]; (fine if calm else done).add(ch["name"]); print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else "") + (", the reviewer sees no harm in it" if calm else ""))
                 show(hit, ch, pair, i)
                 print()
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
-        for i in range(0, max(len(todo), bool(rest)) if a.model else 0, 6):                     # a few functions at a time, so the model can keep them all in mind
-            part = todo[i:i + 6]; r = review(pair, part, new, say, found=[(ch, h) for ch, h in found if ch in part], also=() if i else rest)
-            if part and a.model and (x := slower(pair, part, new, say, also=() if i else rest)):
-                quick.append(f"{', '.join(ch['name'] for ch in part)}: {x['new'] / max(x['old'], 1e-6):.1f} times slower ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now). {x['why']}\n" + textwrap.indent(f"{x['case']['setup']}\n{x['case']['code'][9:]}      # this line was timed", "      "))
-            if not r: continue
-            if r["proof"] and r["proof"][0]["name"] not in done: ch, hit = r["proof"]; done.add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}"); show(hit, ch, pair, len(todo) + i); print()
-            if r["bug"]: bad.append(("proven above" if r["proof"] or any(ch in part and not h.get("odd") for ch, h in found) else "likely, not proven") + f": {r['why']}")
-            else: print(f"The reviewer sees no harm in {', '.join([ch['name'] for ch in part] + ([] if i else rest))}: {r['why']}\n")
+        for i, row in enumerate(rows):
+            r, names = row["review"], ", ".join([ch["name"] for ch in row["part"]] + list(row["also"]))
+            if x := row["slower"]: quick.append(f"{', '.join(ch['name'] for ch in row['part'])}: {x['new'] / max(x['old'], 1e-6):.1f} times slower ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now). {x['why']}\n" + textwrap.indent(f"{x['case']['setup']}\n{x['case']['code'][9:]}      # this line was timed", "      "))
+            if not r: unread.append(f"{names}: {row['problem']}"); continue
+            for k, m in enumerate(r["meant"]):
+                print(f"BEHAVIOUR CHANGED, {'LOOKS DELIBERATE' if m['verdict'] == 'DELIBERATE' else 'ONLY WITH INPUT NOBODY WOULD USE'}  {names}\n  {m['claim']}\n  Why it isn't called a bug: {m['why']}" + (f"\n  The change says: {m['quote']}" if m["quote"] else ""))
+                if m["proof"]: show(m["proof"][1], m["proof"][0], pair, f"{i}_{k}")
+                print()
+            if r["proof"] and r["proof"][0]["name"] not in done | fine: ch, hit = r["proof"]; (done if r["bug"] else fine).add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}" + ("" if r["bug"] else ", the reviewer sees no harm in it")); show(hit, ch, pair, len(todo) + i); print()
+            if r["bug"]: bad.append(("proven above" if r["proof"] else "likely, not proven") + f": {r['why']}")
+            else: print(f"The reviewer sees no harm in {names}: {r['why']}\n")
         pair.close(); warn = lint(old, new, files) if files else []
-    for title, lines in (("Bugs, says the reviewer", bad), ("New lint warnings", ["Ruff isn't installed, so this was skipped"] if warn is None else warn), ("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, " + ("only read by the reviewer" if a.model else "not checked"), rest)):
+    for title, lines in (("Bugs, says the reviewer", bad), ("Not reviewed, only searched", unread), ("New lint warnings", ["Ruff isn't installed, so this was skipped"] if warn is None else warn), ("Speed", quick), ("Nothing found", quiet), ("Cleanups", tidy), ("Changed outside functions, " + ("only read by the reviewer" if a.model else "not checked"), rest)):
         if lines: print(title); print("\n".join("  " + l for l in lines) + "\n")
-    print(f"{len(done)} changed function{'s' * (len(done) != 1)} shown to behave differently. Each one is real, but only you know if it was intended."); sys.exit(bool(done or bad))
+    calm = len(fine) + sum(len(row["review"]["meant"]) for row in rows if row["review"]); print(f"{len(done)} changed function{'s' * (len(done) != 1)} shown to behave differently. Each one is real, but only you know if it was intended." + (f" {calm} more difference{'s' * (calm != 1)} above look{'s' * (calm == 1)} harmless or meant." if calm else "")); sys.exit(bool(done or bad))
 
 
 if __name__ == "__main__": main()
