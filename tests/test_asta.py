@@ -46,7 +46,8 @@ def test_crash_on_empty_list_is_found(go):
 def test_off_by_one_behind_a_private_method(go): assert go(OLD.replace("k > 7", "k > 8"))["Box._grow"]["kind"] == "now gives a different result"
 
 
-def test_rewrite_with_same_behaviour_is_quiet(go): assert go(OLD.replace("for x in xs[skip:]: total += x", "total = sum(xs[skip:])"), seconds=5) == {"mean": None}
+def test_rewrite_with_same_behaviour_is_quiet(go):
+    hit = go(OLD.replace("for x in xs[skip:]: total += x", "total = sum(xs[skip:])"), seconds=5)["mean"]; assert hit is None or hit["odd"]      # sum() rounds better than a loop does, and that is only ever minor
 
 
 def test_random_results_are_not_reported(go):
@@ -140,7 +141,7 @@ def test_rewrites_are_checked(tmp_path):
 
 
 def test_a_slowdown_is_measured(tmp_path):
-    for side, k in (("old", 1), ("new", 3000000)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(n):\n    for _ in range({k}): pass\n    return n\n")
+    for side, k in (("old", 1), ("new", 20000000)): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(n):\n    for _ in range({k}): pass\n    return n\n")
     pair = b.Pair(tmp_path / "old", tmp_path / "new"); ch = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0][0]; stats = {}
     try: assert b.hunt(pair, ch, [b.as_case("from pkg.calc import f\nf(1)")], 3, stats=stats) is None and stats["slower"]["new"] > 3 * stats["slower"]["old"]
     finally: pair.close()
@@ -161,7 +162,7 @@ def test_the_clock_decides_what_is_slower(tmp_path):
     for side, body in (("old", "seen = set(ys)"), ("new", "seen = list(ys)")): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(xs, ys):\n    {body}\n    return sum(x in seen for x in xs)\n")
     pair = b.Pair(tmp_path / "old", tmp_path / "new"); todo = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0]; say = "SLOWER\nWHY: a list is scanned\n```python\nfrom pkg.calc import f\nxs = list(range({}))\nf(xs, xs)\n```"; asked = []
     try:
-        got = b.slower(pair, todo, tmp_path / "new", lambda p: asked.append(p) or say.format(3 if len(asked) == 1 else 4000)); assert got["new"] > 5 * got["old"] and "range(4000)" in got["case"]["setup"] and "0 ms before" in asked[1]
+        got = b.slower(pair, todo, tmp_path / "new", lambda p: asked.append(p) or say.format(3 if len(asked) == 1 else 15000)); assert got["new"] > 5 * got["old"] and "range(15000)" in got["case"]["setup"] and "0 ms before" in asked[1]
         assert b.slower(pair, todo, tmp_path / "new", lambda p: say.format(3)) is None
     finally: pair.close()
 

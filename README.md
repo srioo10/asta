@@ -35,7 +35,7 @@ It needs `bwrap` (bubblewrap): everything it runs is boxed in with no network an
 - **Speedups** (`--faster`). For a slow function it asks for a faster version, then searches for any input where the two differ. You only see it if there's none and it's measurably quicker.
 - **Lint and cleanups.** New Ruff warnings (if Ruff is installed), sorted into likely bug, slow, unused and simpler, plus functions this change made long, deeply nested or a copy of another.
 
-A difference has to show up again in fresh processes with another hash seed. Memory addresses, rounding, and scripts that patch the library, read private names or fake attributes don't count as proof. A bug the model is sure of but can't show is listed as "likely, not proven".
+A difference has to show up again in fresh processes with another hash seed. Memory addresses and scripts that patch the library or fake attributes don't count. Rounding, and anything only seen through a private name or a senseless input, is marked minor. A bug the model is sure of but can't show is listed as "likely, not proven".
 
 ## The exam
 
