@@ -688,7 +688,7 @@ def ask_agy(model, prompt):
                 except ValueError: pass
             end = next((x["result"] for x in rows if x.get("event") == "result"), {}); steps = {x["step_update"].get("step_type") for x in rows if "step_update" in x}
             if end.get("status") == "SUCCESS" and end.get("response") and steps <= {"user_input", "agent_response"}: return end["response"]
-            if re.search(r"(?i)quota|rate.?limit|exhausted|429", r.stderr + json.dumps(end)): raise Limited(600)
+            if re.search(r"(?i)quota|rate.?limit|exhausted|429", out := r.stderr + r.stdout): m = re.search(r"Resets in (?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", out); raise Limited(sum(int(n or 0) * k for n, k in zip(m.groups(), (3600, 60, 1))) + 30 if m else 600)
     return ""
 
 
