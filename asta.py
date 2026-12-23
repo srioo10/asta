@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Proves bugs in Python changes. Give it a reviewer's comments, or let it search: it runs the old and new code on the same inputs and shows one that differs."""
-import argparse, ast, atexit, textwrap, builtins, copy, difflib, doctest, json, os, queue, random, re, shutil, select, subprocess, sys, tempfile, threading, time, tomllib, urllib.request
+import argparse, ast, atexit, textwrap, builtins, copy, difflib, doctest, functools, json, os, queue, random, re, shutil, select, subprocess, sys, tempfile, threading, time, tomllib, urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
@@ -230,7 +230,7 @@ def seeds(root, ch, most=300, reached=()):
     best, seen = [], set()
     for _, _, c in sorted(out, key=lambda x: x[:2]):
         if len(best) == most: break
-        if isinstance(c["setup"], list): c = short_setup({**c, "setup": "\n".join([c["setup"][0], *c["setup"][1]])})
+        if isinstance(c["setup"], list): c = short_setup(c, [c["setup"][0], *c["setup"][1]])
         if (k := (c["code"], c["setup"])) not in seen: seen.add(k); best.append(c)
     return best
 
@@ -1366,19 +1366,28 @@ def as_test(hit, ch, i):
     return f"def test_{re.sub(r'\W', '_', ch['name'])}_{i}():\n" + "\n".join("    " + l for l in body) + f"\n    # before this change: {want[:300]}\n    # now: {hit['new'][:300]}"
 
 
-def short_setup(c):
-    """Drop setup lines the case doesn't need, so the proof is easy to read."""
+@functools.lru_cache(4096)
+def lines_of(source):
+    """Each statement as (the names it needs, the names it sets, its text), or (None, the import, its names). Cached: a big test file is the setup of hundreds of cases."""
+    out = []
+    for st in ast.parse(source).body:
+        if isinstance(st, (ast.Import, ast.ImportFrom)): out.append((None, st, [((a.asname or a.name).split(".")[0], a) for a in st.names])); continue
+        names = [n for n in ast.walk(st) if isinstance(n, ast.Name)]; out.append(({n.id for n in names}, {n.id for n in names if isinstance(n.ctx, ast.Store)} | {getattr(st, "name", "")}, ast.unparse(st)))
+    return out
+
+
+def short_setup(c, parts=None):
+    """Drop setup lines the case doesn't need, so the proof is easy to read. `parts`: the setup in pieces that parse by themselves."""
     need = {n.id for n in ast.walk(ast.parse(c["code"])) if isinstance(n, ast.Name)}; keep = []
-    for st in reversed(ast.parse(c["setup"]).body):
-        if isinstance(st, (ast.Import, ast.ImportFrom)):
-            names = [a for a in st.names if a.name == "*" or (a.asname or a.name).split(".")[0] in need]
-            if not names: continue
-            st.names = names
-        else:
-            sets = {n.id for n in ast.walk(st) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {getattr(st, "name", "")}
-            if not sets & need: continue
-            need |= {n.id for n in ast.walk(st) if isinstance(n, ast.Name)}
-        keep.append(ast.unparse(st))
+    for part in reversed(parts or [c["setup"]]):
+        for uses, sets, text in reversed(lines_of(part)):
+            if uses is None:
+                names = [a for name, a in text if a.name == "*" or name in need]
+                if not names: continue
+                text = ast.unparse(ast.Import(names) if isinstance(sets, ast.Import) else ast.ImportFrom(sets.module, names, sets.level))
+            elif not sets & need: continue
+            else: need |= uses
+            keep.append(text)
     return {**c, "setup": "\n".join(reversed(keep))}
 
 
