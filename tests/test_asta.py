@@ -243,6 +243,15 @@ def test_a_usage_limit_is_not_an_empty_answer(monkeypatch):
     assert e.value.seconds == 90
 
 
+def test_a_model_that_fails_says_so_after_a_second_try(monkeypatch):
+    """An empty answer would count as "yes, that's a bug"."""
+    bad = '{"type": "error", "error": {"type": "provider.no-route", "message": "Model unavailable: x/y"}}'; good = '{"type": "text", "part": {"text": "HURTS"}}'; left = []
+    monkeypatch.setattr(b.subprocess, "run", lambda *a, **k: type("Said", (), {"stdout": left.pop(0)}))
+    left[:] = [bad, bad]
+    with pytest.raises(b.Unreachable, match="Model unavailable"): b.ask("x/y", "hi")
+    left[:] = [bad, good]; assert b.ask("x/y", "hi") == "HURTS"
+
+
 @pytest.mark.parametrize("file, packages, want", [("pkg/a.py", ["pkg"], (".", "pkg.a")), ("src/pkg/a.py", ["src/pkg"], ("src", "pkg.a")), ("lib/pkg/sub/a.py", ["lib/pkg", "lib/pkg/sub"], ("lib", "pkg.sub.a")), ("libs/one/pkg/a.py", ["libs/one/pkg"], ("libs/one", "pkg.a")),
     ("src/space/pkg/a.py", ["src/space/pkg"], ("src", "space.pkg.a")), ("pkg/hole/a.py", ["pkg"], (".", "pkg.hole.a")), ("pkg/__init__.py", ["pkg"], (".", "pkg")), ("a.py", [], (".", "a"))])
 def test_where_code_is_imported_from(tmp_path, file, packages, want):

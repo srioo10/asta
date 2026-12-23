@@ -695,7 +695,7 @@ def ask(model, prompt):
 CODE_ONLY = "\n\nReply with the code blocks only. Don't use any tools."
 
 
-def ask_opencode(model, prompt, folder=None, end=CODE_ONLY):
+def ask_opencode(model, prompt, folder=None, end=CODE_ONLY, again=True):
     """One answer from a model in opencode. Started in an empty folder unless it's given one, so the prompt is all it sees."""
     with tempfile.TemporaryDirectory(prefix="asta-ask-") as empty:
         try: r = subprocess.run(["opencode", "run", "--archived", "-m", model, "--agent", "plan", "--format", "json", prompt + end], cwd=folder or empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600, env={**os.environ, "OPENCODE_DISABLE_CLAUDE_CODE": "1"})
@@ -707,7 +707,11 @@ def ask_opencode(model, prompt, folder=None, end=CODE_ONLY):
     for p in parts:
         e = p.get("error") if isinstance(p, dict) and p.get("type") == "error" else None
         if e and (e.get("status") == 429 or "limit" in str(e.get("type"))): raise Limited((e.get("retryAfterMs") or 600000) / 1000)
-    return "".join(p["part"]["text"] for p in parts if isinstance(p, dict) and p.get("type") == "text")
+    said = "".join(p["part"]["text"] for p in parts if isinstance(p, dict) and p.get("type") == "text")
+    if not said and (bad := next((p["error"] for p in parts if isinstance(p, dict) and p.get("type") == "error" and p.get("error")), None)):
+        if again: return ask_opencode(model, prompt, folder, end, False)
+        raise Unreachable(f"{model} didn't answer: {str(bad.get('message') or bad)[:200]}")          # silence would count as a verdict
+    return said
 
 
 LIVE, SPARE, LOCK = set(), {}, threading.Lock()
@@ -899,8 +903,10 @@ ASK_SECOND = ("A reviewer says that this change to a {word} project breaks somet
               "SENSELESS: it only shows with input the function was never meant to take and gave no meaningful answer for before either, or with values nobody has (weights or sizes that are nan, infinite or next to the smallest float), or it's about something nobody relies on, like an internal attribute, a type hint or a very unusual way to subclass.\n"
               "The author's message, if there is one, is a claim and not a fact, so check it against what the script shows. If it announces this very difference, or a rule that this difference follows from, it's DELIBERATE. "
               "If it says that nothing changes (a refactor, a cleanup, code that's dead, always true or never used) and the script shows that something does, the author is wrong and it's HURTS. If it's about something else, it says nothing about this.\n"
-              "What the script shows is certain. Anything else the reviewer says is an opinion, so check it against the code; if one part really hurts, it's HURTS. "
-              "Then one line that starts with WHY: and says why in one or two sentences. For DELIBERATE add one line that starts with QUOTE: and has the line that says so, copied exactly from the facts above or from the lines the change adds.")
+              "{judge} "
+              "Then one line that starts with WHY: and says why in one or two sentences. For DELIBERATE add one line that starts with QUOTE: and has the line that says so, copied exactly from {source}.")
+SHOWN = "What the script shows is certain, and it's the only thing to judge. Other things the reviewer says don't count until a script shows them, so they can't make it HURTS."
+UNSHOWN = "What the reviewer says is an opinion, so check it against the code; if one part really hurts, it's HURTS."
 
 
 class PythonKit:
@@ -917,9 +923,10 @@ def second_look(change, facts, why, proof, told, ask, before=(), kit=PythonKit()
     """Whether a claimed bug is one: (verdict, why, quote). Anything unclear stays a bug, and so does a DELIBERATE whose quote isn't something the change adds."""
     shown = f"This script gave {proof['old'][:400]} before the change and {proof['new'][:400]} after it:\n```{kit.fence}\n{proof['case']['setup'][-900:]}\n{proof['case']['code'][-1800:]}\n```" if proof else "No script has shown it so far. " + ("These were tried:\n\n" + "\n\n".join(told[-6:]) if told else "")
     if before: shown += "\n\nThese were looked at before and aren't bugs. The same thing in other words, or with a similar input, isn't one either:\n" + "\n".join(f"- {m['claim'][:500]} ({m['verdict']}: {m['why'][:300]})" for m in before)
-    got = ask(ASK_SECOND.format(word=kit.word, change=change, facts=facts and facts + "\n\n", why=why, shown=shown)); v = re.search(r"^\W*(HURTS|DELIBERATE|SENSELESS)\b", got, re.M); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*\W*QUOTE:|\Z)", got, re.S); q = re.search(r"QUOTE:[\s*]*(.+)", got)
+    crash = proof and proof["kind"] == "now crashes"; source = "the facts above (the author's message, changelog, docs or tests). This is a crash, so a comment, docstring or error message in the code isn't enough" if crash else "the facts above or from the lines the change adds"
+    got = ask(ASK_SECOND.format(word=kit.word, change=change, facts=facts and facts + "\n\n", why=why, shown=shown, judge=SHOWN if proof else UNSHOWN, source=source)); v = re.search(r"^\W*(HURTS|DELIBERATE|SENSELESS)\b", got, re.M); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*\W*QUOTE:|\Z)", got, re.S); q = re.search(r"QUOTE:[\s*]*(.+)", got)
     if not v: return "HURTS", "", ""
-    says = facts if proof and proof["kind"] == "now crashes" else facts + "\n".join(l for l in change.splitlines() if l.startswith("+"))      # a new comment or docstring isn't enough to excuse a crash
+    says = facts if crash else facts + "\n".join(l for l in change.splitlines() if l.startswith("+"))      # a new comment or docstring isn't enough to excuse a crash
     flat = lambda t: re.sub(r"[\W_]+", " ", t).strip(); quote = q[1].strip() if q else ""; m = re.search(r"`([^`]+)` is gone from", quote)
     if m and m[1].split(".")[-1] not in (proof["case"]["setup"] + proof["case"]["code"] if proof else why): quote = ""         # a helper that went away is no excuse for a wrong result
     return ("HURTS" if v[1] == "DELIBERATE" and not (len(flat(quote)) > 5 and flat(quote) in flat(says)) else v[1]), w[1].strip()[:600] if w else "", quote[:300]
