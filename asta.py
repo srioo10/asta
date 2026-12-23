@@ -965,10 +965,10 @@ def tried(pair, todo, root, reply, told):
             if f == todo[0]["file"]: told.append(f"```python\n{c['setup'][-500:]}\n{c['code'][-700:]}\n```\nThis {happened(c, x, y, edited)}.")
 
 
-def review(pair, todo, root, ask, rounds=3, found=lambda: (), also=(), first=2, message="", release=None):
+def review(pair, todo, root, ask, rounds=3, found=lambda: (), also=(), first=2, message="", release=None, past=()):
     """BUG or OK for a whole change, why, and a script that shows it if there is one. Two reviewers read it at the same time without the search's findings, which `found()` waits for and gives as (function, hit).
     A bug has to pass a second look. What doesn't pass is kept in `meant`, and the next round is asked for something else."""
-    old, kit = Path(pair.trees[0]), pair.kit; change = kit.change(todo, root, old, also); facts = "\n\n".join([*([f"The author's message:\n{message}"] if message else []), *kit.facts(todo, root, old, also)])
+    old, kit = Path(pair.trees[0]), pair.kit; change = kit.change(todo, root, old, also); facts = "\n\n".join([*([f"The author's message:\n{message}"] if message else []), *kit.facts(todo, root, old, also), *past])
     told, meant, best, said, seen, doubt = [], [], None, None, [], None
     def stands(why, proof):
         hit = proof and proof[1]
@@ -1332,17 +1332,17 @@ def lint(old, new, files, python=sys.executable):
 
 # ---------- everything at once ----------
 
-def examine(old, new, todo, rest, say, python=sys.executable, seconds=30, sandbox=True, many=3, clock=True, message="", release=None):
+def examine(old, new, todo, rest, say, python=sys.executable, seconds=30, sandbox=True, many=3, clock=True, message="", release=None, memory=None):
     """The search keeps the processor busy and the reviewer only waits for the network, so they run side by side. Gives ([hit or None, stats] per function, a dict per handful of functions).
     Whatever breaks in one part ends up in its `problem`, and the other parts go on."""
     def search(ch):
         stats, pair = {"runs": 0, "touched": False}, None
-        try: pair = Pair(old, new, python, sandbox, jobs=1); return [check(pair, ch, new, seconds, stats=stats), stats]
+        try: pair = Pair(old, new, python, sandbox, jobs=1); return [memory and memory.again(pair, ch) or check(pair, ch, new, seconds, stats=stats), stats]
         except Exception as e: stats["broken"] = str(e)[:300] or type(e).__name__; return [None, stats]
         finally: pair and pair.close()
     def read(part, also):
         row, pair = {"part": part, "also": also, "review": None, "slower": None, "problem": ""}, None
-        try: pair = Pair(old, new, python, sandbox); row["review"] = review(pair, part, new, say, found=lambda: [(ch, hit) for ch, f in zip(todo, looks) if any(ch is c for c in part) and (hit := f.result()[0])], also=also, message=message, release=release); row["problem"] = "" if row["review"] else "the model gave no answer that could be used"
+        try: pair = Pair(old, new, python, sandbox); row["review"] = review(pair, part, new, say, found=lambda: [(ch, hit) for ch, f in zip(todo, looks) if any(ch is c for c in part) and (hit := f.result()[0])], also=also, message=message, release=release, past=memory.said(part) if memory else ()); row["problem"] = "" if row["review"] else "the model gave no answer that could be used"
         except Exception as e: row["problem"] = str(e)[:300] or type(e).__name__
         finally: pair and pair.close()
         return row
@@ -1402,12 +1402,17 @@ def report(claim, r, pair, done, i):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__); p.add_argument("repo", nargs="?", default="."); p.add_argument("--old", default="HEAD", help="commit to compare with"); p.add_argument("--new", help="commit to check, or your uncommitted work if left out")
-    p.add_argument("--seconds", type=int, help="how long to search per changed function: 30 with a model, 60 without"); p.add_argument("--model", metavar="URL|NAME", help="reviews the change and writes scripts that Asta runs to back it up: the URL of a local llama-server, agy/gemini-4-hydrogen-high, or an opencode model like opencode/deepseek-v4.1-flash-free. The last two send the changed code to that provider"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); p.add_argument("--why", metavar="TEXT", help="what the change is meant to do, like a pull request's description. Commit messages are read anyway"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []; a.seconds = a.seconds or (30 if a.model else 60)
+    p.add_argument("--seconds", type=int, help="how long to search per changed function: 30 with a model, 60 without"); p.add_argument("--model", metavar="URL|NAME", help="reviews the change and writes scripts that Asta runs to back it up: the URL of a local llama-server, agy/gemini-4-hydrogen-high, or an opencode model like opencode/deepseek-v4.1-flash-free. The last two send the changed code to that provider"); p.add_argument("--claims", metavar="FILE", help="a reviewer's comments to prove, - for stdin: CodeRabbit's --agent output, JSON, or lines like `file.py:12 what is wrong`"); p.add_argument("--faster", action="store_true", help="also ask the model for faster versions and keep only those that hold up"); p.add_argument("--python", help="interpreter with the project's dependencies"); p.add_argument("--why", metavar="TEXT", help="what the change is meant to do, like a pull request's description. Commit messages are read anyway"); p.add_argument("--meant", nargs=2, metavar=("N", "WHY"), help="finding N was on purpose, and why. Asta takes that into account from now on"); p.add_argument("--bug", type=int, metavar="N", help="finding N was a real bug"); a = p.parse_args(); claims = read_claims(sys.stdin.read() if a.claims == "-" else Path(a.claims).read_text()) if a.claims else []; a.seconds = a.seconds or (30 if a.model else 60)
     if a.faster and not a.model: sys.exit("--faster needs --model")
+    import langs; from memory import Memory
+    if a.meant or a.bug is not None:
+        if a.meant and not a.meant[0].isdigit(): sys.exit("--meant takes the number of a finding and a reason")
+        r = Memory(git(a.repo, "rev-parse", "--show-toplevel").strip(), git).settle(*(int(a.meant[0]), "meant", a.meant[1]) if a.meant else (a.bug, "bug", "the author said so"))
+        sys.exit(0 if r and not print(f"Noted: {r['name']} {r['kind']}, " + ("that was meant." if a.meant else "that was a bug.")) else "there's no finding with that number")
     if not shutil.which("bwrap"): sys.exit("needs bwrap (bubblewrap), so the code it runs can't touch your files")
     repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip()); venv = repo / ".venv/bin/python"; python = a.python or (str(venv) if venv.exists() else sys.executable)
     files = [f for f in git(repo, "diff", "--name-only", "--diff-filter=M", a.old, *([a.new] if a.new else []), "--", "*.py").splitlines() if not re.search(r"(^|/)(tests?/|test_|conftest)|_test\.py$", f)]
-    import langs
+    memory = Memory(repo, git)
     others = [f for f in git(repo, "diff", "--name-only", "--diff-filter=M", a.old, *([a.new] if a.new else [])).splitlines() if langs.worth(f)]
     with tempfile.TemporaryDirectory(prefix="asta-") as tmp:
         old, new = Path(tmp, "old"), Path(tmp, "new"); export(repo, a.old, old); export(repo, a.new, new); built(repo, old, new)
@@ -1424,9 +1429,12 @@ def main():
                 if not lost.is_set(): lost.set(); print(f"Going on without the model: {e}\n")
                 return ""
         print(" and ".join([f"{len(todo)} changed functions in {len(files)} Python files"] * bool(files or not others) + [f"{len(others)} changed files in {', '.join(dict.fromkeys(langs.lang_of(f).name for f in others))}"] * bool(others)) + "\n", flush=True)
-        ahead = ThreadPoolExecutor(1); foreign = ahead.submit(langs.examine, old, new, others, say, repo, message, release) if others and a.model else None
+        ahead = ThreadPoolExecutor(1); foreign = ahead.submit(langs.examine, old, new, others, say, repo, message, release, memory) if others and a.model else None
         for i, c in enumerate(claims): report(c, prove(pair, new, todo, c, a.seconds, [say(claim_prompt(ch, c["text"], new)) for ch in meant(todo, c)[0][:1]] if a.model else ()), pair, done, i)
-        todo = [ch for ch in todo if ch["name"] not in done]; looks, rows = examine(old, new, todo, rest, a.model and say, python, a.seconds, message=message, release=release)
+        todo = [ch for ch in todo if ch["name"] not in done]; looks, rows = examine(old, new, todo, rest, a.model and say, python, a.seconds, message=message, release=release, memory=memory)
+        def note(ch, hit, claim=""):
+            n = hit.get("seen") or memory.keep(ch, hit, claim); print(f"  (#{n}" + (", the same script showed something here before)" if hit.get("seen") else f'. If that was meant: --meant {n} "why")'))
+        for r in memory.put_back(pair, lambda r: r["file"].endswith(".py") and (new / r["file"]).exists()): print(f"Learned: #{r['id']}, {r['name']} {r['kind']}, was put back, so it was a real bug\n")
         verdict = {id(ch): row["review"] for row in rows for ch in row["part"]}
         for i, (ch, (hit, stats)) in enumerate(zip(todo, looks)):
             if x := stats.get("slower") or slows(pair, ch, stats.get("good", [])): quick.append(f"{ch['file']}  {ch['name']} takes {x['new'] / max(x['old'], 1e-6):.0f} times longer ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now) for {x['case']['code'][9:200]}")
@@ -1436,7 +1444,7 @@ def main():
             where = f"{ch['file']}  {ch['name']}"; tidy += [f"{where} {t}" for t in cleanups(ch, new)]; r = verdict.get(id(ch))
             if hit:
                 calm = r and not r["bug"]; (fine if calm else done).add(ch["name"]); print(f"CHANGED  {where} {hit['kind']}" + (" (minor, or only with an unusual input)" if hit.get("odd") else "") + (", the reviewer sees no harm in it" if calm else ""))
-                show(hit, ch, pair, i)
+                show(hit, ch, pair, i); note(ch, hit, (r or {}).get("why", ""))
                 print()
             else: quiet.append(f"{where}: " + (f"couldn't run it ({stats['broken']})" if "broken" in stats else f"no difference in {stats['runs']} runs" if stats["touched"] else "the changed lines were never reached, so it wasn't really checked"))
         strange = foreign.result() if foreign else []; unread += [f"{f}: only a model can check {langs.lang_of(f).name}, so add --model" for f in others if not a.model]
@@ -1447,9 +1455,9 @@ def main():
             if not r: unread.append(f"{names}: {row['problem']}"); continue
             for k, m in enumerate(r["meant"]):
                 print(f"BEHAVIOUR CHANGED, {dict(DELIBERATE='LOOKS DELIBERATE', RELEASED='BACK TO WHAT THE LAST RELEASE DOES').get(m['verdict'], 'ONLY WITH INPUT NOBODY WOULD USE')}  {names}\n  {m['claim']}\n  Why it isn't called a bug: {m['why']}" + (f"\n  The change says: {m['quote']}" if m["quote"] else ""))
-                if m["proof"]: show(m["proof"][1], m["proof"][0], row.get("lang") or pair, f"{i}_{k}")
+                if m["proof"]: show(m["proof"][1], m["proof"][0], row.get("lang") or pair, f"{i}_{k}"); note(*m["proof"], m["claim"])
                 print()
-            if r["proof"] and r["proof"][0]["name"] not in done | fine: ch, hit = r["proof"]; (done if r["bug"] else fine).add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}" + ("" if r["bug"] else ", the reviewer sees no harm in it")); show(hit, ch, row.get("lang") or pair, len(todo) + i); print()
+            if r["proof"] and r["proof"][0]["name"] not in done | fine: ch, hit = r["proof"]; (done if r["bug"] else fine).add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}" + ("" if r["bug"] else ", the reviewer sees no harm in it")); show(hit, ch, row.get("lang") or pair, len(todo) + i); note(ch, hit, r["why"]); print()
             if r["bug"]: bad.append(("proven above" if r["proof"] else "likely, not proven") + f": {r['why']}")
             else: print(f"The reviewer sees no harm in {names}: {r['why']}\n")
         pair.close(); warn = lint(old, new, files) if files else []

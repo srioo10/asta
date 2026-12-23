@@ -346,7 +346,7 @@ def tried(pair, todo, root, reply, told):
 
 # ---------- the whole change ----------
 
-def examine(old, new, files, say, repo=None, message="", release=None):
+def examine(old, new, files, say, repo=None, message="", release=None, memory=None):
     """A review of every changed file that isn't Python, six files at a time. One dict per part: the language, what changed, the review, and what went wrong."""
     groups = {}
     for ch in changes(old, new, files): groups.setdefault(lang_of(ch["file"], new).name, []).append(ch)
@@ -356,7 +356,7 @@ def examine(old, new, files, say, repo=None, message="", release=None):
         lang = next(l for l in LANGS if l.name == name); row = {"lang": lang, "part": part, "review": None, "problem": "", "notes": []}
         if lack := lang.missing(): row["problem"] = f"{', '.join(lack)} isn't installed"; return row
         try:
-            pair = Twin(old, new, lang, installed(lang, repo) if repo else ()); row["notes"] = [n for n in pair.notes if n]; row["review"] = asta.review(pair, part, new, say, message=message, release=release)
+            pair = Twin(old, new, lang, installed(lang, repo) if repo else ()); row["notes"] = [n for n in pair.notes if n]; row["review"] = asta.review(pair, part, new, say, message=message, release=release, past=memory.said(part) if memory else (), found=lambda: [(ch, h) for ch in part if (h := memory.again(pair, ch))] if memory else ())
             if not row["review"]: row["problem"] = "the model gave no answer that could be used"
         except Exception as e: row["problem"] = str(e)[:300] or type(e).__name__
         return row

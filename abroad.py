@@ -13,7 +13,7 @@ import asta, langs
 HOME = Path.home() / ".cache/asta/abroad"
 PRACTICE = "marked/markedjs colinhacks/zod tidwall/gjson rust-itertools/itertools apache/commons-csv DaveGamble/cJSON fmtlib/fmt Shopify/liquid thephpleague/commonmark xoofx/markdig".split()
 PRACTICE[0] = "markedjs/marked"
-EXAM = ("npm/node-semver ljharb/qs date-fns/date-fns valibot-dev/valibot pelletier/go-toml yuin/goldmark servo/rust-url indexmap-rs/indexmap apache/commons-lang jhy/jsoup "
+EXAM = ("npm/node-semver ljharb/qs date-fns/date-fns open-circle/valibot pelletier/go-toml yuin/goldmark servo/rust-url indexmap-rs/indexmap apache/commons-lang jhy/jsoup "
         "ibireme/yyjson akheron/jansson CLIUtils/CLI11 zeux/pugixml sporkmonger/addressable ruby-i18n/i18n briannesbitt/Carbon guzzle/psr7 FluentValidation/FluentValidation JoshClose/CsvHelper").split()
 
 
@@ -25,7 +25,9 @@ def clone(repo, since="2024-01-01"):
 
 def dig(repo, fixes, refactors):
     """The newest commits that fit: small, only existing source files, and for a fix a test that came with it."""
-    d = clone(repo); want, out = {"fix": fixes, "refactor": refactors}, []
+    try: d = clone(repo)
+    except subprocess.CalledProcessError: return []
+    want, out = {"fix": fixes, "refactor": refactors}, []
     for row in asta.git(d, "log", "--no-merges", "--format=%H%x09%P%x09%cs%x09%s").splitlines():
         sha, parent, date, title = (row + "\t").split("\t")[:4]
         kind = "fix" if re.search(r"(?i)\b(fix(e[sd])?|bug|regression|crash|panic|overflow|incorrect|wrong)\b", title) else "refactor" if re.search(r"(?i)\b(refactor|simplif\w+|clean ?up|restructur\w+|reuse|extract|dedup\w*|inline|modernize|moderni[sz]e|internal)\b", title) else None
