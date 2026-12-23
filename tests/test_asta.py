@@ -162,7 +162,7 @@ def test_the_clock_decides_what_is_slower(tmp_path):
     for side, body in (("old", "seen = set(ys)"), ("new", "seen = list(ys)")): d = tmp_path / side; (d / "pkg").mkdir(parents=True); (d / "pkg/__init__.py").write_text(""); (d / "pkg/calc.py").write_text(f"def f(xs, ys):\n    {body}\n    return sum(x in seen for x in xs)\n")
     pair = b.Pair(tmp_path / "old", tmp_path / "new"); todo = b.changes(tmp_path / "old", tmp_path / "new", ["pkg/calc.py"])[0]; say = "SLOWER\nWHY: a list is scanned\n```python\nfrom pkg.calc import f\nxs = list(range({}))\nf(xs, xs)\n```"; asked = []
     try:
-        got = b.slower(pair, todo, tmp_path / "new", lambda p: asked.append(p) or say.format(3 if len(asked) == 1 else 15000)); assert got["new"] > 5 * got["old"] and "range(15000)" in got["case"]["setup"] and "0 ms before" in asked[1]
+        got = b.slower(pair, todo, tmp_path / "new", lambda p: asked.append(p) or say.format(3 if len(asked) == 1 else 15000)); assert got["new"] > 5 * got["old"] and "range(15000)" in got["case"]["setup"] and " ms before" in asked[1]
         assert b.slower(pair, todo, tmp_path / "new", lambda p: say.format(3)) is None
     finally: pair.close()
 
@@ -398,6 +398,29 @@ GONE = "BUG\nWHY: average is gone, so importing it fails\n```python\nimport pkg.
 def test_the_second_look_needs_a_reason_from_the_change(tmp_path, now, reply, look, bug):
     pair, todo, new = changed(tmp_path, "def average(x): return sum(x) / len(x) if x else 0\n", now); r = b.review(pair, todo, new, says(reply, look=look)); pair.close()
     assert r["bug"] is bug and (bug or r["meant"][0]["proof"][1]["new"] and r["meant"][0]["claim"])                       # what isn't called a bug is still there, with its script
+
+
+@pytest.mark.parametrize("released, verdict", [("def mean(x):\n    return sum(x) / len(x)\n", "RELEASED"), (MEAN, None), ("def median(x): return x\n", None)])
+def test_going_back_to_the_last_release_breaks_nobody(tmp_path, released, verdict):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); r3 = tmp_path / "release"; (r3 / "pkg").mkdir(parents=True); (r3 / "pkg/__init__.py").write_text(""); (r3 / "pkg/calc.py").write_text(released); ask = says(BUG, FINE)
+    r = b.review(pair, todo, new, ask, release=("v1.2", r3)); pair.close()
+    assert r["bug"] is (verdict is None) and [m["verdict"] for m in r["meant"]] == ([verdict] if verdict else []) and len(ask.looked) == (0 if verdict else 1)
+    assert not ask.looked or ("doesn't have what this script uses" in ask.looked[0]) is ("median" in released)
+
+
+def test_the_authors_message_is_a_claim_to_check(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); look = "DELIBERATE\nWHY: the message says so\nQUOTE: mean() raises on empty lists now"
+    r = b.review(pair, todo, new, says(BUG, FINE, look=look), message="mean() raises on empty lists now"); ask = says(BUG, look=look); s = b.review(pair, todo, new, ask, message="drop a check that's always true"); pair.close()
+    assert not r["bug"] and r["meant"][0]["verdict"] == "DELIBERATE" and s["bug"] and "drop a check that's always true" in ask.looked[0]      # a quote the message doesn't have excuses nothing
+
+
+def test_the_message_and_the_last_release_come_from_git(tmp_path):
+    import os, subprocess
+    def g(*a, day=1): return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True, text=True, env={**os.environ, "GIT_COMMITTER_DATE": f"2026-01-{day:02}T00:00:00Z"}).stdout.strip()
+    def commit(day, text): g("commit", "-q", "--allow-empty", "-m", text, day=day); return g("rev-parse", "HEAD")
+    g("init", "-q"); a = commit(1, "start"); assert b.last_release(tmp_path, a) is None
+    g("tag", "v1.9.0"); commit(2, "more"); g("tag", "-a", "v1.10.0", "-m", "x", day=2); commit(3, "beta"); g("tag", "v2.0.0rc1"); g("tag", "nightly"); c = commit(4, "work"); d = commit(6, "drop a check\n\nIt's never true.\n\nSigned-off-by: T <t@t>"); g("tag", "v2.0.0")
+    assert b.last_release(tmp_path, c) == "v1.10.0" and b.last_release(tmp_path, d) == "v2.0.0" and b.said_by_author(tmp_path, c, d) == "drop a check\n\nIt's never true." and b.said_by_author(tmp_path, c, None) == ""
 
 
 def test_a_helper_that_went_away_is_no_excuse_for_a_wrong_result(tmp_path):

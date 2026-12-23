@@ -100,6 +100,72 @@ def pick(out, bugs="20", safe="25"):
     done.sort(key=lambda d: list(EXAM3).index(d["repo"])); Path(out).write_text(json.dumps(few(done, {"fix": int(bugs), "refactor": int(safe)}), indent=1))
 
 
+def culprit(git, d, fix, code, tests, shows, python):
+    """The commit that broke what a fix repaired: the fix's own test passes right before it and fails right after. Halves the history of the fixed files until one is left."""
+    import asta as b
+    def fine(sha):
+        t = d / sha[:10]; b.export(git, sha, t)
+        for f in tests: (t / f).parent.mkdir(parents=True, exist_ok=True); (t / f).write_bytes(b.git(git, "show", f"{fix}:{f}", text=False))
+        ok = set(shows) <= passes(t, shows, python); subprocess.run(["rm", "-rf", str(t)]); return ok
+    line = b.git(git, "log", "--no-merges", "--format=%H", f"{fix}~1", "--", *code).split()[:120][::-1]
+    if len(line) > 1 and subprocess.run(["git", "-C", str(git), "cat-file", "-e", f"{line[0]}~1"], capture_output=True).returncode: line = line[1:]      # where the clone's history ends
+    if len(line) < 2 or fine(line[-1]) or not fine(f"{line[0]}~1"): return None
+    lo, hi = -1, len(line) - 1                                       # good before lo + 1, broken at hi
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if fine(line[mid]): lo = mid
+        else: hi = mid
+    return line[hi] if fine(f"{line[hi]}~1") else None
+
+
+def guilty(out, group, python, bugs="3", safe="4", minutes="15"):
+    """`python wild.py guilty OUT.json EXAM3 PYTHON`: commits that really broke something and refactors that didn't, both the way they were made, with their messages, tests and docs."""
+    import asta as b, shutil
+    out = Path(out); WORK.mkdir(parents=True, exist_ok=True); done = json.loads(out.read_text()) if out.exists() else []; repos = [r for r in globals()[group] if r not in {x["repo"] for x in done}]
+    def one(repo):
+        name = repo.split("/")[1]; git = WORK / name; found, tried, t0 = {"broke": [], "calm": []}, {"broke": 0, "calm": 0}, time.time()
+        if not git.exists(): subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{repo}.git", str(git)], check=True)
+        subprocess.run(["git", "-C", str(git), "fetch", "-q", "--tags", "--shallow-since=2023-01-01", "origin"], check=False); t0 = time.time()      # most bugs are older than their fix by a year or more
+        for row in b.git(git, "log", "--no-merges", "--format=%H%x09%P%x09%cs%x09%s").splitlines():
+            sha, parent, date, title = row.split("\t", 3); kind = "broke" if FIX.search(title) and not NOT.search(title) else "calm" if CALM.search(title) and not FIX.search(title) else None
+            if time.time() - t0 > 60 * int(minutes): break
+            if not kind or not parent or len(found[kind]) >= int(bugs if kind == "broke" else safe) or tried[kind] >= 60: continue
+            d = WORK / "try" / f"g-{name}-{sha[:8]}"
+            try:
+                code, tests = sides(git, parent, sha)
+                if not 1 <= len(code) <= 5 or kind == "broke" and not tests: continue
+                b.export(git, parent, d / "was"); b.export(git, sha, d / "now"); todo, _ = b.changes(d / "was", d / "now", code)
+                if not 1 <= len(todo) <= 12: continue
+                tried[kind] += 1; shows = []; why = None
+                if kind == "broke":
+                    ask = [f"{f}::{n}" for f in tests for n in touched(d / "was" / f, d / "now" / f)][:20]; good = passes(d / "now", ask, python) if ask else set()
+                    for f in tests: (d / "was" / f).parent.mkdir(parents=True, exist_ok=True); (d / "was" / f).write_bytes((d / "now" / f).read_bytes())
+                    shows = sorted(good - passes(d / "was", ask, python))[:3] if good else []
+                    if not shows or not (bad := culprit(git, d, sha, code, tests, shows, python)) or any(c["sha"] == bad for c in found[kind]): continue
+                    fix, sha = sha, bad; parent, date, title = b.git(git, "log", "-1", "--format=%P%x09%cs%x09%s", bad).strip().split("\t", 2); code, _ = sides(git, parent, bad); why = {"fix": fix, "fixed": row.split("\t", 3)[3]}
+                    for side, ref in (("was", parent), ("now", sha)): shutil.rmtree(d / side); b.export(git, ref, d / side)
+                    todo, _ = b.changes(d / "was", d / "now", code)
+                    if not 1 <= len(todo) <= 12: continue
+                else:
+                    near = [t for t, _ in b.test_files(d / "now", todo[0]["file"], todo[0]["name"])[:2]]; good = passes(d / "now", near, python) if near else set()
+                    if not good: continue
+                found[kind].append({"repo": repo, "kind": kind, "sha": sha, "parent": parent, "title": title, "date": date, "files": code, "functions": [c["name"] for c in todo], "shows": shows, **(why or {})}); print(name, kind, len(found[kind]), "of", tried[kind], sha[:8], title[:70], "| fixed by:" if why else "", (why or {}).get("fixed", "")[:60], flush=True)
+            except (subprocess.CalledProcessError, OSError, SystemExit, ValueError): continue
+            finally: subprocess.run(["rm", "-rf", str(d)])
+        print("==", name, {k: len(v) for k, v in found.items()}, "tried", tried, round(time.time() - t0), "s", flush=True); done.append({"repo": repo, "tried": tried, "cases": found["broke"] + found["calm"]}); out.write_text(json.dumps(done, indent=1))
+    def safely(r):
+        try: one(r)
+        except Exception as e: print("==", r, "failed", repr(e)[:300], flush=True)
+    with ThreadPoolExecutor(3) as ex: list(ex.map(safely, repos))
+
+
+def sides(git, parent, sha):
+    """The code files and the test files a commit touched."""
+    import asta as b
+    files = b.git(git, "diff", "--name-only", "--diff-filter=AM", parent, sha).split()
+    return [f for f in files if f.endswith(".py") and not is_test(f) and not re.search(r"(^|/)(docs?|examples?|benchmarks?|asv_bench|tools|scripts|typing_tests|type_check)/|setup\.py", f)], [f for f in files if f.endswith(".py") and is_test(f)]
+
+
 def few(sets, most):
     keep = {c["sha"] for kind, n in most.items() for _, _, c in sorted(((i, k, c) for k, r in enumerate(sets) for i, c in enumerate([c for c in r["cases"] if c["kind"] == kind])), key=lambda x: x[:2])[:n]}
     return [{**r, "cases": cs} for r in sets if (cs := [c for c in r["cases"] if c["sha"] in keep])]
@@ -117,11 +183,21 @@ def copies(c, work):
     if not git.exists(): subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
     if not d.exists():
         for side, ref in (("old", c["sha"]), ("new", c["parent"])) if c["kind"] == "fix" else (("old", c["parent"]), ("new", c["sha"])): b.export(git, ref, d / side)
-        for f in b.git(git, "diff", "--name-only", "--no-renames", c["parent"], c["sha"]).splitlines():      # tests, docs and changelogs are the ones of the changed side in both, so they can't tell a fix played backwards from a refactor
+        for f in b.git(git, "diff", "--name-only", "--no-renames", c["parent"], c["sha"]).splitlines() if c["kind"] in ("fix", "refactor") else ():      # tests, docs and changelogs are the ones of the changed side in both, so they can't tell a fix played backwards from a refactor
             if f.endswith(".py") and not is_test(f): continue
             (d / "old" / f).unlink(missing_ok=True)
             if (d / "new" / f).is_file(): (d / "old" / f).parent.mkdir(parents=True, exist_ok=True); (d / "old" / f).write_bytes((d / "new" / f).read_bytes())
     return d / "old", d / "new"
+
+
+def context(c):
+    """What Asta gets besides the code when the commit is a real one: its message and the last release."""
+    import asta as b
+    git = WORK / c["repo"].split("/")[1]
+    if c["kind"] in ("fix", "refactor"): return {}                       # played backwards or stripped, so neither would be true
+    tag = b.last_release(git, c["parent"]); to = WORK / "cases" / f"{git.name}-release-{tag}"
+    if tag and not to.exists(): b.export(git, tag, to)
+    return {"message": b.said_by_author(git, c["parent"], c["sha"]), "release": tag and (tag, to)}
 
 
 def proven(r): return any(f["hit"] and not f["hit"]["odd"] for f in r["functions"])
@@ -169,7 +245,7 @@ def hunt(wild, searched, out, python):
 def reviewed(c, python, ask, seconds):
     """What a user gets with --model, without the check for slowdowns."""
     import asta as b
-    old, new = copies(c, WORK); t0 = time.time(); todo, rest = b.changes(old, new, c["files"]); looks, rows = b.examine(old, new, todo, rest, ask, python, seconds, many=2, clock=False); r = rows[0]["review"] or {}
+    old, new = copies(c, WORK); t0 = time.time(); todo, rest = b.changes(old, new, c["files"]); looks, rows = b.examine(old, new, todo, rest, ask, python, seconds, many=2, clock=False, **context(c)); r = rows[0]["review"] or {}
     shown = lambda p: p and {"name": p[0]["name"], **p[1]}
     return {k: c[k] for k in ("repo", "kind", "sha", "title", "date")} | {"search": [{"name": ch["name"], "hit": h} for ch, (h, _) in zip(todo, looks) if h], "bug": r.get("bug"), "why": r.get("why"), "rounds": r.get("rounds"), "proof": shown(r.get("proof")),
             "meant": [{**m, "proof": shown(m["proof"])} for m in r.get("meant", ())], "problems": [x for x in (rows[0]["problem"], *(s.get("broken") for _, s in looks)) if x], "seconds": round(time.time() - t0)}
@@ -185,14 +261,14 @@ def review(wild, out, python, model, seconds="30", many="2", most="999"):
         if empty.is_set(): return
         asked = []
         def ask(p):
-            for _ in range(4):
+            for _ in range(8):
                 t0 = time.time()
                 try: r = b.ask(model, p); asked.append(round(time.time() - t0)); return r
                 except b.Limited as e:
                     print(e, flush=True)
-                    if e.seconds > 900: empty.set(); raise
-                    time.sleep(e.seconds)
-            empty.set(); raise b.Unreachable("limited four times in a row")
+                    if e.seconds > (900 if model.startswith("agy/") else 7200): empty.set(); raise
+                    time.sleep(e.seconds)                         # the free models share one hourly limit, so it comes back soon
+            empty.set(); raise b.Unreachable("limited eight times in a row")
         try: r = reviewed(c, python, ask, int(seconds)) | {"asked": asked}
         except Exception as e: print("failed", c["sha"][:8], repr(e)[:300], flush=True); return
         if empty.is_set(): return
@@ -233,4 +309,4 @@ def build(mode, out):
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 
-if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here, pick=pick)[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here, pick=pick, guilty=guilty)[sys.argv[1]](*sys.argv[2:])
