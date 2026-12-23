@@ -389,6 +389,12 @@ def test_the_reviewer_sees_its_scripts_fail_and_can_change_its_mind(tmp_path):
     assert not r["bug"] and r["proof"] is None and "both gave int: 0" in ask.asked[2] and not ask.looked
 
 
+def test_a_claim_gets_its_own_scripts_before_it_can_fall(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); missed = "BUG\nWHY: mean([]) crashes now\n```python\nfrom pkg.calc import mean\nmean([1])\n```"
+    ask = says(missed, missed, missed, "```python\nfrom pkg.calc import mean\nmean([])\n```"); r = b.review(pair, todo, new, ask); pair.close()
+    assert r["bug"] and "ZeroDivisionError" in r["proof"][1]["new"] and "exactly this" in ask.asked[3] and "mean([]) crashes now" in ask.asked[3] and "ZeroDivisionError" in ask.looked[0]
+
+
 def test_two_reviewers_who_see_nothing_are_enough(tmp_path):
     pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    if len(x) == 0: return 0\n    return sum(x) / len(x)\n"); ask = says(FINE)
     r = b.review(pair, todo, new, ask); pair.close(); assert not r["bug"] and len(ask.asked) == 2
@@ -515,3 +521,18 @@ def test_an_exam_hides_the_fixs_tests_and_stops_when_the_quota_is_gone(tmp_path,
     def ask(model, prompt): raise b.Limited(5000)
     monkeypatch.setattr(b, "ask", ask); (tmp_path / "w.json").write_text(json.dumps([{"repo": "me/shop", "cases": [case]}]))
     wild.review(tmp_path / "w.json", tmp_path / "out.json", sys.executable, "agy/x", "2"); assert not (tmp_path / "out.json").exists() and "quota is gone: 0 cases done" in capsys.readouterr().out
+
+
+def test_a_real_difference_that_nobody_runs_into_is_no_bug():
+    def judge(*said):
+        left = list(said); return lambda p: left.pop() if "WHO:" in p else "HURTS\nWHY: it differs"
+    look = lambda *said: b.second_look("- a\n+ b", "", "a helper's repr changed", None, [], judge(*said))[0]
+    assert look("NOBODY\nWHO: it's internal", "NOBODY\nWHO: it's internal") == "SENSELESS"
+    assert look("NOBODY\nWHO: it's internal", "USERS\nWHO: anyone who prints it") == look("", "") == "HURTS"
+
+
+def test_it_says_which_names_the_docs_never_mention(tmp_path):
+    (tmp_path / "README.md").write_text("Use `render` to render.\n" * 1000); proof = {"kind": "now gives a different result", "old": "1", "new": "2", "case": {"setup": "", "code": "render('cached_hint'); _cached_box()"}}
+    assert b.unsaid(tmp_path, proof, "+ def _cached_box(): render() # cached_hint") == ["_cached_box"]
+    asked = []; b.second_look("+ def _cached_box(): render()", "", "x", proof, [], lambda p: asked.append(p) or "HURTS", root=tmp_path); assert "never mention `_cached_box`" in asked[1]
+    (tmp_path / "small").mkdir(); (tmp_path / "small/README.md").write_text("hi"); assert b.unsaid(tmp_path / "small", proof, "+ def _cached_box(): render()") == []

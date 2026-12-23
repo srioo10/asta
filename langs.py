@@ -233,7 +233,7 @@ class Twin:
         if not started: return {"bad": clean(next((x for x in err.splitlines() if re.search(r"error|cannot|undefined|not ", x)), err[-300:]) or "it doesn't compile")[:400], "compile": True, **base}
         if code is None or code in (124, 137): return base
         if code == 0: return {"ok": clean(out).strip()[:3000], **base}
-        if m := re.search(l.bad, err): return {"bad": clean(next((x for x in err.splitlines() if m[0] in x), m[0]))[:300], **base}
+        if m := re.search(l.bad, err): return {"bad": clean(next((x for x in err.splitlines() if m[0] in x and not x.lstrip().startswith("throw ")), m[0]))[:300], **base}          # node shows the line that throws before it says what's missing
         m = re.search(l.crash, err, re.M); g = [x for x in m.groups() if x] if m else []
         if l.name == "Ruby" and len(g) == 2: g = g[::-1]
         kind = g[0].strip() if g else signal.Signals(code - 128).name if 128 < code < 160 else f"exit code {code}"
@@ -356,7 +356,7 @@ def examine(old, new, files, say, repo=None, message="", release=None, memory=No
         lang = next(l for l in LANGS if l.name == name); row = {"lang": lang, "part": part, "review": None, "problem": "", "notes": []}
         if lack := lang.missing(): row["problem"] = f"{', '.join(lack)} isn't installed"; return row
         try:
-            pair = Twin(old, new, lang, installed(lang, repo) if repo else ()); row["notes"] = [n for n in pair.notes if n]; row["review"] = asta.review(pair, part, new, say, message=message, release=release, past=memory.said(part) if memory else (), found=lambda: [(ch, h) for ch in part if (h := memory.again(pair, ch))] if memory else ())
+            pair = Twin(old, new, lang, installed(lang, repo) if repo else ()); row["notes"] = [n for n in pair.notes if n]; row["review"] = asta.review(pair, part, new, say, first=3, message=message, release=release, past=memory.said(part) if memory else (), found=lambda: [(ch, h) for ch in part if (h := memory.again(pair, ch))] if memory else ())
             if not row["review"]: row["problem"] = "the model gave no answer that could be used"
         except Exception as e: row["problem"] = str(e)[:300] or type(e).__name__
         return row
