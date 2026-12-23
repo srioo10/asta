@@ -1,0 +1,1254 @@
+[
+ {
+  "repo": "aio-libs/aiohttp",
+  "cases": [
+   {
+    "repo": "aio-libs/aiohttp",
+    "kind": "fix",
+    "sha": "1f9c4a579bf45f627f166cea25bae954ba7952a9",
+    "parent": "a2ca1884a95fafc480e36ea2b4f1fbb2ab45c49a",
+    "title": "Fix handling of absolute-form request (#13983) (#13984)",
+    "date": "2026-10-07",
+    "files": [
+     "aiohttp/web_request.py",
+     "aiohttp/web_urldispatcher.py"
+    ],
+    "functions": [
+     "BaseRequest.__init__",
+     "Domain.match"
+    ],
+    "shows": [
+     "tests/test_proxy_functional.py::test_proxy_http_idna_support[pyloop]",
+     "tests/test_proxy_functional.py::test_proxy_http_raw_path[pyloop]",
+     "tests/test_urldispatch.py::test_add_domain_absolute_form_ignores_host_header",
+     "tests/test_web_request.py::test_absolute_url_host_ipv6",
+     "tests/test_web_request.py::test_absolute_url_host_port"
+    ]
+   },
+   {
+    "repo": "aio-libs/aiohttp",
+    "kind": "calm",
+    "sha": "0c26d876ec804ba9f1b8091569deacc4a8c06ff8",
+    "parent": "49a440533b937a4d086cfcb41bd73e77e2cc1cae",
+    "title": "Accept async context managers for cleanup contexts (#11681)  (#11704) (#11873)",
+    "date": "2025-12-27",
+    "files": [
+     "aiohttp/web_app.py"
+    ],
+    "functions": [
+     "CleanupContext.__init__",
+     "CleanupContext._on_startup",
+     "CleanupContext._on_cleanup"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "aio-libs/aiohttp",
+    "kind": "calm",
+    "sha": "4379717c7cfc428de415d47832c787d49d7b946d",
+    "parent": "83fae0a45343438c4a9937ee02f47699b68855ce",
+    "title": "Accept async context managers for cleanup contexts (#11681)  (#11704)",
+    "date": "2025-12-27",
+    "files": [
+     "aiohttp/web_app.py"
+    ],
+    "functions": [
+     "CleanupContext.__init__",
+     "CleanupContext._on_startup",
+     "CleanupContext._on_cleanup"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "aio-libs/aiohttp",
+    "kind": "calm",
+    "sha": "1d00bd2c1cdb43298ac6eba0c8bbc316123a154e",
+    "parent": "099cc0c9f8943d41586055a6825aec31bc70bbd3",
+    "title": "[PR #10744/23d3ee06 backport][3.11] Refactor WebSocket reader to avoid frequent realloc when frames are fragmented (#10747)",
+    "date": "2025-04-19",
+    "files": [
+     "aiohttp/_websocket/reader_py.py"
+    ],
+    "functions": [
+     "WebSocketReader.__init__",
+     "WebSocketReader._feed_data"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "celery/celery",
+  "cases": [
+   {
+    "repo": "celery/celery",
+    "kind": "fix",
+    "sha": "72e1579830b3a475ae17a9109dab4a6fbb095adb",
+    "parent": "6567f80dc103bccc23cad17de2f2e567d1f00716",
+    "title": "fix(database): store UTC date_done in DatabaseBackend._update_result (#11230)",
+    "date": "2026-12-12",
+    "files": [
+     "celery/backends/database/__init__.py",
+     "celery/backends/database/models.py"
+    ],
+    "functions": [
+     "DatabaseBackend._update_result",
+     "DatabaseBackend._decide_chord_unlock_claim",
+     "DatabaseBackend._cleanup",
+     "_get_utc_now"
+    ],
+    "shows": [
+     "t/unit/backends/test_database.py::test_DatabaseBackend::test_cleanup_expires_result_on_time_in_timezone_east_of_utc[False]",
+     "t/unit/backends/test_database.py::test_DatabaseBackend::test_cleanup_expires_result_on_time_in_timezone_east_of_utc[True]",
+     "t/unit/backends/test_database.py::test_DatabaseBackend::test_cleanup_keeps_fresh_result_in_timezone_west_of_utc[False]",
+     "t/unit/backends/test_database.py::test_DatabaseBackend::test_cleanup_keeps_fresh_result_in_timezone_west_of_utc[True]",
+     "t/unit/backends/test_database.py::test_DatabaseBackend::test_only_naive_datetimes_reach_the_database[America/New_York]"
+    ]
+   },
+   {
+    "repo": "celery/celery",
+    "kind": "calm",
+    "sha": "1dec7cdec770cf8110d68daae95c0561de3e8159",
+    "parent": "a2d470f198444db889608537a5792216b447429e",
+    "title": "Compare filesystem results' mtime with Unix time in cleanup() (#11124)",
+    "date": "2026-11-22",
+    "files": [
+     "celery/backends/filesystem.py"
+    ],
+    "functions": [
+     "FilesystemBackend.cleanup"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pypa/hatch",
+  "cases": [
+   {
+    "repo": "pypa/hatch",
+    "kind": "fix",
+    "sha": "c9d4e8a82a81835e1ed8b29e6885631d7f5aecb3",
+    "parent": "84023e0b77ddec3aa3015cd9b57f78f00da2cb18",
+    "title": "Fix env var formatting in `get_env_var()` function (#2397)",
+    "date": "2026-09-05",
+    "files": [
+     "src/hatch/env/utils.py"
+    ],
+    "functions": [
+     "get_env_var"
+    ],
+    "shows": [
+     "tests/env/test_utils.py::test_get_env_var[hyphenated-both]",
+     "tests/env/test_utils.py::test_get_env_var[hyphenated-plugin]",
+     "tests/env/test_utils.py::test_get_env_var[mixed-case-and-hyphens]",
+     "tests/env/test_utils.py::test_get_env_var[multiple-hyphens]"
+    ]
+   },
+   {
+    "repo": "pypa/hatch",
+    "kind": "calm",
+    "sha": "ed8e30bebf98f2fe4d70c18a32a50a8160c391cb",
+    "parent": "558061c5ecbe7e9b10d81965d4cdc8df05832228",
+    "title": "Refactor extras so that the logic is in one place (#2382)",
+    "date": "2026-08-13",
+    "files": [
+     "src/hatch/dep/sync.py",
+     "src/hatch/env/plugin/interface.py",
+     "src/hatch/utils/dep.py"
+    ],
+    "functions": [
+     "EnvironmentInterface.project_dependencies_complex",
+     "EnvironmentInterface.all_dependencies_complex",
+     "Workspace.get_dependencies",
+     "resolve_extras"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pypa/hatch",
+    "kind": "calm",
+    "sha": "83415ac5fc7251a14d9f0498b5f6fe70e5700169",
+    "parent": "cdd64394658ee9e2cd87e28fc7495ee2c2b94981",
+    "title": "Rename `app` build target to `binary` (#1306)",
+    "date": "2024-03-08",
+    "files": [
+     "backend/src/hatchling/builders/app.py",
+     "backend/src/hatchling/builders/binary.py",
+     "backend/src/hatchling/builders/plugin/hooks.py"
+    ],
+    "functions": [
+     "AppBuilder.build_bootstrap",
+     "AppBuilderConfig.__init__",
+     "AppBuilderConfig.scripts",
+     "AppBuilderConfig.python_version",
+     "AppBuilderConfig.pyapp_version",
+     "AppBuilder.get_version_api",
+     "AppBuilder.get_default_versions",
+     "AppBuilder.clean",
+     "AppBuilder.cargo_build",
+     "AppBuilder.get_config_class",
+     "hatch_register_builder"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "boto/botocore",
+  "cases": [
+   {
+    "repo": "boto/botocore",
+    "kind": "broke",
+    "sha": "b8d04185f4158c009df87fc99ffdc671fb60cbeb",
+    "parent": "a3f042118951ff29117acca9fee935607975fb42",
+    "title": "Move Content-Length validation back to botocore (#3831)",
+    "date": "2026-10-16",
+    "files": [
+     "botocore/httpsession.py"
+    ],
+    "functions": [
+     "URLLib3Session.send"
+    ],
+    "shows": [
+     "tests/integration/test_client_http.py::TestClientHTTPBehavior::test_truncated_non_streaming_body_is_retried",
+     "tests/integration/test_client_http.py::TestClientHTTPBehavior::test_truncated_non_streaming_body_raises_connection_closed"
+    ],
+    "fix": "87dd9406ebb7fdf18258d5a7447c491535015947",
+    "fixed": "fix(http): Retry truncated non-streaming response bodies (#3893)"
+   },
+   {
+    "repo": "boto/botocore",
+    "kind": "fix",
+    "sha": "dea8a42f3fe83f057ca70848163b2802cc4d473b",
+    "parent": "24a10f741bf227e9750466c38f223879b695af9f",
+    "title": "Fix StreamingBody.readinto byte counting",
+    "date": "2026-12-03",
+    "files": [
+     "botocore/httpchecksum.py",
+     "botocore/response.py"
+    ],
+    "functions": [
+     "StreamingChecksumBody.readinto",
+     "StreamingBody.readinto"
+    ],
+    "shows": [
+     "tests/unit/test_httpchecksum.py::TestStreamingChecksumBody::test_readinto_typed_array_partial_read",
+     "tests/unit/test_httpchecksum.py::TestStreamingChecksumBody::test_readinto_zero_byte_multidimensional_buffer",
+     "tests/unit/test_httpchecksum.py::TestStreamingChecksumBody::test_readinto_zero_dim_memoryview",
+     "tests/unit/test_response.py::TestStreamWrapper::test_streaming_body_readinto_zero_byte_multidimensional_buffer",
+     "tests/unit/test_response.py::TestStreamWrapper::test_streaming_body_readinto_zero_dim_memoryview"
+    ]
+   },
+   {
+    "repo": "boto/botocore",
+    "kind": "calm",
+    "sha": "485054c5fdac91727ea60824310f40f05803d402",
+    "parent": "2be8f12c4894170d67b319f399cfe2948273085c",
+    "title": "Refactor feature ID registration for IMDS and HTTP credential providers (#3547)",
+    "date": "2025-08-27",
+    "files": [
+     "botocore/credentials.py",
+     "botocore/signers.py"
+    ],
+    "functions": [
+     "InstanceMetadataProvider.load",
+     "ContainerProvider._create_fetcher",
+     "RequestSigner.get_auth_instance",
+     "RequestSigner.check_and_register_feature_id"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "paramiko/paramiko",
+  "cases": [
+   {
+    "repo": "paramiko/paramiko",
+    "kind": "fix",
+    "sha": "11f98404a799d6367550fb4144eeb44290cfd7fe",
+    "parent": "b3f711986e8fd1071a016d6e4987ad7bc7f1ba58",
+    "title": "Fix #2628: update default of RSAKey.sign_ssh_data",
+    "date": "2026-10-10",
+    "files": [
+     "paramiko/rsakey.py"
+    ],
+    "functions": [
+     "RSAKey.sign_ssh_data"
+    ],
+    "shows": [
+     "tests/test_pkey.py::KeyTest::test_generate_rsa"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "sanic-org/sanic",
+  "cases": [
+   {
+    "repo": "sanic-org/sanic",
+    "kind": "calm",
+    "sha": "a575f5c8858248680653c5a5b9565be4dcc56f9a",
+    "parent": "2beeeee49bbae16532965fb30611b6ff6a5341f3",
+    "title": "cleanup py3.8 (#3023)",
+    "date": "2025-01-02",
+    "files": [
+     "guide/webapp/display/base.py"
+    ],
+    "functions": [
+     "BaseRenderer._head"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sanic-org/sanic",
+    "kind": "calm",
+    "sha": "cce077cc2ccea5c5bb6268adcb0254f10be47112",
+    "parent": "da1c6465852c8fc0b77ee2618d845665292045e0",
+    "title": "Cleanup some typing (#3014)",
+    "date": "2024-12-16",
+    "files": [
+     "sanic/app.py",
+     "sanic/mixins/static.py"
+    ],
+    "functions": [
+     "Sanic._loop_add_task",
+     "StaticHandleMixin._static_request_handler"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "sanic-org/sanic",
+    "kind": "calm",
+    "sha": "39d4ea49761bb2221cd6cb970a41e9099990273f",
+    "parent": "e3d59c121dd537168bc9d66f18194856f2630866",
+    "title": "Simplify (request.cookies.)getlist function (#2838)",
+    "date": "2024-06-23",
+    "files": [
+     "sanic/cookies/request.py",
+     "sanic/request/parameters.py"
+    ],
+    "functions": [
+     "RequestParameters.getlist"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "marshmallow-code/apispec",
+  "cases": [
+   {
+    "repo": "marshmallow-code/apispec",
+    "kind": "fix",
+    "sha": "e916ed4179c9376ab10f7b3d5d69cd2eba511c0b",
+    "parent": "bfac55c9bfbc4edbdde505d29d8c20c62133fc10",
+    "title": "Fix field2choices to intersect OneOf and Equal choices (fixes #198)",
+    "date": "2026-10-03",
+    "files": [
+     "src/apispec/ext/marshmallow/field_converter.py"
+    ],
+    "functions": [
+     "FieldConverterMixin.field2choices"
+    ],
+    "shows": [
+     "tests/test_ext_marshmallow_field.py::test_field_with_choices_and_equal_non_intersecting[2.0]",
+     "tests/test_ext_marshmallow_field.py::test_field_with_choices_and_equal_non_intersecting[3.0.0]",
+     "tests/test_ext_marshmallow_field.py::test_field_with_multiple_equal_conflicting[2.0]",
+     "tests/test_ext_marshmallow_field.py::test_field_with_multiple_equal_conflicting[3.0.0]",
+     "tests/test_ext_marshmallow_field.py::test_field_with_multiple_equal_matching[2.0]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "wtforms/wtforms",
+  "cases": [
+   {
+    "repo": "wtforms/wtforms",
+    "kind": "broke",
+    "sha": "0458e581fafc672998c1a3efca16dd295f1c033a",
+    "parent": "4d60f8e2bb56cc8de99614a45f7617fb43118c4c",
+    "title": "feat: FieldList improvement to handle entries with indices",
+    "date": "2026-05-07",
+    "files": [
+     "src/wtforms/fields/list.py"
+    ],
+    "functions": [
+     "FieldList.process",
+     "FieldList._add_entry",
+     "FieldList._recalculate_last_index",
+     "FieldList.insert_entry",
+     "FieldList.pop_entry"
+    ],
+    "shows": [
+     "tests/fields/test_list.py::test_formdata_index_drives_entry_order"
+    ],
+    "fix": "cfa532822e7cfcbc64df1926a2a82fa566ab3216",
+    "fixed": "fix(fieldlist): restore sorted(set()) instead of list(dict.fromkeys()) (#920)"
+   },
+   {
+    "repo": "wtforms/wtforms",
+    "kind": "fix",
+    "sha": "467eb9ad6a94de5027d1553e0f91071305832446",
+    "parent": "0d84299adf5a2dd55ae7d06984f8d3173815f2e4",
+    "title": "fix: render lazy labels in shorthand dict choices",
+    "date": "2026-11-01",
+    "files": [
+     "src/wtforms/fields/choices.py"
+    ],
+    "functions": [
+     "SelectFieldBase._is_shorthand_dict"
+    ],
+    "shows": [
+     "tests/fields/test_select.py::test_dict_shorthand_choices_with_lazy_labels"
+    ]
+   },
+   {
+    "repo": "wtforms/wtforms",
+    "kind": "calm",
+    "sha": "8b729c084fe9d376c2763c7549b9a44311d3b22f",
+    "parent": "bbf0d1502f13f983a43bc3e1e6c59303a98b454a",
+    "title": "refactor: enum_choices and enum_coerce methods",
+    "date": "2026-06-09",
+    "files": [
+     "src/wtforms/__init__.py",
+     "src/wtforms/datalist.py",
+     "src/wtforms/fields/__init__.py",
+     "src/wtforms/fields/choices.py"
+    ],
+    "functions": [
+     "enum_datalist",
+     "DataListChoice.from_enum",
+     "_enum_options",
+     "enum_choices",
+     "enum_coerce",
+     "SelectChoice.from_enum",
+     "SelectChoice.coerce_by_name"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "wtforms/wtforms",
+    "kind": "calm",
+    "sha": "0cb846a3cbfe5d7e18b13bc37cb2374a05d0b211",
+    "parent": "17c787b5e65970458043eaf3b6f2dabc73acbb63",
+    "title": "refactor: pass 'formdata' to 'post_process'",
+    "date": "2026-05-27",
+    "files": [
+     "src/wtforms/fields/choices.py",
+     "src/wtforms/fields/core.py",
+     "src/wtforms/fields/form.py",
+     "src/wtforms/fields/list.py",
+     "src/wtforms/form.py"
+    ],
+    "functions": [
+     "SelectField.post_process",
+     "Field.post_process",
+     "FormField.post_process",
+     "FieldList.post_process",
+     "BaseForm.process",
+     "BaseForm.post_process"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "wtforms/wtforms",
+    "kind": "calm",
+    "sha": "e4dd5a0aa0cb6f56960737313bf300c8d5ccc402",
+    "parent": "2db985be2acf7b174c41d883befa23f556160ec9",
+    "title": "refactor: html_params returns Markup",
+    "date": "2026-05-06",
+    "files": [
+     "src/wtforms/widgets/core.py"
+    ],
+    "functions": [
+     "html_params"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "coleifer/peewee",
+  "cases": [
+   {
+    "repo": "coleifer/peewee",
+    "kind": "fix",
+    "sha": "8b5884c711c800b0800fa7ccebc5b5d0dd168fc5",
+    "parent": "56f817e164ba06a591f4a60f8ad0b4c2428355c9",
+    "title": "Remove implicit LIMIT 1 from .scalar(), refs #3068, fixes #3133",
+    "date": "2026-12-17",
+    "files": [
+     "peewee.py"
+    ],
+    "functions": [
+     "SelectBase.scalar"
+    ],
+    "shows": [
+     "tests/db_tests.py::TestQueryHooks::test_query_hooks",
+     "tests/models.py::TestScalarIntegration::test_scalar_no_implicit_limit"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "sqlalchemy/alembic",
+  "cases": [
+   {
+    "repo": "sqlalchemy/alembic",
+    "kind": "fix",
+    "sha": "b42ebe1ff576e02b8bfc9ef1c3c3a5fd1ac41bf4",
+    "parent": "6f93f9cffd4ba4aa4cb5b3bc020fb937a3cd1312",
+    "title": "fix(postgresql): identity column not added when existing_server_default omitted",
+    "date": "2026-09-18",
+    "files": [
+     "alembic/ddl/postgresql.py"
+    ],
+    "functions": [
+     "visit_identity_column"
+    ],
+    "shows": [
+     "tests/test_postgresql.py::PostgresqlOpTest::test_add_identity_to_column[false-kw0-None]",
+     "tests/test_postgresql.py::PostgresqlOpTest::test_add_identity_to_column[false-kw1-None]",
+     "tests/test_postgresql.py::PostgresqlOpTest::test_add_identity_to_column[false-kw2-None]",
+     "tests/test_postgresql.py::PostgresqlOpTest::test_add_identity_to_column[false-kw3-INCREMENT BY 33 START WITH 3 MAXVALUE 99 CYCLE]",
+     "tests/test_postgresql.py::PostgresqlOpTest::test_add_identity_to_column[omit-kw0-None]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "sqlalchemy/mako",
+  "cases": [
+   {
+    "repo": "sqlalchemy/mako",
+    "kind": "fix",
+    "sha": "000ed85e4e48771eff460bf4fc721fb43de80e08",
+    "parent": "411b4ac6cf054e61a8fb44c236990fda1e41ade4",
+    "title": "Fix path traversal via drive designator URI on Windows in TemplateLookup",
+    "date": "2026-09-22",
+    "files": [
+     "mako/template.py"
+    ],
+    "functions": [
+     "Template.__init__"
+    ],
+    "shows": [
+     "test/test_lookup.py::LookupTest::test_dont_accept_traversal_outside_of_root[//C:/../../../secrets/creds.txt-windows]",
+     "test/test_lookup.py::LookupTest::test_dont_accept_traversal_outside_of_root[/C:/../../../secrets/creds.txt-windows]",
+     "test/test_lookup.py::LookupTest::test_dont_accept_traversal_outside_of_root[C:/../../../secrets/creds.txt-windows]",
+     "test/test_lookup.py::LookupTest::test_dont_accept_traversal_outside_of_root[C:\\\\..\\\\..\\\\..\\\\secrets\\\\creds.txt-windows]",
+     "test/test_lookup.py::LookupTest::test_dont_accept_traversal_outside_of_root[c:/../../../secrets/creds.txt-windows]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "mwaskom/seaborn",
+  "cases": [
+   {
+    "repo": "mwaskom/seaborn",
+    "kind": "fix",
+    "sha": "92d1a7e1b3e6adcb2a23c7e713b1c04e124cd128",
+    "parent": "886c4a2c34e354ceb51b83e07eb4b9b854fd5386",
+    "title": "Fix histplot weights with array bins (#3944)",
+    "date": "2026-07-05",
+    "files": [
+     "seaborn/distributions.py"
+    ],
+    "functions": [
+     "_DistributionPlotter.plot_univariate_histogram"
+    ],
+    "shows": [
+     "tests/test_distributions.py::TestHistPlotUnivariate::test_weights_with_array_bins"
+    ]
+   },
+   {
+    "repo": "mwaskom/seaborn",
+    "kind": "calm",
+    "sha": "1c753abdd9137cf554f02c6d70f4dfbf6a7328e1",
+    "parent": "258bd049330633c8ce806fe5da368420d03da235",
+    "title": "Modernize doc dependencies (#3958)",
+    "date": "2026-07-05",
+    "files": [
+     "seaborn/_core/plot.py"
+    ],
+    "functions": [
+     "build_plot_signature"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "wntrblm/nox",
+  "cases": [
+   {
+    "repo": "wntrblm/nox",
+    "kind": "fix",
+    "sha": "5132f9f94ad29f1e039dff96dd58a66733cf4f73",
+    "parent": "b31aa831833f8ef5a0a3efc5aa6d7f15a6e602ac",
+    "title": "fix: ignore spaces and empty entries in list env vars (#1291)",
+    "date": "2026-12-22",
+    "files": [
+     "nox/_option_set.py"
+    ],
+    "functions": [
+     "Options.expand"
+    ],
+    "shows": [
+     "tests/test__option_set.py::TestEnvVars::test_list_env_var_ignores_spaces_and_empty_entries"
+    ]
+   },
+   {
+    "repo": "wntrblm/nox",
+    "kind": "calm",
+    "sha": "2a385235eada9665088c37bfb3230531d6b54672",
+    "parent": "1b36449941060965447e7e30ffc9af752c5a7729",
+    "title": "refactor: share interpreter spec parsing in virtualenv (#1304)",
+    "date": "2026-12-18",
+    "files": [
+     "nox/virtualenv.py"
+    ],
+    "functions": [
+     "_parse_spec",
+     "_concrete_install_target",
+     "_uv_rejects_interpreter"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "pre-commit/pre-commit",
+  "cases": [
+   {
+    "repo": "pre-commit/pre-commit",
+    "kind": "fix",
+    "sha": "30566198cb2d05201625f92b660a34c38ffe2dc7",
+    "parent": "242ce8a25657be59f2770b50de41fe0fd508820d",
+    "title": "fix `language: node` for hooks with build scripts and npm 11.x",
+    "date": "2026-08-10",
+    "files": [
+     "pre_commit/languages/node.py"
+    ],
+    "functions": [
+     "install_environment"
+    ],
+    "shows": [
+     "tests/languages/node_test.py::test_npm_install_succeeds_with_build"
+    ]
+   },
+   {
+    "repo": "pre-commit/pre-commit",
+    "kind": "calm",
+    "sha": "4dd406dbab79178c0b2b34f95887e418b3317ec3",
+    "parent": "ba5c4209a6d561b0dff5db24620778d2133d068e",
+    "title": "adjust annotations for new types-pyyaml",
+    "date": "2026-12-11",
+    "files": [
+     "pre_commit/yaml_rewrite.py"
+    ],
+    "functions": [
+     "match"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "pre-commit/pre-commit",
+    "kind": "calm",
+    "sha": "725acc969a28a6bc9a7e2260f035426bc932e8da",
+    "parent": "3815e2e6d87ba644ecc19f29177184df7ee16812",
+    "title": "rename system and script languages to unsupported / unsupported_script",
+    "date": "2025-11-08",
+    "files": [
+     "pre_commit/all_languages.py",
+     "pre_commit/clientlib.py"
+    ],
+    "functions": [
+     "_translate_language",
+     "LanguageMigration.check",
+     "LanguageMigration.apply_default",
+     "LanguageMigration.remove_default",
+     "LanguageMigrationRequired.check"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "joke2k/faker",
+  "cases": [
+   {
+    "repo": "joke2k/faker",
+    "kind": "broke",
+    "sha": "842c9833c05a03c83a1de890e6a7a43d31285b3e",
+    "parent": "b36152bb75a3dbff5f16bf7097d5dc8fae1b0764",
+    "title": "Ensure `pyfloat` honors min and max values (#1826)",
+    "date": "2023-04-04",
+    "files": [
+     "faker/providers/python/__init__.py"
+    ],
+    "functions": [
+     "Provider.pyfloat"
+    ],
+    "shows": [
+     "tests/providers/test_python.py::TestPyfloat::test_pyfloat_positive_with_small_max_value"
+    ],
+    "fix": "4d2906df950d07feaa3c29838fccdec1f77b9609",
+    "fixed": "fix: pyfloat TypeError when combining positive=True with max_value (#2302)"
+   },
+   {
+    "repo": "joke2k/faker",
+    "kind": "fix",
+    "sha": "b43a2ecafdf88829d1d2e40ffc63fe5e758ca578",
+    "parent": "40f614c19efcdd60da0071f5fa0b0eeca344e7e6",
+    "title": "Fix unique proxy failing on list, set and dict arguments (#2539)",
+    "date": "2026-12-17",
+    "files": [
+     "faker/proxy.py"
+    ],
+    "functions": [
+     "UniqueProxy._make_hashable",
+     "UniqueProxy._wrap"
+    ],
+    "shows": [
+     "tests/test_unique.py::TestUniquenessClass::test_tuple_return_with_unhashable_items",
+     "tests/test_unique.py::TestUniquenessClass::test_unhashable_arguments"
+    ]
+   },
+   {
+    "repo": "joke2k/faker",
+    "kind": "calm",
+    "sha": "fb8b8a2840edac237a33cdda6564e7824acd806c",
+    "parent": "b01507adb7df51114adfa2fbe927b328476f8b57",
+    "title": "Rename `word_list` argument to `words()` back to `ext_word_list`",
+    "date": "2024-06-26",
+    "files": [
+     "faker/providers/lorem/__init__.py",
+     "faker/providers/lorem/en_PH/__init__.py"
+    ],
+    "functions": [
+     "Provider.get_words_list",
+     "Provider.words",
+     "Provider.sentence",
+     "Provider.english_words"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "RDFLib/rdflib",
+  "cases": [
+   {
+    "repo": "RDFLib/rdflib",
+    "kind": "fix",
+    "sha": "8a577b70326690c2e40979f0aac755e51a8041af",
+    "parent": "ec4818c7ee5904444d1208dc8963b21dd5778979",
+    "title": "fix!: yield a SELECT row for a solution that binds no variable (#3795)",
+    "date": "2026-12-22",
+    "files": [
+     "rdflib/query.py"
+    ],
+    "functions": [
+     "Result.__iter__"
+    ],
+    "shows": [
+     "test/test_issues/test_issue274.py::TestCustom::test_f_too_few_args",
+     "test/test_issues/test_issue274.py::TestCustom::test_f_too_many_args",
+     "test/test_issues/test_issue274.py::test_call_exf",
+     "test/test_issues/test_issue554.py::test_sparql_empty_one_row",
+     "test/test_sparql/test_initbindings.py::test_prepare"
+    ]
+   },
+   {
+    "repo": "RDFLib/rdflib",
+    "kind": "calm",
+    "sha": "9c1dc8b81f5faada38fe55778e6cc0707253e2cc",
+    "parent": "a0b19280a1d89a4df34b72da49730af097d018e9",
+    "title": "style: re-enable Ruff UP035 and update deprecated typing imports (#3720)",
+    "date": "2026-12-21",
+    "files": [
+     "rdflib/container.py",
+     "rdflib/plugins/parsers/hext.py",
+     "rdflib/plugins/serializers/origturtle.py"
+    ],
+    "functions": [
+     "RecursiveSerializer.order_subjects",
+     "RecursiveSerializer.reset",
+     "RecursiveSerializer.build_predicate_hash",
+     "RecursiveSerializer.sort_properties",
+     "OrigTurtleSerializer.__init__",
+     "OrigTurtleSerializer.reset"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "redis/redis-py",
+  "cases": [
+   {
+    "repo": "redis/redis-py",
+    "kind": "fix",
+    "sha": "b0d80eb7efeea031bbab7fab35c56176410a1a81",
+    "parent": "db2f8def0f4bed838a1a907aabbffe0aab273279",
+    "title": "fix(http): load mTLS client certificate chain when verify_tls=False (#4780)",
+    "date": "2026-12-17",
+    "files": [
+     "redis/http/http_client.py"
+    ],
+    "functions": [
+     "HttpClient.request"
+    ],
+    "shows": [
+     "tests/test_http/test_http_client.py::TestHttpClient::test_https_loads_client_cert_chain_regardless_of_verify_tls[False]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "nedbat/coveragepy",
+  "cases": [
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "broke",
+    "sha": "ccf31dc557eea267b083567291cbbde58244b4f0",
+    "parent": "15210e5ba1622163b0de7a49ff64406c220b04ff",
+    "title": "refactor: no need to build a dict and then rebuild it",
+    "date": "2026-01-04",
+    "files": [
+     "coverage/collector.py"
+    ],
+    "functions": [
+     "Collector.flush_data"
+    ],
+    "shows": [
+     "tests/test_collector.py::CollectorTest::test_file_tracers_added_during_flush"
+    ],
+    "fix": "f7fdc1812b1dedde44b7245d7628b61a3afcb56d",
+    "fixed": "fix: snapshot file_tracers before iterating it in flush_data (#2382)"
+   },
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "broke",
+    "sha": "f95c980d8b1c63d8fc698027c2129e5bee25f2fe",
+    "parent": "6aaa858dd8fd1fce40af313d1dab1d94fd0176ac",
+    "title": "fix: triply nested `with` statements don't cause false branch misses #1987",
+    "date": "2026-10-20",
+    "files": [
+     "coverage/parser.py"
+    ],
+    "functions": [
+     "PythonParser.__init__",
+     "PythonParser.fix_with_jumps",
+     "AstArcAnalyzer.with_jump_fixers"
+    ],
+    "shows": [
+     "tests/test_arcs.py::WithTest::test_with_at_end_of_finally"
+    ],
+    "fix": "24d0b677d51337484b7db479f7c98f5f34ac32bd",
+    "fixed": "fix: KeyError for a with statement at the end of a finally clause (#2336)"
+   },
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "fix",
+    "sha": "c6335e1d5cf244fb1d31fb3ceff209b6f0c05bee",
+    "parent": "77d8ecd4b4ff7ea38eba7de5926c109deb04f40e",
+    "title": "fix: mark excluded else lines with '-' in annotated source (#2453)",
+    "date": "2026-12-21",
+    "files": [
+     "coverage/annotate.py"
+    ],
+    "functions": [
+     "AnnotateReporter.annotate_file"
+    ],
+    "shows": [
+     "tests/test_annotate.py::AnnotationGoldTest::test_excluded_else"
+    ]
+   },
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "calm",
+    "sha": "8630005093b22d47f7ce77018840cf2132e77b31",
+    "parent": "607c78af7d4998dca426423a5a996f6c5fa39bdd",
+    "title": "refactor: a better way to set up the reporting context",
+    "date": "2026-12-02",
+    "files": [
+     "coverage/control.py"
+    ],
+    "functions": [
+     "Coverage._reporting_context",
+     "Coverage.report",
+     "Coverage.annotate",
+     "Coverage.html_report",
+     "Coverage.xml_report",
+     "Coverage.json_report",
+     "Coverage.lcov_report",
+     "override_config",
+     "Coverage._prepare_data_for_reporting"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "calm",
+    "sha": "051ceaf2a869718758aec2dc6491db73d50387fd",
+    "parent": "641a720e0e7bbafd5caee8d721bc8e636818bcf3",
+    "title": "refactor: human sorting, shorter",
+    "date": "2026-11-26",
+    "files": [
+     "coverage/misc.py"
+    ],
+    "functions": [
+     "_human_key"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "nedbat/coveragepy",
+    "kind": "calm",
+    "sha": "ca03ebdb81c06c3e76c30c00b8e1e872881902eb",
+    "parent": "67477978ee8e0aa682a0983731b7f95c7d5cabd6",
+    "title": "refactor: all string formatting is f-strings",
+    "date": "2026-11-21",
+    "files": [
+     "coverage/control.py",
+     "coverage/debug.py",
+     "coverage/html.py",
+     "coverage/parser.py",
+     "coverage/pytracer.py"
+    ],
+    "functions": [
+     "Coverage._init_for_start",
+     "auto_repr",
+     "pair",
+     "PythonParser._raw_parse",
+     "PyTracer.log"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "dateutil/dateutil",
+  "cases": [
+   {
+    "repo": "dateutil/dateutil",
+    "kind": "fix",
+    "sha": "d23ff760f8448b51579016d96f39590018445724",
+    "parent": "5391455e7c7839e300b63649041806fb5219432e",
+    "title": "Fix yearday=366 resolving to Dec 30 in leap years",
+    "date": "2026-10-31",
+    "files": [
+     "src/dateutil/relativedelta.py"
+    ],
+    "functions": [
+     "relativedelta.__init__"
+    ],
+    "shows": [
+     "tests/test_relativedelta.py::test_yearday_is_ordinal_day[2000]",
+     "tests/test_relativedelta.py::test_yearday_is_ordinal_day[2024]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pyca/pyopenssl",
+  "cases": [
+   {
+    "repo": "pyca/pyopenssl",
+    "kind": "fix",
+    "sha": "567808adb4d859323424c3a6bc183e13a1ac59e8",
+    "parent": "07c8f27cab7df87b1c77dde416b23800d23f0819",
+    "title": "Fix segfault in X509.set_serial_number for negative serials (#1534)",
+    "date": "2026-09-08",
+    "files": [
+     "src/OpenSSL/crypto.py"
+    ],
+    "functions": [
+     "X509.set_serial_number"
+    ],
+    "shows": [
+     "tests/test_crypto.py::TestX509::test_negative_serial_number"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "jpadilla/pyjwt",
+  "cases": [
+   {
+    "repo": "jpadilla/pyjwt",
+    "kind": "fix",
+    "sha": "5fde08a6cf906aa7698de2d6391d88b73006b17b",
+    "parent": "171062d2d734315272a901100aa4b109f2fc3c19",
+    "title": "fix: normalize recursive JWT payload errors",
+    "date": "2026-09-22",
+    "files": [
+     "jwt/api_jwt.py"
+    ],
+    "functions": [
+     "PyJWT._decode_payload"
+    ],
+    "shows": [
+     "tests/test_api_jwt.py::TestJWT::test_decode_deeply_nested_payload_throws_decode_error",
+     "tests/test_jwks_client.py::TestPyJWKClient::test_get_signing_key_from_jwt_rejects_deeply_nested_payload"
+    ]
+   },
+   {
+    "repo": "jpadilla/pyjwt",
+    "kind": "calm",
+    "sha": "53e9381ef9e529ea196bf862e445e90b264ef940",
+    "parent": "0f4de5a48c0d5567b62f979cf055597cbf73415e",
+    "title": "Annotate PyJWKSet.keys for pyright (#1134)",
+    "date": "2026-02-14",
+    "files": [
+     "jwt/api_jwk.py"
+    ],
+    "functions": [
+     "PyJWKSet.__init__"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "jpadilla/pyjwt",
+    "kind": "calm",
+    "sha": "407f0bde99383fd9c63f1ed4ef922322ab72b5a1",
+    "parent": "1c99468bd623f5bc52e280abbdbf9b7719b094ff",
+    "title": "Thoroughly test type annotations, and resolve errors (#1112)",
+    "date": "2025-11-30",
+    "files": [
+     "jwt/algorithms.py",
+     "jwt/api_jwt.py",
+     "jwt/jwks_client.py"
+    ],
+    "functions": [
+     "PyJWT.decode",
+     "PyJWKClient.__init__"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "Pylons/pyramid",
+  "cases": [
+   {
+    "repo": "Pylons/pyramid",
+    "kind": "fix",
+    "sha": "36106dab2294b3c2052710ad5338da624ee8d6a6",
+    "parent": "dfede972d941164366b39bffcb8ac5be932c5e1a",
+    "title": "fix duplicated slash when generating urls for stararg routes",
+    "date": "2026-12-10",
+    "files": [
+     "src/pyramid/url.py",
+     "src/pyramid/urldispatch.py"
+    ],
+    "functions": [
+     "URLMethodsMixin.resource_url",
+     "_route_remainder_follows_slash",
+     "_compile_route"
+    ],
+    "shows": [
+     "tests/test_url.py::TestURLMethodsMixinWithStarargRoutes::test_resource_url_pregenerator_receives_virtual_path",
+     "tests/test_url.py::TestURLMethodsMixinWithStarargRoutes::test_route_path_root_stararg",
+     "tests/test_url.py::TestURLMethodsMixinWithStarargRoutes::test_route_url_docstring_example",
+     "tests/test_url.py::TestURLMethodsMixinWithStarargRoutes::test_route_url_stararg_prefixed_by_slash",
+     "tests/test_urldispatch.py::TestCompileRoute::test_star_at_root"
+    ]
+   },
+   {
+    "repo": "Pylons/pyramid",
+    "kind": "calm",
+    "sha": "ca394ae8890097fab760fee4e046740faf7388af",
+    "parent": "17e6538790da4e03c2653c8599f364f7f90b1890",
+    "title": "Refactor `asset_spec_from_abspath` to use `AssetResolver`",
+    "date": "2026-11-23",
+    "files": [
+     "src/pyramid/asset.py"
+    ],
+    "functions": [
+     "asset_spec_from_abspath"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "Pylons/pyramid",
+    "kind": "calm",
+    "sha": "01909c699ffb1d830a3fa61c40c33543e673c93c",
+    "parent": "6e6c56c2b9fbc12ad5dba8b64bd25f67652913b2",
+    "title": "Refactor `static_view` to remove `resolve_asset_spec`.",
+    "date": "2026-11-23",
+    "files": [
+     "src/pyramid/static.py"
+    ],
+    "functions": [
+     "static_view.__init__",
+     "static_view.get_resource_name"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "Pylons/pyramid",
+    "kind": "calm",
+    "sha": "f401385542be3712883551d9eedd79097daa8c69",
+    "parent": "e775ad057b84fbec6c3096901c452a12702c80c7",
+    "title": "Refactor `PackageAssetSource` to use `importlib.resources`",
+    "date": "2026-11-22",
+    "files": [
+     "src/pyramid/config/assets.py"
+    ],
+    "functions": [
+     "PackageAssetSource._base",
+     "PackageAssetSource.get_spec",
+     "PackageAssetSource.get_filename",
+     "PackageAssetSource.get_stream",
+     "PackageAssetSource.get_string",
+     "PackageAssetSource.exists",
+     "PackageAssetSource.isdir",
+     "PackageAssetSource.listdir"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "benoitc/gunicorn",
+  "cases": [
+   {
+    "repo": "benoitc/gunicorn",
+    "kind": "broke",
+    "sha": "9bc5891b4b06f25a8ce0e707053dcb2fb9bf638c",
+    "parent": "5d819cf36040f6cc6175fcc804d703fb899509dd",
+    "title": "fix: drop body framing on HEAD/1xx/204/304 in WSGI responses",
+    "date": "2026-05-05",
+    "files": [
+     "gunicorn/http/wsgi.py"
+    ],
+    "functions": [
+     "Response.__init__",
+     "Response.start_response",
+     "Response._response_omits_body",
+     "Response._response_forbids_content_length",
+     "Response.is_chunked",
+     "Response.write",
+     "Response.sendfile"
+    ],
+    "shows": [
+     "tests/test_http.py::test_no_body_sendfile_empty_file_does_not_warn[200 OK-HEAD-extra_headers0]",
+     "tests/test_http.py::test_no_body_sendfile_empty_file_does_not_warn[204 No Content-GET-extra_headers1]",
+     "tests/test_http.py::test_no_body_sendfile_empty_file_does_not_warn[304 Not Modified-GET-extra_headers2]"
+    ],
+    "fix": "f781fc1512b15c51d6c7db436b82623237745c45",
+    "fixed": "fix: don't warn about dropped body bytes when sendfile has none"
+   },
+   {
+    "repo": "benoitc/gunicorn",
+    "kind": "fix",
+    "sha": "029ba7503977068572345ae6dd37f4f9371a2916",
+    "parent": "6f38915d310b63061937bd5bfe84d0d129cc5cf0",
+    "title": "fix: avoid re-listening on inherited sockets",
+    "date": "2026-11-07",
+    "files": [
+     "gunicorn/sock.py"
+    ],
+    "functions": [
+     "BaseSocket.set_options"
+    ],
+    "shows": [
+     "tests/test_sock.py::test_create_sockets_does_not_relisten_inherited_socket"
+    ]
+   },
+   {
+    "repo": "benoitc/gunicorn",
+    "kind": "calm",
+    "sha": "fe3655b9d3c6adebe9f4aec88f8fa489bc2ab607",
+    "parent": "02c53cfcfce6fefe958f0c30c9e7283e900fc401",
+    "title": "refactor: split BodyReceiver._closed into transport vs body-wait",
+    "date": "2026-05-03",
+    "files": [
+     "gunicorn/asgi/protocol.py"
+    ],
+    "functions": [
+     "BodyReceiver.__init__",
+     "BodyReceiver._disconnected",
+     "BodyReceiver.receive",
+     "BodyReceiver._build_receive_result",
+     "BodyReceiver._wait_for_data"
+    ],
+    "shows": []
+   },
+   {
+    "repo": "benoitc/gunicorn",
+    "kind": "calm",
+    "sha": "026167acc9a3cefbc882c2a50164bbe69522dd55",
+    "parent": "e780508f566c5aff4a92a89bfa8e1d999b76122c",
+    "title": "refactor: extract _normalize_sockaddr utility function",
+    "date": "2026-02-06",
+    "files": [
+     "gunicorn/asgi/protocol.py"
+    ],
+    "functions": [
+     "_normalize_sockaddr",
+     "ASGIProtocol._build_http_scope",
+     "ASGIProtocol._build_websocket_scope",
+     "ASGIProtocol._build_http2_scope"
+    ],
+    "shows": []
+   }
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "cases": [
+   {
+    "repo": "python-babel/babel",
+    "kind": "fix",
+    "sha": "e849f27814d4db886840a3050cd29b28f8e1c01d",
+    "parent": "51f6096bcf3678e980e3b92ef1653991b13c5df0",
+    "title": "Skip or at least don't crash on bad pyproject.tomls",
+    "date": "2026-11-24",
+    "files": [
+     "babel/messages/frontend.py"
+    ],
+    "functions": [
+     "_parse_toml",
+     "_parse_pyproject_toml_config",
+     "CommandLineInterface._parse_config_from_pyproject_toml"
+    ],
+    "shows": [
+     "tests/messages/test_toml_config.py::test_cli_ignores_bad_pyproject_toml_by_default[babel-not-a-table]",
+     "tests/messages/test_toml_config.py::test_cli_ignores_bad_pyproject_toml_by_default[command-not-a-table]",
+     "tests/messages/test_toml_config.py::test_cli_ignores_bad_pyproject_toml_by_default[malformed]",
+     "tests/messages/test_toml_config.py::test_cli_ignores_bad_pyproject_toml_by_default[non-utf8]"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "lepture/mistune",
+  "cases": [
+   {
+    "repo": "lepture/mistune",
+    "kind": "fix",
+    "sha": "618ebfb1e0e99ee3e18770518b5eca9530eb8633",
+    "parent": "a1af1c3aa774a7f59eb48db573d1d884a36845a4",
+    "title": "fix: restrict markdown cache to built-in selectors",
+    "date": "2026-10-16",
+    "files": [
+     "src/mistune/__init__.py"
+    ],
+    "functions": [
+     "markdown"
+    ],
+    "shows": [
+     "tests/test_misc.py::TestMiscCases::test_markdown_func_does_not_treat_equal_renderer_as_builtin"
+    ]
+   }
+  ]
+ }
+]

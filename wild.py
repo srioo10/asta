@@ -57,7 +57,7 @@ def touched(before, after):
 
 def dig_up(repo, work):
     import asta as b
-    name = repo.split("/")[1]; git = work / name; subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{repo}.git", str(git)], check=True)
+    name = repo.split("/")[1]; git = work / name; git.exists() or subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{repo}.git", str(git)], check=True)
     out, tried, t0 = {"fix": [], "refactor": []}, {"fix": 0, "refactor": 0}, time.time()
     for row in b.git(git, "log", "--no-merges", "--format=%H%x09%P%x09%cs%x09%s").splitlines():
         sha, parent, date, title = row.split("\t", 3); kind = "fix" if FIX.search(title) and not NOT.search(title) else "refactor" if CALM.search(title) and not FIX.search(title) else None
@@ -94,6 +94,16 @@ def mine(only=None):
         except Exception as e: print("==", r, "failed", repr(e)[:300], flush=True)
         Path("/kaggle/working/wild.json").write_text(json.dumps(done, indent=1))
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, only or [r for r in REPOS if r not in EXAM2]))
+
+
+def turned(out, group, bugs="2"):
+    """Fixes to play backwards from the projects in a group, for when `guilty` finds too few bugs with a known culprit: `python wild.py turned OUT.json EXAM4`, with an interpreter that has the packages."""
+    global BUGS, SAFE, TRIES, SECONDS
+    BUGS, SAFE, TRIES, SECONDS = int(bugs), 0, 60, 420; WORK.mkdir(parents=True, exist_ok=True); done = []
+    def one(r):
+        try: done.append(dig_up(r, WORK)); Path(out).write_text(json.dumps(done, indent=1))
+        except Exception as e: print("==", r, "failed", repr(e)[:300], flush=True)
+    with ThreadPoolExecutor(3) as ex: list(ex.map(one, globals()[group]))
 
 
 def pick(out, bugs="20", safe="25"):
@@ -316,4 +326,4 @@ def build(mode, out):
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
 
-if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here, pick=pick, guilty=guilty)[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__" and "FILES" not in globals(): dict(build=build, hunt=hunt, table=table, review=review, here=here, pick=pick, turned=turned, guilty=guilty)[sys.argv[1]](*sys.argv[2:])
