@@ -33,6 +33,18 @@ class Lang:
 def path(): return ":".join([str(d) for d in sorted(TOOLS.glob("*/bin")) + sorted(TOOLS.glob("dotnet"))] + ["/usr/bin", os.environ.get("PATH", "")])
 
 
+@functools.cache
+def homes(tools):
+    """Where these tools really live, when that isn't /usr. rustup keeps a stand-in on the PATH and the real one elsewhere."""
+    out = []
+    for t in tools:
+        if not (p := shutil.which(t, path=path())): continue
+        if t in ("cargo", "rustc") and "rustup" in os.path.realpath(p): p = subprocess.run(["rustc", "--print", "sysroot"], capture_output=True, text=True).stdout.strip() + f"/bin/{t}"
+        real = Path(os.path.realpath(p)); root = real.parent.parent if real.parent.name == "bin" else real.parent
+        if not real.is_relative_to("/usr") and root != Path.home() and len(root.parts) > 2 and (str(real.parent), str(root)) not in out: out.append((str(real.parent), str(root)))
+    return out
+
+
 C_BUILD = r"""
 if [ -f CMakeLists.txt ] && command -v cmake >/dev/null; then
   off=$(grep -rohiE --include=CMakeLists.txt '(option|cmake_dependent_option) *\( *\w*(TEST|EXAMPLE|BENCH|DOC|FUZZ|SAMPLE)\w*' . | sed -E 's/.*\( *//; s/$/=OFF/; s/^/-D/' | sort -u | tr '\n' ' ')
@@ -92,7 +104,7 @@ LANGS = [
          fetch=f"[ -d vendor ] || $(command -v composer || echo php {TOOLS}/php/composer.phar) install --no-dev --no-scripts --no-plugins --no-interaction --ignore-platform-reqs --quiet", bad=r"Parse error"),
     Lang("C#", (".cs",), "csharp", "asta_script/Program.cs", "It's a console program with top-level statements that references the project's library.", "dotnet /tmp/out/asta_script.dll",
          build="dotnet build asta_script --no-restore -v q -nologo -nodeReuse:false -p:UseSharedCompilation=false -p:TreatWarningsAsErrors=false -o /work/.asta-out",
-         fetch=CS_READY, compile="dotnet build asta_script --no-restore -v q -nologo -nodeReuse:false -p:UseSharedCompilation=false -o /tmp/out", crash=r"^Unhandled exception\. (?:[\w.]+\.)?(\w+): (.*)", defs=r"^\s*(?:(?:public|protected|private|internal|static|sealed|abstract|virtual|override|async|partial|readonly)\s+)+(?:class|struct|interface|enum|record|[\w<>\[\],.?]+)\s+(\w+)", tools=("dotnet",), env={"DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_ROOT": str(TOOLS / "dotnet"), "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "DOTNET_CLI_HOME": "/tmp", "NUGET_PACKAGES": "/nuget", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1"}, caches=((lambda: Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget/packages")), "/nuget"),)),
+         fetch=CS_READY, compile="dotnet build asta_script --no-restore -v q -nologo -nodeReuse:false -p:UseSharedCompilation=false -o /tmp/out", crash=r"^Unhandled exception\. (?:[\w.]+\.)?(\w+): (.*)", defs=r"^\s*(?:(?:public|protected|private|internal|static|sealed|abstract|virtual|override|async|partial|readonly)\s+)+(?:class|struct|interface|enum|record|[\w<>\[\],.?]+)\s+(\w+)", tools=("dotnet",), env={"DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_ROOT": lambda: next((d for _, d in homes(("dotnet",))), "/usr/lib/dotnet"), "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "DOTNET_CLI_HOME": "/tmp", "NUGET_PACKAGES": "/nuget", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1"}, caches=((lambda: Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget/packages")), "/nuget"),)),
 ]
 LIMIT = 10
 
@@ -117,9 +129,9 @@ def someone():
 
 def box(lang, tree, write=False, net=False):
     """No network and no home folder. A build may write to its own tree, a script only to a copy that's gone afterwards."""
-    a = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", someone(), "/etc/passwd", "--setenv", "HOME", "/tmp", "--setenv", "PATH", ":".join(p for p in path().split(":") if p.startswith((str(TOOLS), "/usr")) or p == "/usr/bin")]
+    a = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", someone(), "/etc/passwd", "--setenv", "HOME", "/tmp", "--setenv", "PATH", ":".join([b for b, _ in homes(lang.tools)] + ["/usr/bin", "/usr/local/bin"])]
     for p in ("/lib", "/lib64", "/bin", "/sbin"): a += ["--symlink", "usr" + p, p] if os.path.islink(p) else ["--ro-bind", p, p] if os.path.isdir(p) else []
-    for p in ("/etc/ld.so.cache", "/etc/alternatives", "/etc/java", "/etc/crypto-policies", str(TOOLS), str(HERE / "hooks")): a += ["--ro-bind-try", p, p]
+    for p in ("/etc/ld.so.cache", "/etc/alternatives", "/etc/java", "/etc/crypto-policies", str(TOOLS), str(HERE / "hooks"), *(d for _, d in homes(lang.tools))): a += ["--ro-bind-try", p, p]
     a += ["--bind", str(tree), WORK] if write else ["--overlay-src", str(tree), "--tmp-overlay", WORK]
     if net: a += ["--share-net"]
     for p in ("/etc/resolv.conf", "/etc/pki", "/etc/ssl", "/etc/hosts") if net else (): a += ["--ro-bind-try", p, p]
