@@ -948,6 +948,12 @@ def unsaid(root, proof, change):
     return [n for n in names if len(text) > 20_000 and n not in known and re.search(rf"\b{re.escape(n)}\b", change)][:8]
 
 
+def in_words(line):
+    """Whether a line of code says something to people: a comment, a docstring or a message. Bare code shows what a change does, not that anybody wanted it."""
+    if re.search(r"(^|\s)(#|//|/\*|\*|--|<!--)\s*\w", line) or any(len(t.split()) >= 3 for m in re.findall(r"""\"([^"]*)"|'([^']*)'|`([^`]*)`""", line) for t in m): return True
+    return len(re.findall(r"[A-Za-z']+", line)) >= 5 and not re.search(r"[=(){};\[\]]|->", line)
+
+
 def second_look(change, facts, why, proof, told, ask, before=(), kit=PythonKit(), root=None):
     """Whether a claimed bug is one: (verdict, why, quote). Anything unclear stays a bug, and so does a DELIBERATE whose quote isn't something the change adds."""
     shown = f"This script gave {proof['old'][:400]} before the change and {proof['new'][:400]} after it:\n```{kit.fence}\n{proof['case']['setup'][-900:]}\n{proof['case']['code'][-1800:]}\n```" if proof else "No script has shown it so far. " + ("These were tried:\n\n" + "\n\n".join(told[-6:]) if told else "")
@@ -961,7 +967,7 @@ def second_look(change, facts, why, proof, told, ask, before=(), kit=PythonKit()
             w = re.search(r"WHO:[\s*]*(.+)", got); nobody = bool(re.search(r"^\W*NOBODY\b", got, re.M))
             if not nobody: break
         return ("SENSELESS" if nobody else "HURTS"), w[1].strip()[:600] if w else "", ""
-    says = facts if crash else facts + "\n".join(l for l in change.splitlines() if l.startswith("+"))      # a new comment or docstring isn't enough to excuse a crash
+    says = facts if crash else facts + "\n".join(l for l in change.splitlines() if l.startswith("+") and in_words(l[1:]))      # a new comment or docstring isn't enough to excuse a crash
     flat = lambda t: re.sub(r"[\W_]+", " ", t).strip(); quote = q[1].strip() if q else ""; m = re.search(r"`([^`]+)` is gone from", quote)
     if m and m[1].split(".")[-1] not in (proof["case"]["setup"] + proof["case"]["code"] if proof else why): quote = ""         # a helper that went away is no excuse for a wrong result
     return ("HURTS" if v[1] == "DELIBERATE" and not (len(flat(quote)) > 5 and flat(quote) in flat(says)) else v[1]), w[1].strip()[:600] if w else "", quote[:300]

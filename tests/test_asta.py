@@ -536,3 +536,11 @@ def test_it_says_which_names_the_docs_never_mention(tmp_path):
     assert b.unsaid(tmp_path, proof, "+ def _cached_box(): render() # cached_hint") == ["_cached_box"]
     asked = []; b.second_look("+ def _cached_box(): render()", "", "x", proof, [], lambda p: asked.append(p) or "HURTS", root=tmp_path); assert "never mention `_cached_box`" in asked[1]
     (tmp_path / "small").mkdir(); (tmp_path / "small/README.md").write_text("hi"); assert b.unsaid(tmp_path / "small", proof, "+ def _cached_box(): render()") == []
+
+
+def test_code_alone_doesnt_show_that_a_change_was_meant():
+    said = lambda line: b.second_look(f"-    return self.old\n+{line}", "", "it returns another object now", None, [], lambda p: f"DELIBERATE\nWHY: it does so\nQUOTE: {line}")[0]
+    assert said("    return SelfDrop.new(self) if key == SELF_INDEX") == "HURTS"
+    assert said("    # a new object for every lookup, on purpose") == "DELIBERATE"
+    assert said('    raise ValueError("an empty name is no longer allowed")') == "DELIBERATE"
+    assert said("    Lookups now give a new object every time") == "DELIBERATE"
