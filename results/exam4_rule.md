@@ -32,4 +32,4 @@ Nobody and no model has seen Asta's answer to any case here yet. Two things are 
 - **Asta has a new kind of answer: "behaviour changed, but hardly anybody would run into it".** For a claim that would be called a bug, the model says five times how likely the project's maintainers are to fix it. If the average is under 40 of 100, it moves to that section of the report.
   **Only the BUG list counts here,** for bugs and for false alarms, so a real bug that lands in that section is a miss. How many bugs and refactors landed there is published next to the score.
 
-What practice with this model and this code says to expect, on 51 Python changes from other projects: 8 of 44 harmless changes called a bug, one of them a real regression, and 3 of 7 breaking ones caught, with 2 more in the new section. That is worse than the goal. The goal stays where it was.
+What practice with this model and this code says to expect, on 52 Python changes from other projects: 9 of 45 harmless changes called a bug, one of them a real regression, and 3 of 7 breaking ones caught, with 2 more in the new section. That is worse than the goal. The goal stays where it was.
