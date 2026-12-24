@@ -192,3 +192,4 @@ CodeRabbit reviewed 20 of the SymPy bugs and 10 of the refactors.
 
 Asta's 15 each come with a script that shows the bug, and hits I doubted by hand are left out. This is not a clean win, though. Asta was improved while looking at these bugs, 20 is a small number, and the first time it ran on them it got 8. With its own 4B model instead of DeepSeek it doesn't beat CodeRabbit. A fair rematch needs bugs neither has seen.
 
+[MIT licence](LICENSE).
