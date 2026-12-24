@@ -1,0 +1,918 @@
+[
+ {
+  "repo": "npm/node-semver",
+  "sha": "9c8692ae05416e9dbe88d95ffe2b80e6964550fe",
+  "parent": "8640bd68f1653e504b53e9be4030eccdfe4c307a",
+  "date": "2026-06-19",
+  "kind": "fix",
+  "title": "fix: include prereleases in tilde range lower bound with includePrerelease (#878)",
+  "files": [
+   "classes/range.js"
+  ],
+  "size": 8,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "npm/node-semver",
+  "sha": "e583226b165edd6530502cf731eda334527af6fe",
+  "parent": "6b77aa84a648a4b54ea32a21e6db60ebd54d5040",
+  "date": "2026-06-09",
+  "kind": "fix",
+  "title": "fix: reject numeric segments after x-ranges",
+  "files": [
+   "classes/range.js"
+  ],
+  "size": 9,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "0ca5fa89e37c973dfbabb3697bd01b8f9cd25b30",
+  "parent": "33059e108e11596d648cc14741305f0ceae70da3",
+  "date": "2026-12-18",
+  "kind": "fix",
+  "title": "[Fix] `parse`: keep input order when plain and `[]` values share a key",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 123,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "9e1528857e84d63521d47533f41e10c07d2668ba",
+  "parent": "8bbb8aa7824d6feac723863dc13d9e9fe42dd05e",
+  "date": "2026-12-16",
+  "kind": "fix",
+  "title": "[Fix] `utils`: `compact`: compact an array reached from more than one place everywhere it is reached",
+  "files": [
+   "lib/utils.js"
+  ],
+  "size": 74,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "2691182d83a867e0f57bffce3c146d42827bedd1",
+  "parent": "a8d5be418dcc80e7262089f1909b8d8930e80dc5",
+  "date": "2026-12-09",
+  "kind": "refactor",
+  "title": "[Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 74,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "66cc1006d73fa352ca7b81ca898f6acc78db3cc7",
+  "parent": "dcdc1bb0f977c05819ebbc5e2492148b433daae4",
+  "date": "2026-12-09",
+  "kind": "refactor",
+  "title": "[Refactor] `parse`: extract wrapping-bracket stripping helper",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 6,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "b9258a339fc1f691f8e53166cb7d38f8130b4d6b",
+  "parent": "dc2513cee8065462c6335bf3258f5b3e9be6ab68",
+  "date": "2026-05-19",
+  "kind": "refactor",
+  "title": "(tz): Simplify the date construct symbol usage",
+  "files": [
+   "src/date/index.js",
+   "src/date/mini.js"
+  ],
+  "size": 6,
+  "language": "JavaScript"
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "7bb4d97e60c5988f46b149646186e54df8898675",
+  "parent": "2baf3651b3917258cb7ba4de4a8b2bbd1d0b4a70",
+  "date": "2026-05-19",
+  "kind": "refactor",
+  "title": "(tz): Use internal date inside TZDate",
+  "files": [
+   "src/index.ts"
+  ],
+  "size": 7,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "aa264e394b66af6c2c4d8d4e2774d0b5bb8f9285",
+  "parent": "a960fc2100f3a6a99f0e8a050979c73670e3982f",
+  "date": "2024-01-22",
+  "kind": "fix",
+  "title": "Fix DST issue in getOverlappingDaysInIntervals",
+  "files": [
+   "src/_lib/getTimezoneOffsetInMilliseconds/index.ts",
+   "src/getOverlappingDaysInIntervals/index.ts",
+   "src/getOverlappingDaysInIntervals/test.ts"
+  ],
+  "size": 125,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "80bf019bae6d60ddf3325678ea5278cfc3fe002c",
+  "parent": "25badf928ab057a35a9b9a73907c8ee8db5083ab",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "fix(to-json-schema): convert isoDateTime and isoTime to patterns (#1792)",
+  "files": [
+   "packages/to-json-schema/src/converters/convertAction/convertAction.ts"
+  ],
+  "size": 13,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "530806645d1216e537baadf85b1986263e95d276",
+  "parent": "cadada035c421878c3e88087b291ce642c91c06f",
+  "date": "2026-12-13",
+  "kind": "fix",
+  "title": "fix(assert): respect the globally configured language (#1798)",
+  "files": [
+   "library/src/methods/assert/assert.ts"
+  ],
+  "size": 6,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "591543747293a2af32ce5170aeaaebd9dbebaa5d",
+  "parent": "d33e9b780af3ba694a3eda3dcb49fd3a7c52f50b",
+  "date": "2026-01-06",
+  "kind": "refactor",
+  "title": "Refactor Markdown path computation and update NavButtons props",
+  "files": [
+   "website/src/components/DocsLayout.tsx",
+   "website/src/icons/MarkdownIcon.tsx"
+  ],
+  "size": 29,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "2f994fe5621d44ca5e4f9291ccc46fa0daf3f84d",
+  "parent": "57b6f680e94dfbc349c5250149d717d2f0065483",
+  "date": "2025-12-14",
+  "kind": "refactor",
+  "title": "refactor: use regex pattern suggested by copilot bot",
+  "files": [
+   "library/src/regex.ts"
+  ],
+  "size": 2,
+  "language": "TypeScript"
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "660e67ff9f2570afa33fadb8843d613bf96d060a",
+  "parent": "cbe6f88bcc087b548fce48a9f3ba4e828e169382",
+  "date": "2026-07-17",
+  "kind": "fix",
+  "title": "fix: validate temporal component ranges when marshaling (#1111)",
+  "files": [
+   "marshaler.go"
+  ],
+  "size": 84,
+  "language": "Go"
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "071a36c2a57244f2e70369bfc69889fda2a1f60f",
+  "parent": "57fec25025704dd4862b857a60fe012b9efa0af1",
+  "date": "2026-07-04",
+  "kind": "fix",
+  "title": "fix: bound array and inline table nesting depth to prevent stack-overflow DoS (#1092)",
+  "files": [
+   "unstable/parser.go"
+  ],
+  "size": 36,
+  "language": "Go"
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "85e2448ce57f28543cb00e30572cf25fe4dfe6e4",
+  "parent": "ee07c9203b72060f12e31c04ace80e8a187d5a67",
+  "date": "2025-05-10",
+  "kind": "refactor",
+  "title": "refactor: Simplify t.Fatalf (#984)",
+  "files": [
+   "internal/assert/assertions.go"
+  ],
+  "size": 4,
+  "language": "Go"
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "55a17df1cd086a03c34da778f931fc95e1b9996f",
+  "parent": "5d997a89b3c9d48729c2b48e552a71dac09542c3",
+  "date": "2026-12-15",
+  "kind": "fix",
+  "title": "fix(parser): fix #654",
+  "files": [
+   "parser/html_block.go"
+  ],
+  "size": 2,
+  "language": "Go"
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "5d997a89b3c9d48729c2b48e552a71dac09542c3",
+  "parent": "596632752b6746a0c1e83a41b22db4d96ef41b5e",
+  "date": "2026-12-15",
+  "kind": "fix",
+  "title": "fix(parser): fix #652",
+  "files": [
+   "parser/parser.go"
+  ],
+  "size": 6,
+  "language": "Go"
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "3f129ed3309403d4a8bc0baadc1f6c49eb791634",
+  "parent": "7bcd955ce0ec6976d47db107fa0975ecb5daeab4",
+  "date": "2026-10-31",
+  "kind": "refactor",
+  "title": "refactor(parse): Value.Str and Value.Bytes should return raw data",
+  "files": [
+   "ast/inline.go",
+   "extension/table.go",
+   "parser/code_span.go"
+  ],
+  "size": 35,
+  "language": "Go"
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "ca9aab48f29a5ca632ce527b447623c9fc49ef1c",
+  "parent": "d1fe405ffab88b7fd78b0e6d86df3fd681752664",
+  "date": "2026-08-26",
+  "kind": "refactor",
+  "title": "refactor!(extension): make footnote compliant with the standard naming convention",
+  "files": [
+   "extension/footnote.go"
+  ],
+  "size": 4,
+  "language": "Go"
+ },
+ {
+  "repo": "servo/rust-url",
+  "sha": "6040dc1d7225f04556352d0ee6ec567d5af598b4",
+  "parent": "dd4b5bd59a99f070a7db048970169ba9340a2f94",
+  "date": "2026-12-21",
+  "kind": "fix",
+  "title": "Fix quirks::set_host for ':' and tab/newline-only input on file: URLs (#1214)",
+  "files": [
+   "url/src/quirks.rs"
+  ],
+  "size": 7,
+  "language": "Rust"
+ },
+ {
+  "repo": "servo/rust-url",
+  "sha": "8bb36990f93d10646cd2326b47ba8a8e747a6775",
+  "parent": "270d956f6669fcecc47dba458af17e94881ec20e",
+  "date": "2026-12-17",
+  "kind": "fix",
+  "title": "Fix password() panic for empty host with a port (#1212)",
+  "files": [
+   "url/src/lib.rs"
+  ],
+  "size": 7,
+  "language": "Rust"
+ },
+ {
+  "repo": "indexmap-rs/indexmap",
+  "sha": "c067355e1ca5ec39348f42dcee582d4f222c3295",
+  "parent": "fdf7e1738b3b53869bdc15d666f9b81961041825",
+  "date": "2026-09-04",
+  "kind": "fix",
+  "title": "Fix item hygiene in user macros",
+  "files": [
+   "src/macros.rs"
+  ],
+  "size": 60,
+  "language": "Rust"
+ },
+ {
+  "repo": "indexmap-rs/indexmap",
+  "sha": "7e64de13957ba85df295b3167b4f9dd0ea73d264",
+  "parent": "43b322ec6e66103eee0dbd598dcaf4a159f139b3",
+  "date": "2024-02-28",
+  "kind": "refactor",
+  "title": "Simplify `cautious_capacity` since `Bucket` is never a ZST",
+  "files": [
+   "src/serde.rs"
+  ],
+  "size": 12,
+  "language": "Rust"
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "24ccdf9ceaf99f175a814333e8f065ced845fd55",
+  "parent": "70ac0e02e5fb2fa843fddb965f926782d4b88e46",
+  "date": "2026-12-20",
+  "kind": "refactor",
+  "title": "Simplify array class name parsing in ToStringStyle",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 32,
+  "language": "Java"
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "70ac0e02e5fb2fa843fddb965f926782d4b88e46",
+  "parent": "6004cfbb80fc4491675710e8709794bfbdf70b23",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "Fix array class name handling in ToStringStyle.appendToString()",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 76,
+  "language": "Java"
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "525d58b46544172b0d88547884905db094c2917e",
+  "parent": "5c99c81dd3bc4cb0329a8851bb348c1bb51f3683",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "Fix invalid JSON for non-finite floating-point values in JSON_STYLE",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 37,
+  "language": "Java"
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "9845195a6e0ad7e343a1d7ac313eea876750343b",
+  "parent": "3106acb36f60d51ed28da7b847fc11e2224149f8",
+  "date": "2026-12-17",
+  "kind": "refactor",
+  "title": "Reuse operands in ReflectionDiffBuilder when comparing fields",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ReflectionDiffBuilder.java"
+  ],
+  "size": 25,
+  "language": "Java"
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "1aa1234ef75311db6e0fc73504d2815d9b67b4ff",
+  "parent": "f062a8abb0271bf3a98a698f9b74fb2ac8f0c1e3",
+  "date": "2026-09-29",
+  "kind": "refactor",
+  "title": "Cleanup malformed doctype tokenisation (#2635)",
+  "files": [
+   "src/main/java/org/jsoup/parser/TokeniserState.java"
+  ],
+  "size": 53,
+  "language": "Java"
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "118acb619ea8ad6a8dbcd829edda9d4e1c0f3dcf",
+  "parent": "ea6d5bae43ada574e650814690ffa3622416daa6",
+  "date": "2026-09-28",
+  "kind": "fix",
+  "title": "Fix attribute equals and hashcode to exclude internal (transient) data attributes",
+  "files": [
+   "src/main/java/org/jsoup/nodes/Attributes.java"
+  ],
+  "size": 39,
+  "language": "Java"
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "1eb02ea3948ea7bc2aaac4019f615736f266828f",
+  "parent": "6d8d487efc573b132df4e12b94f0f0eea1d31451",
+  "date": "2026-09-21",
+  "kind": "fix",
+  "title": "Fix template parse for EOF and forms (#2615)",
+  "files": [
+   "src/main/java/org/jsoup/parser/HtmlTreeBuilder.java",
+   "src/main/java/org/jsoup/parser/HtmlTreeBuilderState.java"
+  ],
+  "size": 49,
+  "language": "Java"
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "868f2eb1e6c9a2b826cd56f92b336fdbd616b241",
+  "parent": "19c758e2e4abc6a1f52193ceab09c22a7c010f8b",
+  "date": "2026-08-24",
+  "kind": "refactor",
+  "title": "Java 11 HTTP client reuse covers ordinary connections (#2584)",
+  "files": [
+   "src/main/java/org/jsoup/helper/HttpConnection.java",
+   "src/main/java11/org/jsoup/helper/HttpClientExecutor.java"
+  ],
+  "size": 92,
+  "language": "Java"
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "db97b401dcbf999390600f4b8a871cea4c5bc190",
+  "parent": "b1e5e52209fef1812385161115e50775b91a0054",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix incremental read skipping past end on split UTF-8 when YYJSON_DISABLE_UTF8_VALIDATION is enabled",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 6,
+  "language": "C++"
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "44596d41591471c76de83c6998cd576fe52a1715",
+  "parent": "02d6296a7ac9e4109d43d7cdbef6e93839b384fa",
+  "date": "2026-12-19",
+  "kind": "refactor",
+  "title": "Simplify write_init_buf_size() based on #338",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 20,
+  "language": "C++"
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "328dc254b41ecf415e81d59716a4dee764b3b95f",
+  "parent": "289058b3ab334f0a9275d184b15a2b554d9665dd",
+  "date": "2026-12-18",
+  "kind": "refactor",
+  "title": "Simplify yyjson_locate_pos counting loop without lookahead",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 41,
+  "language": "C++"
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "4507a7213c932ad566f2275006159d4bf0d2b3b7",
+  "parent": "be9bd74bb3c96e00006c2075c330a6b8b90123dc",
+  "date": "2026-12-13",
+  "kind": "fix",
+  "title": "Fix key validation in yyjson_ptr_ctx_append() #329",
+  "files": [
+   "src/yyjson.h"
+  ],
+  "size": 2,
+  "language": "C++"
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "885c938ac76eb1e1abd17ed6ec23c617507b8ddf",
+  "parent": "ae61352b29fb6d8e93eb98365df40648f1fa6f1e",
+  "date": "2026-11-18",
+  "kind": "fix",
+  "title": "Avoid overflow in jansson_version_cmp",
+  "files": [
+   "src/version.c"
+  ],
+  "size": 15,
+  "language": "C++"
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "2836d8bde2eca55122d04cc163c6382dedd85a33",
+  "parent": "1eb7a8129766153b5214153a00b1ae0e14e27a41",
+  "date": "2026-06-13",
+  "kind": "fix",
+  "title": "Limit recursion depth in dump, equal and deep copy to prevent stack overflow",
+  "files": [
+   "src/dump.c",
+   "src/value.c"
+  ],
+  "size": 48,
+  "language": "C++"
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "3e989adaaf2390d822c459e8e23b397d58d86504",
+  "parent": "96d160df90016066d04d493d1d69639474ba4f20",
+  "date": "2025-06-14",
+  "kind": "refactor",
+  "title": "Optimized pack_unpack.c reuse key length",
+  "files": [
+   "src/pack_unpack.c"
+  ],
+  "size": 8,
+  "language": "C++"
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "a497d9b88402648874a9bedcdb218a8580cec40c",
+  "parent": "31de552386e2ee53964fd5a6f70ddd591caab3d8",
+  "date": "2026-11-24",
+  "kind": "fix",
+  "title": "fix: reject empty complex values during validation (#1504)",
+  "files": [
+   "include/CLI/TypeTools.hpp"
+  ],
+  "size": 3,
+  "language": "C++"
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "24a88d91f4f44aeff58b0ae0c3fe4ff6be559522",
+  "parent": "4fa080f70b6768d30e2fcf58ab5a9de162d5f8fd",
+  "date": "2026-11-24",
+  "kind": "fix",
+  "title": "fix: keep option values independent of C++ locale (#1480)",
+  "files": [
+   "include/CLI/TypeTools.hpp",
+   "include/CLI/impl/TypeTools_inl.hpp"
+  ],
+  "size": 33,
+  "language": "C++"
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "e7df91677193f1a525757d027c197166e881dec4",
+  "parent": "165663350135b7b3204ef40817ae66ff3a856a31",
+  "date": "2026-10-21",
+  "kind": "refactor",
+  "title": "refactor: return error strings from built-in validators (#1445)",
+  "files": [
+   "include/CLI/ExtraValidators.hpp"
+  ],
+  "size": 26,
+  "language": "C++"
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "39b000be17d31f7e5e88ce250c77450f49cc30e8",
+  "parent": "0b3f24dfc719058d445f4294b73bebb65fc4939b",
+  "date": "2026-09-23",
+  "kind": "refactor",
+  "title": "refactor: handle version flag without exception control flow (#1446)",
+  "files": [
+   "include/CLI/App.hpp",
+   "include/CLI/impl/App_inl.hpp"
+  ],
+  "size": 36,
+  "language": "C++"
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "71418cc5c971346e009e2d76084cb569ced3add9",
+  "parent": "29b39bed6f663af482ea2d8bb3b91c7f3954196b",
+  "date": "2026-06-13",
+  "kind": "fix",
+  "title": "Fix xml_parse_result::encoding for empty document load",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 7,
+  "language": "C++"
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "9426bd2ae35da808016ec85645999185cab0a6b4",
+  "parent": "4a0eda539545d7f814c00ac18325ef64069c717a",
+  "date": "2026-06-01",
+  "kind": "refactor",
+  "title": "XPath: Extract string_value implementation for elements (#728)",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 63,
+  "language": "C++"
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "02d1011bd403dbe02a471779b760fc31f1bc579f",
+  "parent": "b6ee7a39bee1b8e95bf37cd550aa54e683c7eca6",
+  "date": "2026-06-01",
+  "kind": "refactor",
+  "title": "Optimize strequal by checking the first character inline",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 4,
+  "language": "C++"
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "532c028fb48dd039280df12391ceb8fc40d9a006",
+  "parent": "c1faf38e622e400b3b29f105725a60603adf8a0d",
+  "date": "2026-05-16",
+  "kind": "fix",
+  "title": "Fix an edge case when copying xpath_variable_set",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 8,
+  "language": "C++"
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "ebd6118922a99053e0e032cc9d7b02eb5e53baff",
+  "parent": "75e82b74afd76cfe05c9406fed51953fc019013b",
+  "date": "2026-11-12",
+  "kind": "refactor",
+  "title": "Raise InvalidTemplateError in #match and #extract for malformed templates (#693)",
+  "files": [
+   "lib/addressable/template.rb"
+  ],
+  "size": 15,
+  "language": "Ruby"
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "75e82b74afd76cfe05c9406fed51953fc019013b",
+  "parent": "6cd764b089622ef7e667afd198413a3796f342aa",
+  "date": "2026-11-12",
+  "kind": "refactor",
+  "title": "Extract a label value that contains a dot where it's delimited (#692)",
+  "files": [
+   "lib/addressable/template.rb"
+  ],
+  "size": 81,
+  "language": "Ruby"
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "ae3c9cada22339d04883912c2711656b3787ac22",
+  "parent": "bb56123720c1426c44b2ba627ab43213ca63b572",
+  "date": "2026-10-31",
+  "kind": "fix",
+  "title": "Fix route_from when only the base URI has a query (#623)",
+  "files": [
+   "lib/addressable/uri.rb"
+  ],
+  "size": 13,
+  "language": "Ruby"
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "c87f768f22ab00376ed2f8cb106f59c9d0652d3a",
+  "parent": "0d7e9b259fb0940d1a85064b04f678a7984409a5",
+  "date": "2026-04-04",
+  "kind": "fix",
+  "title": "Fix a ReDoS vulnerability in URI template matching",
+  "files": [
+   "lib/addressable/template.rb",
+   "lib/addressable/version.rb"
+  ],
+  "size": 10,
+  "language": "Ruby"
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "bfc992d8fe0a8fc74a7133c2948bd7cabf9af635",
+  "parent": "507a88e5152b4c63464e84a1cb30709abecaf2a7",
+  "date": "2026-02-24",
+  "kind": "refactor",
+  "title": "feat: require Ruby 3.2+ and simplify Fiber-based config storage",
+  "files": [
+   "lib/i18n.rb",
+   "lib/i18n/backend/fallbacks.rb",
+   "lib/i18n/middleware.rb"
+  ],
+  "size": 49,
+  "language": "Ruby"
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "f1aab856b992539d7f2d07d2125c808fd07569b7",
+  "parent": "9ede6644b5f3a37966be5779e19400a043ec8ae1",
+  "date": "2025-10-02",
+  "kind": "fix",
+  "title": "fix: I18n.locale reset in Fiber context by using Thread#thread_variable_{get,set}",
+  "files": [
+   "lib/i18n.rb",
+   "lib/i18n/middleware.rb"
+  ],
+  "size": 7,
+  "language": "Ruby"
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "ee22f105906e502d77b9375e36b7ca55aaabe3b7",
+  "parent": "eacc34f55d32d90777605e535cab82e81087f69e",
+  "date": "2024-09-03",
+  "kind": "fix",
+  "title": "Fix loading of .rb locale files when load_path is not a string, eg it is a Pathname",
+  "files": [
+   "lib/i18n/backend/base.rb"
+  ],
+  "size": 2,
+  "language": "Ruby"
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "e013a017769b44ecf33a41bb85c8696f24783f3a",
+  "parent": "7af76d9f19c12368056de6a22671cfa535c21bd2",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix the month names of Somali and the day names of Bislama",
+  "files": [
+   "src/Carbon/Lang/bi_VU.php",
+   "src/Carbon/Lang/so.php"
+  ],
+  "size": 8,
+  "language": "PHP"
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "20965719167a46ba203264b7168f02c8015d34fe",
+  "parent": "718bd5fd3f78802fbaffa6dd045c5856cfa0f8f9",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix a stray colon in the a_year unit of luo and the a_week unit of tzm_Latn",
+  "files": [
+   "src/Carbon/Lang/luo.php",
+   "src/Carbon/Lang/tzm_Latn.php"
+  ],
+  "size": 4,
+  "language": "PHP"
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "6358916d905efda82395bdb3bdb8f9e4fb54809c",
+  "parent": "a7cb57647faf31585b1832e931ee275584e9b1ed",
+  "date": "2026-10-12",
+  "kind": "refactor",
+  "title": "Simplify the UTF-8 check before searching for eras",
+  "files": [
+   "src/Carbon/Traits/Creator.php"
+  ],
+  "size": 7,
+  "language": "PHP"
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "653f87d0f4fa58e1153d9fa8f9f19edb833c59fd",
+  "parent": "b3c37780934b60d762982413a79dbca43a566f07",
+  "date": "2026-06-14",
+  "kind": "refactor",
+  "title": "Simplify setTestNow",
+  "files": [
+   "src/Carbon/CarbonInterface.php",
+   "src/Carbon/Factory.php"
+  ],
+  "size": 103,
+  "language": "PHP"
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "3e9ff6d9303cbb22a641e45b2971ead5c4f02d18",
+  "parent": "04e5f958a4d9bc5b63a6a7d3b8e94d0630094d93",
+  "date": "2026-12-11",
+  "kind": "fix",
+  "title": "Fix `CachingStream` returning no data when a read only covers overwritten bytes (#945)",
+  "files": [
+   "src/CachingStream.php"
+  ],
+  "size": 39,
+  "language": "PHP"
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "80a10ee7799616d3a547b5df2a814f5cb5fe9530",
+  "parent": "0bfc04682e560c6ac0f7ccb8aefb64fca9b03566",
+  "date": "2026-12-06",
+  "kind": "fix",
+  "title": "Fix `Utils::caselessRemove()` removing keys that are only numerically equal (#941)",
+  "files": [
+   "src/Utils.php"
+  ],
+  "size": 2,
+  "language": "PHP"
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "f8deb6e562b8c598734e95c7db56ac1841a20fd2",
+  "parent": "d89f3e751f06ac96ff68470eedd0eb00a23794a3",
+  "date": "2026-05-26",
+  "kind": "refactor",
+  "title": "Extract absolute-form globals request-target handling (#736)",
+  "files": [
+   "src/ServerRequest.php"
+  ],
+  "size": 57,
+  "language": "PHP"
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "83dc344c9b0024269c82a10c68dc8482eaae2127",
+  "parent": "d70a600a8fd61e420292b967744749d88a02d3e4",
+  "date": "2026-05-26",
+  "kind": "refactor",
+  "title": "Extract scheme validation into Rfc3986 (#726)",
+  "files": [
+   "src/Rfc3986.php",
+   "src/Uri.php"
+  ],
+  "size": 7,
+  "language": "PHP"
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "a8ca6ac3e7f35da9448a28e0ab84ae914cca4fb1",
+  "parent": "82348e50e1d4a74ae9b93d29b4a10a7118c81286",
+  "date": "2026-11-03",
+  "kind": "fix",
+  "title": "Fix OverflowException in IsInEnum for ulong flags enums",
+  "files": [
+   "src/FluentValidation/Validators/EnumValidator.cs"
+  ],
+  "size": 4,
+  "language": "C#"
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "ef4933f197829f8b6689e83ac82159400cd88901",
+  "parent": "57061a26d18bc278d09168aebfc4f46126268344",
+  "date": "2026-09-27",
+  "kind": "fix",
+  "title": "Fix PropertyChain.IsChildChainOf for sibling chains that share a name prefix",
+  "files": [
+   "src/FluentValidation/Internal/PropertyChain.cs"
+  ],
+  "size": 12,
+  "language": "C#"
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "f0d51d2109b04aa35f0119a715ef6ab413765263",
+  "parent": "52e214762a7213bcbaed0f61f6df91d2621f89cc",
+  "date": "2025-01-05",
+  "kind": "refactor",
+  "title": "Use decimal scale to simplify PrecisionScaleValidator (#2295)",
+  "files": [
+   "src/FluentValidation/Validators/PrecisionScaleValidator.cs"
+  ],
+  "size": 89,
+  "language": "C#"
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "707a9b315cfde79f7e9564b51aec649f917e3af1",
+  "parent": "8d2986df2d80777f21beb2dc1fa9fca5a0669ced",
+  "date": "2025-06-02",
+  "kind": "refactor",
+  "title": "simplify async enumerator disposal",
+  "files": [
+   "src/CsvHelper/CsvWriter.cs"
+  ],
+  "size": 5,
+  "language": "C#"
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "f54ec0096ec6c16fbc5d0ac374e3b8b1b7d35fe7",
+  "parent": "847ec303084ee8447af2e2cd01d8bd2c840e35d1",
+  "date": "2025-05-31",
+  "kind": "refactor",
+  "title": "Cleanup.",
+  "files": [
+   "src/CsvHelper/ObjectCreator.cs"
+  ],
+  "size": 38,
+  "language": "C#"
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "ce6c8e6b2692433653e3e00f103dd4567f042d20",
+  "parent": "0b6fa0a1dd816ca2de581a26f9523305740f28bc",
+  "date": "2024-05-07",
+  "kind": "fix",
+  "title": "Fixed issue with writing where an IEnumerable was getting projected twice.",
+  "files": [
+   "src/CsvHelper/CsvWriter.cs"
+  ],
+  "size": 121,
+  "language": "C#"
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "78a0ac9afdd822498f2090bd07e9a8061f8ec489",
+  "parent": "83d3951b71a7d0b4200b5ca8464beb6af16400a3",
+  "date": "2024-04-26",
+  "kind": "fix",
+  "title": "Fixed issue with FastDynamicObject.CopyTo.",
+  "files": [
+   "src/CsvHelper/FastDynamicObject.cs"
+  ],
+  "size": 17,
+  "language": "C#"
+ }
+]
