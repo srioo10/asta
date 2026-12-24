@@ -15,6 +15,8 @@ Three libraries are held out from training, and `real` is the 90 SymPy cases tha
 
 Fixed before any training: the trained model is kept only if, with the same number of tries, it shows more of the real SymPy practice bugs than the
 untrained one and wins no more refactors. If it passes, both run once on the 60 fixes nobody has used yet, and that is the number to quote.
+Round `mine` does the same on the real bugs from `lessons`: sample mine0, score mine0, learn mine0, rl mine0, then sample and score mine1 (or mine2, after rl).
+`python train.py verdict BEFORE.json AFTER.json` holds the two scores against the rule.
 """
 import ast, copy, itertools, json, os, random, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -254,13 +256,27 @@ def taught(c, ch, old, git, pair, most=8, seconds=90):
     return [{"script": x, "shown": v} for x, v in won.items()]
 
 
+def projects(work, repos, python=sys.executable):
+    """The real projects and what they need to run."""
+    import wild
+    for w in ("pytest hypothesis", *(wild.PRACTISE_ON[r] for r in repos)): w and subprocess.run([python, "-m", "pip", "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project
+    wild.SINCE = "2023-01-01"; work.mkdir(exist_ok=True)
+    def clone(r): subprocess.run(["git", "clone", "-q", f"--shallow-since={wild.SINCE}", "--single-branch", f"https://github.com/{r}.git", str(work / r.split("/")[1])], check=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(clone, repos))
+
+
+def laid_out(t, work):
+    """Both versions of a task, what changed, and the folder to throw away after. A planted bug goes into a copy of the library, a real one is the commit played backwards."""
+    import asta as b, hashlib
+    if "case" not in t: old = work / t["repo"].split("/")[1]; new = twin(old, t, Path("/tmp/twins", t["id"])); return old, new, b.changes(old, new, [t["file"]])[0][0], new
+    import wild; name = t["repo"].split("/")[1]; own = Path("/tmp/twins", hashlib.md5(t["id"].encode()).hexdigest()[:16]); subprocess.run(["rm", "-rf", str(own)], check=True); own.mkdir(parents=True); (own / name).symlink_to(work / name)      # a folder of its own, because two tasks can be from one commit
+    old, new = wild.copies(t["case"], own); return old, new, next(ch for ch in b.changes(old, new, t["case"]["files"])[0] if (ch["file"], ch["name"]) == (t["file"], t["name"])), own
+
+
 def lessons(hours=10.5):
     """Prompts and proven answers for the real bugs in MINED. CPU only."""
     import asta as b, wild
-    for w in ("pytest hypothesis", *wild.PRACTISE_ON.values()): w and subprocess.run([sys.executable, "-m", "pip", "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project
-    wild.SINCE = "2023-01-01"; work = Path("/tmp/mined"); work.mkdir(exist_ok=True); t0 = time.time(); out, bad = [], []
-    def clone(r): subprocess.run(["git", "clone", "-q", f"--shallow-since={wild.SINCE}", "--single-branch", f"https://github.com/{r}.git", str(work / r.split("/")[1])], check=True)
-    with ThreadPoolExecutor(4) as ex: list(ex.map(clone, [r["repo"] for r in MINED if r["cases"]]))
+    work = Path("/tmp/mined"); projects(work, [r["repo"] for r in MINED if r["cases"]]); t0 = time.time(); out, bad = [], []
     def one(c):
         if time.time() - t0 > hours * 3600: return bad.append([c["sha"], "out of time"])
         pair = None; git = work / c["repo"].split("/")[1]; here = work / "cases" / f"{git.name}-{c['sha'][:8]}"
@@ -290,7 +306,7 @@ def sample(g, compare=False):
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
     lora = sorted(Path("/kaggle/input").rglob("adapter_config.json")); t0 = time.time(); model = RIVALS[1] if compare else MODEL
-    mine = [t for t in given("tasks.json")[0] if PART != "dev" or (t["set"] == "train") == (not compare and not lora)][g::2]      # untrained: answers to learn from. Trained: the tasks it never saw, to compare with the untrained one
+    mine = [t for t in given("tasks.json")[0] if PART != "dev" or ("case" in t and (not lora or t["set"].startswith("held "))) or "case" not in t and (t["set"] == "train") == (not compare and not lora)][g::2]      # untrained: answers to learn from. Trained: the tasks it never saw, to compare with the untrained one
     more = dict(limit_mm_per_prompt={"image": 0, "video": 0}, max_num_seqs=128) if "3.5" in model else {}
     llm = LLM(model, dtype="half", max_model_len=6144, gpu_memory_utilization=.94, seed=g, **(dict(enable_lora=True, max_lora_rank=16) if lora else {}), **more)
     got = llm.chat([[{"role": "user", "content": asked(t)}] for t in mine], SamplingParams(n=TRIES, temperature=.8, top_p=.95, max_tokens=700), lora_request=LoRARequest("asta", 1, str(lora[0].parent)) if lora else None, use_tqdm=False, chat_template_kwargs={"enable_thinking": False})
@@ -363,14 +379,14 @@ def carry_on(pair, ch, replies, budget=30):
 
 def score():
     import asta as b
-    work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); said = {}; res = []
+    work = Path("/tmp/libs"); Path("/tmp/twins").mkdir(exist_ok=True); said = {}; res = []
     for r in given("replies*.json"): said.setdefault(r["model"], {}).update(r["replies"])
     todo = [t for t in given("tasks.json")[0] if any(t["id"] in r for r in said.values())]
-    known = {f"{c['sha']} {ch['name']}": (Path(c["dir"], "old"), Path(c["dir"], "new"), ch) for c, ch in real()}; t0 = time.time()
+    if any("case" in t for t in todo): projects(work, sorted({t["repo"] for t in todo})); known = {}
+    else: fetch(work); known = {f"{c['sha']} {ch['name']}": (Path(c["dir"], "old"), Path(c["dir"], "new"), ch) for c, ch in real()}
+    t0 = time.time()
     def one(t):
-        twin_ = None
-        if t["id"] in known: old, new, ch = known[t["id"]]
-        else: old = work / t["repo"].split("/")[1]; new = twin_ = twin(old, t, Path("/tmp/twins", t["id"])); ch = b.changes(old, new, [t["file"]])[0][0]
+        old, new, ch, twin_ = (*known[t["id"]], None) if t["id"] in known else laid_out(t, work)
         pair = b.Pair(old, new, sandbox=False, jobs=1)
         for model, replies in said.items():
             r = []
@@ -382,7 +398,7 @@ def score():
             if r and t["id"] in known:
                 try: more = carry_on(pair, ch, replies[t["id"]])
                 except Exception as e: more = {"proven": False, "problem": repr(e)[:200]}; pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
-            if r: res.append({"id": t["id"], "set": t["set"], "bug": t.get("bug"), "model": model, "tries": r, "search": more})
+            if r: res.append({"id": t["id"], "set": t["set"], "repo": t.get("repo"), "bug": t.get("bug"), "model": model, "tries": r, "search": more})
         pair.close(); twin_ and subprocess.run(["rm", "-rf", str(twin_)])
         if len(res) % 50 < len(said): print(len(res), "of", len(todo), round(time.time() - t0), "s", flush=True); Path("/kaggle/working/scores.json").write_text(json.dumps(res))
     def safe(t):
@@ -398,6 +414,15 @@ def summary(res):
         print(f"{model} {s}: {len(m)} tasks, one reply shows it {sum(map(sum, won)) / n:.1%}, any of {TRIES} {sum(map(any, won)) / len(m):.1%}, scripts that win {sum(x == 'win' for r in m for t in r['tries'] for x in t['scripts'])} of {sum(len(t['scripts']) for r in m for t in r['tries'])}" + (f", with the search on top {sum(bool(r.get('search') and r['search']['proven']) for r in m)} of {len(m)}" if s.startswith("real") else ""))
 
 
+def verdict(before, after):
+    """The rule in results/round2_rule.md, on the scores of the untrained and the trained model. A fix counts as shown when any answer about any of its functions shows it."""
+    def shown(res, kind): m = [r for r in res if r["set"] == f"held {kind}"]; return {r["id"].split()[0] for r in m}, {r["id"].split()[0] for r in m if any("win" in x["scripts"] for x in r["tries"])}
+    (f0, a), (f1, z), (r0, c), (r1, d) = shown(before, "fix"), shown(after, "fix"), shown(before, "refactor"), shown(after, "refactor")
+    assert f0 == f1 and r0 == r1, "the two weren't asked about the same commits"
+    good = len(z) >= 1.5 * len(a) and len(z) >= len(a) + 10 and len(d) <= len(c) + 1
+    return good, f"fixes shown {len(a)} -> {len(z)} of {len(f0)}, refactors flagged {len(c)} -> {len(d)} of {len(r0)}: {'better' if good else 'not better'}"
+
+
 def pairs(todo, said, scores, rng, each=2):
     """Training answers: up to 6 different scripts per bug that really showed it, topped up with ones that at least ran the changed lines."""
     text = {}; best = {}
@@ -409,11 +434,13 @@ def pairs(todo, said, scores, rng, each=2):
                 if mark in ("win", "touched"): best.setdefault(s["id"], {"win": {}, "touched": {}})[mark][script.strip()] = 1
     out = []
     for t in todo:
-        b = best.get(t["id"]); win = list(b["win"]) if b else []
-        if t["set"] != "train" or not win: continue
+        b = best.get(t["id"], {"win": {}, "touched": {}}); win = list(dict.fromkeys([*(g["script"].strip() for g in t.get("gold", [])), *b["win"]]))
+        if t["set"] not in ("train", "train fix") or not win: continue
         rng.shuffle(win); rest = list(b["touched"]); rng.shuffle(rest)
         for k in range(min(each, -(-len(win) // 6))):
-            mine = win[k * 6:k * 6 + 6]; mine += rest[:6 - len(mine)]; rng.shuffle(mine)
+            mine = win[k * 6:k * 6 + 6]; mine += rest[:6 - len(mine)]
+            if "case" in t: mine = [x for i, x in enumerate(mine) if not i or sum(map(len, mine[:i + 1])) < 2200]      # an answer gets 700 tokens, so what doesn't fit would teach it to be cut off
+            rng.shuffle(mine)
             out.append({"prompt": [{"role": "user", "content": asked(t)}], "completion": [{"role": "assistant", "content": "\n\n".join(f"```python\n{s}\n```" for s in mine)}]})
     return out
 
@@ -422,9 +449,10 @@ def learn():
     import torch
     from datasets import Dataset
     from peft import LoraConfig
-    from transformers import AutoModelForCausalLM
+    from transformers import AutoModelForCausalLM, AutoTokenizer
     from trl import SFTConfig, SFTTrainer
     rows = pairs(given("tasks.json")[0], given("replies*.json"), [s for r in given("scores.json") for s in r], random.Random(0)); print(len(rows), "training answers", flush=True)
+    tok = AutoTokenizer.from_pretrained(MODEL); fits = [r for r in rows if len(tok.apply_chat_template(r["prompt"] + r["completion"], return_dict=False)) <= 4096]; print(len(rows) - len(fits), "too long", flush=True); rows = fits      # a longer one would lose its end, and that's the answer
     m = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0})
     args = SFTConfig(output_dir="/tmp/out", num_train_epochs=2, learning_rate=1e-4, per_device_train_batch_size=1, gradient_accumulation_steps=8, gradient_checkpointing=True, fp16=True, bf16=False, max_length=4096, warmup_steps=.05, logging_steps=5, save_strategy="no", report_to="none", seed=0)
     tr = SFTTrainer(model=m, args=args, train_dataset=Dataset.from_list(rows), peft_config=LoraConfig(r=16, lora_alpha=32, task_type="CAUSAL_LM", target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])); tr.train()
@@ -466,22 +494,27 @@ def rl(hours=3.2, group=8, batch=6):
     import torch, asta as b
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    t0 = time.time(); work = Path("/tmp/libs"); fetch(work); Path("/tmp/twins").mkdir(exist_ok=True); rng = random.Random(0); start = str(next(Path("/kaggle/input").rglob("adapter_config.json")).parent)
+    t0 = time.time(); work = Path("/tmp/libs"); Path("/tmp/twins").mkdir(exist_ok=True); rng = random.Random(0); start = str(next(Path("/kaggle/input").rglob("adapter_config.json")).parent)
     won = {}
     for s in (s for r in given("scores.json") for s in r if s["model"] == MODEL): won[s["id"]] = sum("win" in x["scripts"] for x in s["tries"]) / len(s["tries"])
-    todo = [t for t in given("tasks.json")[0] if t["set"] == "train" and 0 < won.get(t["id"], 0) < .9]; print(len(todo), "bugs it sometimes gets", flush=True)      # no signal in ones it always or never gets
+    todo = [t for t in given("tasks.json")[0] if t["set"] in ("train", "train fix") and 0 < won.get(t["id"], 0) < .9]; print(len(todo), "bugs it sometimes gets", flush=True)      # no signal in ones it always or never gets
+    python, ready = sys.executable, {}
+    if any("case" in t for t in todo): python = "/tmp/judge/bin/python"; subprocess.run([sys.executable, "-m", "venv", "/tmp/judge"], check=True); projects(work, sorted({t["repo"] for t in todo}), python)      # what the projects need could break the model's own packages
+    else: fetch(work)
     tok = AutoTokenizer.from_pretrained(MODEL); m = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0}), start, is_trainable=True); m.gradient_checkpointing_enable(); m.enable_input_require_grads(); m.config.use_cache = False; m.train()      # a loaded model sits in eval mode, and checkpointing only works while training
+    ids_of = lambda t: list(tok.apply_chat_template([{"role": "user", "content": asked(t)}], add_generation_prompt=True, return_dict=False)); todo = [t for t in todo if "case" not in t or len(ids_of(t)) <= 3200]; print(len(todo), "of them short enough", flush=True)      # a longer one with its answer doesn't fit in a T4 while training
     mine = [p for p in m.parameters() if p.requires_grad]; opt = torch.optim.AdamW(mine, lr=2e-5, weight_decay=0); scale = torch.amp.GradScaler("cuda"); log = []
     other = subprocess.Popen([sys.executable, __file__, "writer"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": "1"})
     def mark(j):
-        t, answers = j; old = work / t["repo"].split("/")[1]; new = twin(old, t, Path("/tmp/twins", t["id"])); ch = b.changes(old, new, [t["file"]])[0][0]; pair = b.Pair(old, new, sandbox=False, jobs=1); out = []
+        t, answers = j; old, new, ch, spare = ready.get(t["id"]) or laid_out(t, work); pair = b.Pair(old, new, python, sandbox=False, jobs=1); out = []
+        if "case" in t: ready[t["id"]] = old, new, ch, spare                              # a real one takes longer to lay out, so it stays
         for a in answers:
             try: out.append(worth(judge(pair, ch, a)[0]))
-            except Exception: out.append(0.0); pair.close(); pair = b.Pair(old, new, sandbox=False, jobs=1)
-        pair.close(); subprocess.run(["rm", "-rf", str(new)]); return out
+            except Exception: out.append(0.0); pair.close(); pair = b.Pair(old, new, python, sandbox=False, jobs=1)
+        pair.close(); t["id"] in ready or subprocess.run(["rm", "-rf", str(spare)]); return out
     for step in range(1, 10000):
         if time.time() - t0 > hours * 3600: break
-        picked = rng.sample(todo, batch); here = f"/tmp/adapter{step}"; m.save_pretrained(here); prompts = [list(tok.apply_chat_template([{"role": "user", "content": asked(t)}], add_generation_prompt=True, return_dict=False)) for t in picked]
+        picked = rng.sample(todo, batch); here = f"/tmp/adapter{step}"; m.save_pretrained(here); prompts = [ids_of(t) for t in picked]
         other.stdin.write(json.dumps({"adapter": here, "prompts": prompts, "n": group}) + "\n"); other.stdin.flush(); ids = json.loads(other.stdout.readline()); t1 = time.time(); subprocess.run(["rm", "-rf", f"/tmp/adapter{step - 2}"])
         with ThreadPoolExecutor(4) as ex: rewards = list(ex.map(mark, [(t, [tok.decode(a, skip_special_tokens=True) for a in g]) for t, g in zip(picked, ids)]))
         t2 = time.time(); seqs = [(p, a, e) for p, g, r in zip(prompts, ids, rewards) for a, e in zip(g, edge(r)) if abs(e) > 1e-6 and a]
@@ -540,9 +573,11 @@ def build(mode, rnd, out, taught=""):
     elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     else: code += "\n\nif True:\n" + pip(NEEDS + (" " + " ".join(__import__("wild").needs()) if exam and part == "wild" else "")) + f"    {mode}()\n"
-    src = {"tasks": [], "lessons": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "loop": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
+    own = f"asta-{'rl' if rnd != 'mine1' else 'learn'}-mine0"      # mine0 is the untrained model, mine1 the one that learned from the fixes, mine2 the same after practice
+    if rnd.startswith("mine"): base = "asta-lessons-mine"
+    src = {"tasks": [], "lessons": [], "compare": ["asta-tasks-0"], "rl": [base, f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": [base, f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([own] * (rnd != "mine0") if rnd.startswith("mine") else [f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "loop": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
     (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl", "loop")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-luna-exam"] if rnd.endswith("luna") else ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
 
-if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else build(*sys.argv[2:6]))
+if __name__ == "__main__" and "CANDIDATES" not in globals(): sys.exit(not teach(*sys.argv[2:5]) if sys.argv[1] == "teach" else print(verdict(*[json.loads(Path(p).read_text()) for p in sys.argv[2:4]])[1]) if sys.argv[1] == "verdict" else build(*sys.argv[2:6]))

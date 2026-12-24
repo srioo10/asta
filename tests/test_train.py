@@ -161,3 +161,39 @@ def test_a_taught_script_is_short_and_shows_the_bug(tmp_path):
     finally: pair.close()
     assert any(g["script"] == "from lib import add\nx = 2\nadd(x, 3)" for g in got) and all("unused" not in g["script"] and "extra" not in g["script"] for g in got)
     assert "def test_add" not in b.ideas_prompt(ch, new)
+
+
+def real_task(tmp_path):
+    """A small project whose last commit fixes a bug, and the task made from it."""
+    import subprocess
+    git = tmp_path / "work/lib"; (git / "tests").mkdir(parents=True); run = lambda *a: subprocess.run(["git", "-C", str(git), *a], check=True, capture_output=True, text=True).stdout.strip(); run("init", "-q"); shas = []
+    for op in ("a - b", "a + b"): (git / "lib.py").write_text(f"def add(a, b):\n    return {op}\n"); run("add", "."); run("-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "x"); shas.append(run("rev-parse", "HEAD"))
+    case = {"repo": "a/lib", "kind": "fix", "sha": shas[1], "parent": shas[0], "files": ["lib.py"]}
+    return {"id": f"{shas[1]} add", "set": "train fix", "repo": "a/lib", "case": case, "file": "lib.py", "name": "add", "prompt": "p", "gold": [{"script": "from lib import add\nadd(2, 3)", "shown": []}]}
+
+
+def test_a_real_task_is_laid_out_backwards_and_its_own_answer_wins(tmp_path):
+    task = real_task(tmp_path); old, new, ch, spare = t.laid_out(task, tmp_path / "work"); pair = b.Pair(old, new, sandbox=False)
+    try: assert "a + b" in (old / "lib.py").read_text() and "a - b" in (new / "lib.py").read_text() and t.judge(pair, ch, f"```python\n{task['gold'][0]['script']}\n```")[0] == ["win"]
+    finally: pair.close()
+    again = t.laid_out(task, tmp_path / "work"); assert again[0].exists() and again[3] == spare; t.subprocess.run(["rm", "-rf", str(spare)]); assert (tmp_path / "work/lib/lib.py").exists()
+
+
+def test_proven_answers_are_learned_from_and_held_out_ones_never(tmp_path):
+    task = real_task(tmp_path); held = {**task, "id": "h", "set": "held fix"}; none = {**task, "id": "n", "gold": []}; long = {**task, "id": "l", "gold": [{"script": c * 1000} for c in "abcd"]}
+    rows = t.pairs([task, held, none, long], [], [], t.random.Random(0)); assert len(rows) == 2
+    assert t.blocks(rows[0]["completion"][0]["content"])[0].strip() == task["gold"][0]["script"] and len(t.blocks(rows[1]["completion"][0]["content"])) == 2
+
+
+def test_the_verdict_follows_the_rule_and_counts_commits():
+    def res(kind, won, of): return [{"id": f"{kind}{i} {f}", "set": f"held {kind}", "tries": [{"scripts": ["win" if i < won and f == "b" else "touched"]}]} for i in range(of) for f in "ab"]
+    ok = lambda a, z, c, d: t.verdict(res("fix", a, 135) + res("refactor", c, 16), res("fix", z, 135) + res("refactor", d, 16))[0]
+    assert ok(20, 30, 1, 2) and not ok(20, 29, 1, 1) and not ok(30, 44, 1, 1) and not ok(20, 40, 1, 3) and not ok(6, 15, 0, 0)
+    assert "20 -> 30 of 135" in t.verdict(res("fix", 20, 135), res("fix", 30, 135))[1]
+
+
+def test_real_bug_rounds_read_from_each_other(tmp_path):
+    for mode, rnd, want in (("sample", "mine0", ["lessons-mine"]), ("score", "mine0", ["lessons-mine", "sample-mine0"]), ("learn", "mine0", ["lessons-mine", "sample-mine0", "score-mine0"]), ("rl", "mine0", ["lessons-mine", "score-mine0", "learn-mine0"]),
+                            ("sample", "mine1", ["lessons-mine", "learn-mine0"]), ("sample", "mine2", ["lessons-mine", "rl-mine0"]), ("score", "mine2", ["lessons-mine", "sample-mine2"])):
+        t.build(mode, rnd, tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text()); assert m["kernel_sources"] == ["srioocode/asta-" + w for w in want] and m["enable_gpu"] == str(mode != "score").lower()
+
