@@ -125,3 +125,39 @@ def test_luna_exam_scoring_reads_the_private_dataset(tmp_path):
     for rnd, base in (("examluna", "asta-tasks-exam"), ("wexamluna", "asta-tasks-wexam")):
         t.build("score", rnd, tmp_path); m = json.loads((tmp_path / "kernel-metadata.json").read_text())
         assert m["kernel_sources"] == ["srioocode/" + base] and m["dataset_sources"] == ["srioocode/asta-luna-exam"] and m["is_private"] == "true"
+
+
+def test_a_regression_test_becomes_scripts_that_end_in_what_it_checks(tmp_path):
+    text = """
+import pytest
+from lib import add, load
+class TestAdd:
+    def _twice(self, x): return add(x, x)
+    def test_twice(self): assert self._twice(2) == 4
+    def test_other(self): assert add(1, 1) == 2
+@pytest.mark.parametrize("a", [1, 2])
+def test_bad(a):
+    y = a + 1
+    with pytest.raises(ValueError):
+        add(y, None)
+async def test_later(tmp_path):
+    assert await load(tmp_path) == 3
+"""
+    got = t.rewritten(t.only(text, {"test_twice", "test_bad", "test_later"}), {"test_twice", "test_bad", "test_later"})
+    assert len(got) == 4 and not any("test_other" in g or "pytest.raises" in g.split("def test_")[0] for g in got)
+    assert got[0].splitlines()[-4:] == ["a = 1", "y = a + 1", "got = add(y, None)", "got"] and "a = 2" in got[1]
+    assert got[2].splitlines()[-1] == "asyncio.run(main())" and "got = await load(tmp_path)" in got[2] and "mkdtemp" in got[2]
+    assert got[3].splitlines()[-2:] == ["got = self.twice_(2)", "got"]
+
+
+def test_a_taught_script_is_short_and_shows_the_bug(tmp_path):
+    import subprocess
+    old, new, git = tmp_path / "case/old", tmp_path / "case/new", tmp_path / "git"
+    for d, op in ((old, "a + b"), (new, "a - b")): (d / "tests").mkdir(parents=True); (d / "lib.py").write_text(f"def add(a, b):\n    return {op}\n")
+    (git / "tests").mkdir(parents=True); (git / "tests/test_lib.py").write_text("import os\nfrom lib import add\nunused = 5\ndef test_add():\n    extra = [1]\n    x = 2\n    assert add(x, 3) == 5\n"); run = lambda *a: subprocess.run(["git", "-C", str(git), *a], check=True, capture_output=True, text=True).stdout.strip()
+    run("init", "-q"); run("add", "."); run("-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "x"); c = {"repo": "a/lib", "sha": run("rev-parse", "HEAD"), "shows": ["tests/test_lib.py::test_add"]}
+    pair = b.Pair(old, new, sandbox=False); ch = b.changes(old, new, ["lib.py"])[0][0]
+    try: got = t.taught(c, ch, old, git, pair)
+    finally: pair.close()
+    assert any(g["script"] == "from lib import add\nx = 2\nadd(x, 3)" for g in got) and all("unused" not in g["script"] and "extra" not in g["script"] for g in got)
+    assert "def test_add" not in b.ideas_prompt(ch, new)

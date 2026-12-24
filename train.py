@@ -1,7 +1,8 @@
 """Teaches the model to write scripts that show bugs. The reward is whether running the script really shows one. Runs on Kaggle.
 
-`python train.py build tasks|compare|sample|score|learn|rl ROUND OUTDIR` writes a kernel folder.
+`python train.py build tasks|lessons|compare|sample|score|learn|rl ROUND OUTDIR` writes a kernel folder.
 tasks   puts one small bug at a time into other people's libraries and writes the prompt for it (CPU). SymPy is never trained on.
+lessons the same for real bugs, with answers cut from the test that came with each fix (CPU). Rule in results/round2_rule.md.
 compare two untrained models answer the held-out and real prompts, to pick the one worth training (GPU). `score compare` marks them.
 sample  the model answers every prompt a few times (GPU).
 loop    the same on the real bugs, but it sees what its scripts did and tries again, three rounds (GPU).
@@ -15,7 +16,7 @@ Three libraries are held out from training, and `real` is the 90 SymPy cases tha
 Fixed before any training: the trained model is kept only if, with the same number of tries, it shows more of the real SymPy practice bugs than the
 untrained one and wins no more refactors. If it passes, both run once on the 60 fixes nobody has used yet, and that is the number to quote.
 """
-import ast, copy, json, os, random, subprocess, sys, time
+import ast, copy, itertools, json, os, random, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -121,6 +122,160 @@ def tasks():
     out += [{"id": f"{c['sha']} {ch['name']}", "set": "real " + c["kind"], "prompt": b.ideas_prompt(ch, Path(c["dir"], "new"))} for c, ch in real()]
     from collections import Counter
     Path("/kaggle/working/tasks.json").write_text(json.dumps(out)); print(len(jobs), "made", len(out), "kept", Counter((t["set"], t.get("repo")) for t in out), Counter(t.get("bug") for t in out))
+
+
+HELD = ("hgrecco/pint", "scrapy/scrapy", "Python-Markdown/markdown", "getsentry/responses", "agronholm/anyio")      # nothing learns from these, see results/round2_rule.md
+
+
+def as_script(c):
+    """A case the way a model writes it: one block that ends in the value to look at."""
+    t = ast.parse(c["setup"] + "\n" + c["code"]); t.body[-1] = ast.Expr(t.body[-1].value); return ast.unparse(t)
+
+
+def only(text, names):
+    """A test file with just these tests in it, and everything that isn't a test."""
+    t = ast.parse(text); keep = lambda n: not (isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")) or n.name in names
+    for n in ast.walk(t):
+        if isinstance(n, (ast.Module, ast.ClassDef)): n.body = [x for x in n.body if keep(x)] or [ast.Pass()]
+    return ast.unparse(t)
+
+
+def smaller(src):
+    """The same script with one statement less, for every statement but the last."""
+    t = ast.parse(src); spots = [(p, f, i) for p in ast.walk(t) for f in ("body", "orelse", "finalbody") if isinstance(b := getattr(p, f, None), list) for i in range(len(b)) if not (p is t and i == len(b) - 1)]; out = []
+    for p, f, i in spots:
+        b = getattr(p, f); gone = b.pop(i); empty = not b and f == "body"; empty and b.append(ast.Pass())
+        if not (empty and isinstance(gone, ast.Pass)): out.append((ast.unparse(t), sum(1 for _ in ast.walk(gone))))
+        if empty: b.pop()
+        b.insert(i, gone)
+    return [x for x, _ in sorted(out, key=lambda x: -x[1])]          # the biggest pieces first
+
+
+def shrunk(pair, ch, src, seconds=25):
+    """Leaves out whatever the script doesn't need to show the same difference."""
+    import asta as b
+    one = lambda x: b.as_case(x); same = lambda a, c: "bad" not in a and "bad" not in c and [b.outcome(a), b.outcome(c)] == want and b.differs(a, c); t0 = time.time(); x, y = pair.run(ch, [one(src)])
+    if isinstance(x, dict) or isinstance(y, dict): return src
+    want = [b.outcome(x[0]), b.outcome(y[0])]
+    if "bad" in x[0] or "bad" in y[0] or not b.differs(x[0], y[0]): return src
+    while time.time() - t0 < seconds:
+        tries = smaller(src)[:60]
+        if not tries: break
+        x, y = pair.run(ch, [one(k) for k in tries]); good = [k for k, p, q in zip(tries, x, y) if same(p, q)]
+        if not good: break
+        src = good[0]
+    return src
+
+
+def looked_at(st):
+    """What an assertion looks at, or None if this isn't one. `with raises(...)` looks at what's inside."""
+    import asta as b
+    if isinstance(st, ast.Assert): t = st.test; return t.left if isinstance(t, ast.Compare) else t.operand if isinstance(t, ast.UnaryOp) else t
+    if isinstance(st, ast.With) and any(isinstance(i.context_expr, ast.Call) and b.called(i.context_expr) in ("raises", "assertRaises", "assertRaisesRegex", "raises_regex") for i in st.items): return st.body[-1].value if isinstance(st.body[-1], (ast.Expr, ast.Assign, ast.Return)) else None
+    if isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and re.match(r"assert[A-Z_]", b.called(st.value)): return next((a for a in st.value.args if not isinstance(a, ast.Constant)), None)
+
+
+STAND_IN = {"tmp_path": "import pathlib, tempfile\ntmp_path = pathlib.Path(tempfile.mkdtemp())", "tmpdir": "import pathlib, tempfile\ntmpdir = pathlib.Path(tempfile.mkdtemp())", "test_client_factory": "from starlette.testclient import TestClient\ntest_client_factory = TestClient"}      # fixtures that are easy to do without
+
+
+def rewritten(text, names, rows=12):
+    """Whole tests as scripts, one for every assertion: the test runs as it is, but instead of checking the value, the script ends in it."""
+    import asta as b
+    tree = ast.parse(text)
+    for k in (k for k in tree.body if isinstance(k, ast.ClassDef)):          # a test's own helper isn't a private part of the library
+        mine = {n.name for n in k.body if isinstance(n, ast.FunctionDef) and re.match(r"_[a-z]", n.name)}
+        for n in ast.walk(k):
+            if isinstance(n, ast.FunctionDef) and n.name in mine: n.name = n.name[1:] + "_"
+            elif isinstance(n, ast.Attribute) and n.attr in mine and getattr(n.value, "id", "") in ("self", "cls"): n.attr = n.attr[1:] + "_"
+    bare = copy.deepcopy(tree)          # the test itself is written out below, so its class only has to bring the helpers
+    for k in (k for k in bare.body if isinstance(k, ast.ClassDef)): k.body = [n for n in k.body if not getattr(n, "name", "").startswith("test")] or [ast.Pass()]
+    head = b.head_of(bare); out = []; simple = {n.name for n in tree.body if b.fixture(n)}
+    for own, n in [("", n) for n in tree.body] + [(k.name, n) for k in tree.body if isinstance(k, ast.ClassDef) for n in k.body]:
+        if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) or n.name not in names: continue
+        n = copy.deepcopy(n); made = []
+        for a in list(n.args.args):
+            if a.arg in STAND_IN and a.arg not in simple: made.append(STAND_IN[a.arg]); n.args.args.remove(a)
+        count = sum(looked_at(x) is not None for x in ast.walk(n) if isinstance(x, ast.stmt))
+        for lines in b.given(n, tree, own, rows):
+            for want in range(min(count, 8)):
+                m = copy.deepcopy(n); at = [0]
+                def walk(body):
+                    new = []
+                    for st in body:
+                        v = looked_at(st)
+                        if v is not None:
+                            at[0] += 1
+                            if at[0] - 1 == want: new += [*(st.body[:-1] if isinstance(st, ast.With) else []), ast.Assign([ast.Name("got", ast.Store())], v)]; continue
+                            continue
+                        for f_ in ("body", "orelse", "finalbody"):
+                            if isinstance(getattr(st, f_, None), list): setattr(st, f_, walk(getattr(st, f_)) or ([ast.Pass()] if f_ == "body" else []))
+                        new.append(st)
+                    return new
+                body = walk(m.body); pre = ast.parse("\n".join([*made, *lines])).body
+                if any(isinstance(x, (ast.Await, ast.AsyncWith, ast.AsyncFor)) for st in body for x in ast.walk(st)): main = ast.parse("import asyncio\nasync def main():\n    pass\nasyncio.run(main())"); main.body[1].body = [*body, ast.Return(ast.Name("got", ast.Load()))]; whole = [*pre, *main.body]
+                else: whole = [*pre, *body, ast.Expr(ast.Name("got", ast.Load()))]
+                out.append(head + "\n" + ast.unparse(ast.fix_missing_locations(ast.Module(whole, []))))
+    return list(dict.fromkeys(out))
+
+
+def helped(text, names):
+    """sqlglot tests go through a helper class. This writes what the helper does, the way a user would."""
+    tree = ast.parse(text); out = []
+    for k in (k for k in tree.body if isinstance(k, ast.ClassDef)):
+        me = next((ast.literal_eval(n.value) for n in k.body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "dialect" and isinstance(n.value, ast.Constant)), None); go = lambda sql, read, write: out.append(f"import sqlglot\nsqlglot.parse_one({sql!r}, read={read!r}).sql(dialect={write!r})")
+        for c in (c for n in k.body if getattr(n, "name", "") in names for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr in ("validate_identity", "validate_all") and c.args and isinstance(c.args[0], ast.Constant)):
+            sql = c.args[0].value; go(sql, me, me)
+            for w in c.keywords:
+                if w.arg not in ("read", "write") or not isinstance(w.value, ast.Dict): continue
+                for d, x in zip(w.value.keys, w.value.values):
+                    if isinstance(d, ast.Constant): w.arg == "write" and go(sql, me, d.value); w.arg == "read" and isinstance(x, ast.Constant) and go(x.value, d.value, me)
+    return list(dict.fromkeys(out))
+
+
+def taught(c, ch, old, git, pair, most=8, seconds=90):
+    """Scripts that show a real bug, cut from the test the project wrote when it fixed it. They're marked exactly like a model's, so only what really shows it stays.
+    The model never gets to see that test: its prompt is made from the tree before the fix."""
+    import asta as b
+    ids = list(dict.fromkeys(map(b.short, c["shows"]))); told = old.parent / "told"; won, t0 = {}, time.time()
+    if not told.exists():
+        subprocess.run(["cp", "-al", str(old), str(told)], check=True)
+        for f in {i.split("::")[0] for i in ids}: p = told / f; p.unlink(missing_ok=True); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(only(b.git(git, "show", f"{c['sha']}:{f}"), {i.split("::")[-1] for i in ids}))
+    names = {i.split("::")[-1] for i in ids}; texts = [(f, (told / f).read_text()) for f in dict.fromkeys(i.split("::")[0] for i in ids)]; whole = [x for f, t in texts for x in (helped(t, names) if c["repo"] == "tobymao/sqlglot" else []) + rewritten(t, names)]
+    parts = [x for k in b.seeds(told, {**ch, "covered": ids}, 100, ids) if not re.search(r"\bassert|\.assert|\.validate_|\bpytest\b|\bmock", (x := as_script(k)).splitlines()[-1])]
+    scripts = [x for x in dict.fromkeys(y for p in itertools.zip_longest(whole, parts) for y in p if y) if len(x) < 9000]
+    for i in range(0, len(scripts), 6):
+        if len(won) >= most or time.time() - t0 > seconds: break
+        for k, g in enumerate(judge(pair, ch, "\n".join(f"```python\n{x}\n```" for x in scripts[i:i + 6]))[0]):
+            if g == "miss" or len(won) >= most: continue          # one that only reached the bug may still show it once the rest of the test is gone
+            x = shrunk(pair, ch, scripts[i + k])
+            if x in won or len(x) > 900 or b.unfair(b.as_case(x)): continue
+            got, shown = judge(pair, ch, f"```python\n{x}\n```")
+            if got == ["win"]: won[x] = shown[0]
+    return [{"script": x, "shown": v} for x, v in won.items()]
+
+
+def lessons(hours=10.5):
+    """Prompts and proven answers for the real bugs in MINED. CPU only."""
+    import asta as b, wild
+    for w in ("pytest hypothesis", *wild.PRACTISE_ON.values()): w and subprocess.run([sys.executable, "-m", "pip", "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project
+    wild.SINCE = "2023-01-01"; work = Path("/tmp/mined"); work.mkdir(exist_ok=True); t0 = time.time(); out, bad = [], []
+    def clone(r): subprocess.run(["git", "clone", "-q", f"--shallow-since={wild.SINCE}", "--single-branch", f"https://github.com/{r}.git", str(work / r.split("/")[1])], check=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(clone, [r["repo"] for r in MINED if r["cases"]]))
+    def one(c):
+        if time.time() - t0 > hours * 3600: return bad.append([c["sha"], "out of time"])
+        pair = None; git = work / c["repo"].split("/")[1]; here = work / "cases" / f"{git.name}-{c['sha'][:8]}"
+        try:
+            old, new = wild.copies(c, work); pair = b.Pair(old, new, sandbox=False, jobs=1)
+            for ch in b.changes(old, new, c["files"])[0]:
+                try: won = taught(c, ch, old, git, pair) if c["kind"] == "fix" else []
+                except b.Stuck: won = []
+                out.append({"id": f"{c['sha']} {ch['name']}", "set": ("held " if c["repo"] in HELD else "train ") + c["kind"], "repo": c["repo"], "case": {k: c[k] for k in ("repo", "kind", "sha", "parent", "files")}, "file": ch["file"], "name": ch["name"], "prompt": b.ideas_prompt(ch, new), "gold": won})
+        except Exception as e: bad.append([c["sha"], repr(e)[:200]]); print("skipped", c["repo"], c["sha"][:8], repr(e)[:200], flush=True)
+        finally: pair and pair.close(); subprocess.run(["rm", "-rf", str(here)])
+        if (len(out) + len(bad)) % 20 == 0: Path("/kaggle/working/tasks.json").write_text(json.dumps(list(out))); print(len(out), "changes,", sum(bool(t["gold"]) for t in out), "with a proven script,", len(bad), "skipped,", round(time.time() - t0), "s", flush=True)
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, sorted((c for r in MINED for c in r["cases"]), key=lambda c: c["sha"])))
+    Path("/kaggle/working/tasks.json").write_text(json.dumps(out)); Path("/kaggle/working/skipped.json").write_text(json.dumps(bad))
+    for s in sorted({t["set"] for t in out}): m = [t for t in out if t["set"] == s]; print(s, len({t["case"]["sha"] for t in m}), "commits,", len(m), "changes,", len({t["case"]["sha"] for t in m if t["gold"]}), "commits with a proven script,", sum(len(t["gold"]) for t in m), "scripts")
 
 
 def asked(t):
@@ -376,15 +531,16 @@ def build(mode, rnd, out, taught=""):
     taught = bool(taught)
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); slug = f"srioocode/asta-{mode}-{rnd}"
     files = {f: (here / f).read_text() for f in ("asta.py", "runner.py", "bench.py", "wild.py")} | {"wild_sealed.json": (here / "results/wild_sealed.json").read_text()}; cand = json.loads((here / "results/candidates.json").read_text())
+    mined = json.loads((Path.home() / ".cache/bugproof/minetrain.json").read_text()) if rnd.startswith("mine") else []
     exam = rnd.startswith(("exam", "wexam")); part = "wild" if rnd.startswith("wexam") else "fresh"; base = f"asta-tasks-{'wexam' if part == 'wild' else 'exam'}" if exam else "asta-tasks-0"
-    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\n" + Path(__file__).read_text().split("\ndef build(")[0] + (f"\nPART = {part!r}\n" if exam else "")
+    code = f"import pathlib, sys\nFILES = {files!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\nCANDIDATES = {cand!r}\nLIBS = {LIBS!r}\nMINED = {mined!r}\n" + Path(__file__).read_text().split("\ndef build(")[0] + (f"\nPART = {part!r}\n" if exam else "")
     pip = lambda what: f"    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *{what.split()!r}], check=True)\n" + ("    subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'])      # Kaggle's old torchao stops peft from loading, and nothing here needs it\n" if "peft" in what else "")
     if mode == "loop": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1 and sys.argv[1] in '01': loop(int(sys.argv[1]))\nelse:\n" + pip("vllm " + NEEDS) + '    real()                                           # cloned once here, so the two halves never clone into one folder together\n    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     elif mode in ("sample", "compare"): code += "\n\nif __name__ != '__main__': pass                      # the engine's helper processes load this file again\nelif len(sys.argv) > 1 and sys.argv[1] in '01': sample(int(sys.argv[1]), " + str(mode == "compare") + ")\nelse:\n" + pip("vllm") + '    ps = [subprocess.Popen([sys.executable, __file__, str(g)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}) for g in (0, 1)]\n    sys.exit(any([p.wait() for p in ps]))\n'
     elif mode == "rl": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: dict(rl=rl, writer=writer)[sys.argv[1]]()\nelse:\n" + pip("vllm peft " + NEEDS) + '    sys.exit(subprocess.run([sys.executable, __file__, "rl"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode)\n'
     elif mode == "learn": code += "\n\nif __name__ != '__main__': pass\nelif len(sys.argv) > 1: learn()\nelse:\n" + pip("trl peft") + '    sys.exit(subprocess.run([sys.executable, __file__, "go"], env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"}).returncode)\n'
     else: code += "\n\nif True:\n" + pip(NEEDS + (" " + " ".join(__import__("wild").needs()) if exam and part == "wild" else "")) + f"    {mode}()\n"
-    src = {"tasks": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "loop": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
+    src = {"tasks": [], "lessons": [], "compare": ["asta-tasks-0"], "rl": ["asta-tasks-0", f"asta-score-{rnd}", f"asta-learn-{rnd}"], "learn": ["asta-tasks-0", f"asta-sample-{rnd}", f"asta-score-{rnd}"] + ["asta-score-teacher"] * taught, "sample": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "loop": [base] + ([f"asta-rl-{int(rnd[-1]) - 1}"] if rnd[-1:].isdigit() and int(rnd[-1]) else []), "score": [base] + ([] if rnd in ("teacher", "first") or rnd.endswith("luna") else ["asta-compare-1" if rnd == "compare" else f"asta-sample-{rnd}"])}[mode]
     compile(code, "run.py", "exec"); (out / "run.py").write_text(code)
     (out / "kernel-metadata.json").write_text(json.dumps({"id": slug, "title": slug.split("/")[1], "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": str(mode in ("sample", "compare", "learn", "rl", "loop")).lower(), "enable_internet": "true", "dataset_sources": ["srioocode/asta-luna-exam"] if rnd.endswith("luna") else ["srioocode/asta-teacher"] if rnd == "teacher" or mode == "learn" and taught else ["srioocode/asta-first-replies"] if rnd == "first" else [], "competition_sources": [], "kernel_sources": ["srioocode/" + s for s in src]}))
 
