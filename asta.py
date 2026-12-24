@@ -761,7 +761,7 @@ def callers(ch, root, most=4):
 
 def happened(c, x, y, edited):
     """What one script did, in words the model can use to write a better one."""
-    if "bad" in x or "bad" in y: return f"didn't run, {x.get('bad') or y.get('bad')}"
+    if "bad" in x or "bad" in y: return f"didn't run, {x.get('bad') or y.get('bad')}" + (f": {said}" if (said := x.get("said") or y.get("said")) else "")
     near = "" if edited & ({(0, l) for l in x["lines"]} | {(1, l) for l in y["lines"]}) else ", and never ran the changed lines"
     if "error" in x and x["error"] == y.get("error") and x["message"] != y["message"]: return f"raised {x['error']} both times, with the message {x['message'][:160]!r} before and {y['message'][:160]!r} after{near}"
     return f"both gave {outcome(x)[:160]}{near}" if not differs(x, y) else f"differed only in a way that doesn't count, {outcome(x)[:120]} and {outcome(y)[:120]}{near}"
@@ -910,12 +910,10 @@ ASK_SECOND = ("A reviewer says that this change to a {word} project breaks somet
               "{judge} "
               "Then one line that starts with WHY: and says why in one or two sentences. For DELIBERATE add one line that starts with QUOTE: and has the line that says so, copied exactly from {source}.")
 SHOWN = "What the script shows is certain, and it's the only thing to judge. Other things the reviewer says don't count until a script shows them, so they can't make it HURTS."
-ASK_WHO = ("A change to a {word} project makes something behave differently. That's settled. What isn't settled is if anybody will ever run into it.\n\n{change}\n\nWhat's different:\n{why}\n\n{shown}\n\n"
-           "Think of the real programs that use this project, and find the most ordinary one that would hit this. Then start with one line that is only USERS or NOBODY.\n"
-           "USERS: an ordinary program can hit it, one written from the docs or the way others write them. Seldom is enough. All data that comes from outside counts as ordinary, however strange it is: text, markup, files, numbers, empty values, what a person types. So do options, documented or not, and names that the project exports for others. If you aren't sure, it's USERS.\n"
-           "NOBODY: to see it, a program has to do something there's no reason to do. It calls or inspects a helper that the project only has for itself (even if it can technically be reached), puts a value in an internal flag, register or attribute that nothing ever puts there, or depends on something nobody promised, like if two results are the same object, which attributes a helper object lists, the exact text of a repr, or what a value was in the middle of the work.\n"
-           "The script shows one way to see it, often a contrived one because it was written to be short. Don't judge the script: if an ordinary program gets the same harm in another way, it's USERS.\n"
-           "Then one line that starts with WHO: and says which program it is and what its user sees, or why there's none.")
+ASK_FIX = ("A change to a {word} project makes something behave differently. Somebody reports it to the project's maintainers as a regression.\n\n{change}\n\nWhat's different:\n{why}\n\n{shown}\n\n"
+           "Maintainers get many reports. They fix what an ordinary user can run into. They close a report when the input is contrived (an object made only to show the difference, values nobody passes, a use the docs or type hints rule out), when it needs several unusual things at once, when the new behaviour is what the author was after, or when nothing really gets worse.\n"
+           "First write one short paragraph: the strongest reason to fix it, and the strongest reason to close it. Then end with one line: FIX: and a number from 0 to 100, the chance that the maintainers change the code because of this report. Use the whole range.")
+RATERS, RARE = 5, 40                                                       # one rating is a guess, the average of a few isn't. Below 40 it's still shown, but not called a bug
 UNSHOWN = "What the reviewer says is an opinion, so check it against the code; if one part really hurts, it's HURTS. That no script shows it isn't a reason against it: judge what the code does with that input."
 
 
@@ -954,23 +952,24 @@ def in_words(line):
     return len(re.findall(r"[A-Za-z']+", line)) >= 5 and not re.search(r"[=(){};\[\]]|->", line)
 
 
-def second_look(change, facts, why, proof, told, ask, before=(), kit=PythonKit(), root=None):
+def second_look(change, facts, why, proof, told, ask, before=(), kit=PythonKit(), root=None, again=None):
     """Whether a claimed bug is one: (verdict, why, quote). Anything unclear stays a bug, and so does a DELIBERATE whose quote isn't something the change adds."""
     shown = f"This script gave {proof['old'][:400]} before the change and {proof['new'][:400]} after it:\n```{kit.fence}\n{proof['case']['setup'][-900:]}\n{proof['case']['code'][-1800:]}\n```" if proof else "No script has shown it so far. " + ("These were tried:\n\n" + "\n\n".join(told[-6:]) if told else "")
+    if not proof and (old := [e for e in dict.fromkeys(re.findall(r"\b\w+(?:Error|Exception)\b", why)) if any(re.search(rf"\nThis (raised {e} both times|gave {e}: .* both times|both gave {e}\b)", t) for t in told)]): shown += f"\n\nIn these scripts {' and '.join(old)} came up before the change as well as after it. If that's the same input the reviewer means, the change didn't cause it."
     if before: shown += "\n\nThese were looked at before and aren't bugs. The same thing in other words, or with a similar input, isn't one either:\n" + "\n".join(f"- {m['claim'][:500]} ({m['verdict']}: {m['why'][:300]})" for m in before)
     crash = proof and proof["kind"] == "now crashes"; source = "the facts above (the author's message, changelog, docs or tests). This is a crash, so a comment, docstring or error message in the code isn't enough" if crash else "the facts above or from the lines the change adds"
-    got = ask(ASK_SECOND.format(word=kit.word, change=change, facts=facts and facts + "\n\n", why=why, shown=shown, judge=SHOWN if proof else UNSHOWN, source=source)); v = re.search(r"^\W*(HURTS|DELIBERATE|SENSELESS)\b", got, re.M); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*\W*QUOTE:|\Z)", got, re.S); q = re.search(r"QUOTE:[\s*]*(.+)", got)
-    if not v or v[1] == "HURTS":                                                                          # it's real, but does anybody ever get there?
-        nobody, hidden = False, unsaid(root, proof, change) if root and proof else []
+    asked = ASK_SECOND.format(word=kit.word, change=change, facts=facts and facts + "\n\n", why=why, shown=shown, judge=SHOWN if proof else UNSHOWN, source=source); got = ask(asked) if again is None else ask(asked + f"\n\nSomebody answered DELIBERATE with this as the quote, but that line doesn't count or isn't there: {again}\nIf another line says so, copy that one exactly. If none does, it isn't DELIBERATE."); v = re.search(r"^\W*(HURTS|DELIBERATE|SENSELESS)\b", got, re.M); w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*\W*QUOTE:|\Z)", got, re.S); q = re.search(r"QUOTE:[\s*]*(.+)", got)
+    if not v or v[1] == "HURTS":                                                                          # it's real, but would anybody ever run into it?
+        hidden = unsaid(root, proof, change) if root and proof else []
         if hidden: shown += f"\n\nThe project's docs, changelog and examples never mention {', '.join(f'`{n}`' for n in hidden)}, which the script uses. That fits a name the project keeps for itself, unless users get there without knowing the name."
-        for got in several(ask, ASK_WHO.format(word=kit.word, change=change, why=why, shown=shown), 2):         # one "nobody" can be a slip, so it takes two
-            w = re.search(r"WHO:[\s*]*(.+)", got); nobody = bool(re.search(r"^\W*NOBODY\b", got, re.M))
-            if not nobody: break
-        return ("SENSELESS" if nobody else "HURTS"), w[1].strip()[:600] if w else "", ""
+        said = [(int(n[-1]), re.sub(r"[\s*_#]*FIX:.*", "", got, flags=re.S).strip()) for got in several(ask, ASK_FIX.format(word=kit.word, change=change, why=why, shown=shown), RATERS) if (n := re.findall(r"FIX:\W*(\d+)", got))]
+        chance = sum(n for n, _ in said) / len(said) if said else 100
+        return ("RARE" if chance < RARE else "HURTS"), min(said, key=lambda x: abs(x[0] - chance))[1][:600] if said else "", ""
     says = facts if crash else facts + "\n".join(l for l in change.splitlines() if l.startswith("+") and in_words(l[1:]))      # a new comment or docstring isn't enough to excuse a crash
     flat = lambda t: re.sub(r"[\W_]+", " ", t).strip(); quote = q[1].strip() if q else ""; m = re.search(r"`([^`]+)` is gone from", quote)
     if m and m[1].split(".")[-1] not in (proof["case"]["setup"] + proof["case"]["code"] if proof else why): quote = ""         # a helper that went away is no excuse for a wrong result
-    return ("HURTS" if v[1] == "DELIBERATE" and not (len(flat(quote)) > 5 and flat(quote) in flat(says)) else v[1]), w[1].strip()[:600] if w else "", quote[:300]
+    if v[1] == "DELIBERATE" and not (len(flat(quote)) > 5 and flat(quote) in flat(says)): return second_look(change, facts, why, proof, told, ask, before, kit, root, q[1].strip()[:300] if q else "no quote at all") if again is None else ("HURTS", w[1].strip()[:600] if w else "", quote[:300])
+    return v[1], w[1].strip()[:600] if w else "", quote[:300]
 
 
 def at_release(release, new, ch, hit, of):
@@ -982,6 +981,12 @@ def at_release(release, new, ch, hit, of):
     if "bad" in y: return None
     if (x.get("bad") or x.get("error")) in ("AttributeError", "ImportError", "ModuleNotFoundError", "NameError") or x.get("error") == "TypeError" and "unexpected keyword" in x.get("message", "") or x.get("compile"): return "absent"
     return None if "bad" in x or of.kit.differs(x, y) or of.kit.outcome(x) != of.kit.outcome(y) else "same"
+
+
+def unreleased(why, old, release, todo):
+    """Whether a claim is about a name that the old code has and the last release doesn't."""
+    text = lambda d: "\n".join(p.read_text(errors="replace") for f in {ch["file"] for ch in todo} for p in [Path(d) / f] if p.is_file())
+    a, b = text(old), text(release); return bool(b) and any(re.search(rf"\b{n}\b", a) and not re.search(rf"\b{n}\b", b) for q in re.findall(r"`([^`]+)`", why) for n in re.findall(r"[A-Za-z_]\w{4,}", q))
 
 
 def several(ask, prompt, n):
@@ -1017,18 +1022,19 @@ def review(pair, todo, root, ask, rounds=3, found=lambda: (), also=(), first=2, 
     """BUG or OK for a whole change, why, and a script that shows it if there is one. Two reviewers read it at the same time without the search's findings, which `found()` waits for and gives as (function, hit).
     A bug has to pass a second look. What doesn't pass is kept in `meant`, and the next round is asked for something else."""
     old, kit = Path(pair.trees[0]), pair.kit; change = kit.change(todo, root, old, also); facts = "\n\n".join([*([f"The author's message:\n{message}"] if message else []), *kit.facts(todo, root, old, also), *past])
-    told, meant, best, said, seen, doubt = [], [], None, None, [], None
+    how = re.sub(r"\./(src|lib)/index\.\w+", "./" + todo[0]["file"], kit.how) if todo else kit.how      # an example that exists
+    told, meant, best, said, seen, doubts, agreed, calm = [], [], None, None, [], [], [], False
     def stands(why, proof):
         hit = proof and proof[1]
         if hit and any(m["proof"] and (m["proof"][1]["old"], m["proof"][1]["new"]) == (hit["old"], hit["new"]) for m in meant): return False
-        was = at_release(release[1], root, proof[0], hit, pair) if hit and release else None
+        was = (at_release(release[1], root, proof[0], hit, pair) if hit else "absent" if unreleased(why, old, release[1], todo) else None) if release else None
         if was == "same": meant.append({"claim": why, "verdict": "RELEASED", "why": f"{release[0]}, the last release, already gives {hit['new'][:200]} here. Only the unreleased code before this change did something else.", "quote": "", "proof": proof}); told.append(f"Somebody said: {why}\nThe last release behaves like that too, so no user would notice. Don't bring it up again. Does anything else break?"); return False
-        verdict, reason, quote = second_look(change, facts + (f"\n\nThe last release, {release[0]}, doesn't have what this script uses, so nobody depends on it yet. That alone doesn't excuse a mistake." if was else ""), why, hit, told, ask, meant, kit, root)
+        verdict, reason, quote = second_look(change, facts + (f"\n\nThe last release, {release[0]}, doesn't have {'what this script uses' if hit else 'this code'}, so nobody depends on it yet. That alone doesn't excuse a mistake." if was else ""), why, hit, told, ask, meant, kit, root)
         if verdict == "HURTS": return True
-        meant.append({"claim": why, "verdict": verdict, "why": reason, "quote": quote, "proof": proof}); told.append(f"Somebody said: {why}\nThat was looked at and it's {'meant that way' if verdict == 'DELIBERATE' else 'nothing a user would run into'}: {reason}\nDon't bring it up again. Does anything else break?"); return False
+        meant.append({"claim": why, "verdict": verdict, "why": reason, "quote": quote, "proof": proof}); told.append(f"Somebody said: {why}\nThat was looked at and it's {'meant that way' if verdict == 'DELIBERATE' else 'something hardly anybody would run into' if verdict == 'RARE' else 'nothing a user would run into'}: {reason}\nDon't bring it up again. Does anything else break?"); return False
     for n in range(rounds):
         claims, loose, fine = [], False, False
-        for got in several(ask, ASK_REVIEW.format(word=kit.word, fence=kit.fence, how=kit.how, change=change, seen="I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\nTake these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else ""), 1 if n else first):
+        for got in several(ask, ASK_REVIEW.format(word=kit.word, fence=kit.fence, how=how, change=change, seen=("I ran some scripts on both versions already:\n\n" + "\n\n".join(told[-16:]) + "\n\n" if told else "") + ("Take these results as facts. If one of them shows real harm, say BUG. If your idea didn't show up, either the script was wrong, so write a better one, or it needs a version or platform that isn't installed here (say which, it's still BUG), or there is no bug.\n\n" if told else "")), 1 if n else first):
             v = re.search(r"^\W*(BUG|OK)\b", got, re.M)
             if not v: continue
             w = re.search(r"WHY:[\s*]*(.+?)(?=\n\s*```|\Z)", got, re.S); why = w[1].strip()[:900] if w else ""; proof = kit.tried(pair, todo, root, got, told)
@@ -1038,13 +1044,16 @@ def review(pair, todo, root, ask, rounds=3, found=lambda: (), also=(), first=2, 
         if not n:                                                            # now the search has to be done too
             seen = [(ch, h) for ch, h in found()]
             told += [f"In `{ch['name']}`, this gives {h['old'][:300]} before and {h['new'][:300]} after" + (f":\n```python\n{h['case']['setup'][-900:]}\n{h['case']['code'][-900:]}\n```" if h["case"] else ". That may only be this machine: check if the project already needs the package.") for ch, h in seen]
+            agreed = claims[:2] if len(claims) > 1 else []                   # when two found something on their own, one OK later doesn't drop it, but then a script has to show it
             if fine and not (claims or seen or loose): break
-        doubt = claims[0] if claims else None if fine else doubt
+        doubts, calm = (list(dict.fromkeys([*claims[:1], *agreed])), bool(n and fine)) if claims or fine else (doubts, calm)
         if n and (fine or claims): break
-    if doubt and (proof := kit.tried(pair, todo, root, ask(ASK_SHOW.format(word=kit.word, fence=kit.fence, how=kit.how, change=change, why=doubt, seen="These scripts didn't show it:\n\n" + "\n\n".join(told[-8:]) + "\n\n" if told else "")), told)):          # a claim shouldn't fall because of a badly aimed script
-        if stands(doubt, proof): return {"bug": True, "why": doubt, "rounds": n + 1, "proof": proof, "meant": meant}
-        best, doubt = best or proof, None
-    if doubt and stands(doubt, None): return {"bug": True, "why": doubt, "rounds": n + 1, "proof": next(((ch, h) for ch, h in seen if not h.get("odd")), None), "meant": meant}      # nothing could show it, so it comes down to the second look
+    for doubt in doubts:
+        for _ in range(2):                                                   # a claim shouldn't fall because of a badly aimed script, or one that never started
+            had = len(told); proof = kit.tried(pair, todo, root, ask(ASK_SHOW.format(word=kit.word, fence=kit.fence, how=how, change=change, why=doubt, seen="These scripts didn't show it:\n\n" + "\n\n".join(told[-8:]) + "\n\n" if told else "")), told)
+            if proof or any(not re.search(r"\nThis (didn't run|couldn't start)", t) for t in told[had:]) or len(told) == had: break
+        if (proof or not calm) and stands(doubt, proof): return {"bug": True, "why": doubt, "rounds": n + 1, "proof": proof or next(((ch, h) for ch, h in seen if not h.get("odd")), None), "meant": meant}      # when nothing could show it, it comes down to the second look
+        best = best or proof
     said = said or meant and {"bug": False, "why": meant[-1]["why"], "rounds": n + 1} or None
     return said and {**said, "proof": best, "meant": meant}
 
@@ -1514,7 +1523,7 @@ def main():
             if x := row.get("slower"): quick.append(f"{', '.join(ch['name'] for ch in row['part'])}: {x['new'] / max(x['old'], 1e-6):.1f} times slower ({x['old'] * 1000:.0f} ms before, {x['new'] * 1000:.0f} ms now). {x['why']}\n" + textwrap.indent(f"{x['case']['setup']}\n{x['case']['code'][9:]}      # this line was timed", "      "))
             if not r: unread.append(f"{names}: {row['problem']}"); continue
             for k, m in enumerate(r["meant"]):
-                print(f"BEHAVIOUR CHANGED, {dict(DELIBERATE='LOOKS DELIBERATE', RELEASED='BACK TO WHAT THE LAST RELEASE DOES').get(m['verdict'], 'ONLY WITH INPUT NOBODY WOULD USE')}  {names}\n  {m['claim']}\n  Why it isn't called a bug: {m['why']}" + (f"\n  The change says: {m['quote']}" if m["quote"] else ""))
+                print(f"BEHAVIOUR CHANGED, {dict(DELIBERATE='LOOKS DELIBERATE', RELEASED='BACK TO WHAT THE LAST RELEASE DOES', RARE='BUT HARDLY ANYBODY WOULD RUN INTO IT').get(m['verdict'], 'ONLY WITH INPUT NOBODY WOULD USE')}  {names}\n  {m['claim']}\n  Why it isn't called a bug: {m['why']}" + (f"\n  The change says: {m['quote']}" if m["quote"] else ""))
                 if m["proof"]: show(m["proof"][1], m["proof"][0], row.get("lang") or pair, f"{i}_{k}"); note(*m["proof"], m["claim"])
                 print()
             if r["proof"] and r["proof"][0]["name"] not in done | fine: ch, hit = r["proof"]; (done if r["bug"] else fine).add(ch["name"]); print(f"CHANGED  {ch['file']}  {ch['name']} {hit['kind']}" + ("" if r["bug"] else ", the reviewer sees no harm in it")); show(hit, ch, row.get("lang") or pair, len(todo) + i); note(ch, hit, r["why"]); print()

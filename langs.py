@@ -54,6 +54,10 @@ if [ -z "$(find .asta -name '*.a' 2>/dev/null | head -1)" ]; then
   mkdir -p .asta/o; for f in $(git ls-files 2>/dev/null || find . -maxdepth 3 \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' \) | grep -viE '/(tests?|examples?|bench[a-z]*|fuzz[a-z]*|tools?|contrib|docs?|\.asta)/|test|example|fuzz|bench'); do
     grep -qE '^\s*(int|void)\s+main\s*\(' $f && continue; case $f in *.c) cc=gcc;; *) cc=g++;; esac; $cc $SAN -w -I. -Iinclude -Isrc -Ilib -c $f -o .asta/o/$(echo $f | tr '/.' '__').o || true
   done; ar rcs .asta/o/libproject.a .asta/o/*.o 2>/dev/null
+else                                                                        # parts that are off by default can be what the change is about
+  mkdir -p .asta/more; for f in $(find . -maxdepth 2 -name '*.c' -not -path './.asta/*' | grep -viE 'test|example|fuzz|bench|sample' | head -40); do
+    [ -n "$(find .asta -name "$(basename $f)*.o" -o -name "$(basename $f .c).o" | head -1)" ] && continue; grep -qE '^\s*(int|void)\s+main\s*\(' $f || gcc $SAN -w -I. -Iinclude -Isrc -c $f -o .asta/more/$(basename $f .c).o || true
+  done; [ -z "$(ls .asta/more)" ] || ar rcs .asta/more/libmore.a .asta/more/*.o
 fi; [ -n "$(find .asta -name '*.a')" ]"""
 C_RUN = """find . \\( -name '*.h' -o -name '*.hpp' \\) -not -path './.asta/CMakeFiles/*' -printf '%h\\n' | sort -u | grep -viE 'test|example|bench' | head -60 | sed 's/^/-I/' > /tmp/inc; {cc} $SAN -w {std} -I. -Iinclude $(cat /tmp/inc) {script} -Wl,--start-group $(find .asta -name '*.a' | grep -viE 'gtest|gmock|test') -Wl,--end-group -lm -lpthread -ldl -o /tmp/asta-script"""
 SAN = "-g -O1 -fno-omit-frame-pointer -D_GLIBCXX_ASSERTIONS "
@@ -323,7 +327,7 @@ def gone(lang, todo, root):
 
 def scripts(lang, text):
     """The programs in a model's reply. Any label will do, models mix up js and javascript."""
-    got = [m[1].strip() + "\n" for m in re.finditer(r"```[\w+#-]*[ \t]*\n(.*?)```", text, re.S)]
+    whole = re.findall(r"^[ \t]*```[\w+#-]*[ \t]*\n(.*?)^[ \t]*```[ \t]*$", text, re.S | re.M); got = [g.strip() + "\n" for g in whole or re.findall(r"```[\w+#-]*[ \t]*\n(.*?)```", text, re.S)]          # a script may have ``` inside a string
     return [g for g in dict.fromkeys(got) if len(g) > 15 and not re.search(r"^(---|\+\+\+|@@) ", g, re.M)][:6]
 
 

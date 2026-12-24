@@ -369,10 +369,11 @@ BUG, FINE = "BUG\nWHY: mean([]) crashes now\n```python\nfrom pkg.calc import mea
 MEAN = "def mean(x):\n    if not x: return 0\n    return sum(x) / len(x)\n"
 
 
-def says(*replies, look="HURTS\nWHY: people pass empty lists"):
+def says(*replies, look="HURTS\nWHY: people pass empty lists", fix="People pass empty lists.\nFIX: 90"):
     """A model that gives these reviews in turn, the last one again and again, and always the same second look. `asked` and `looked` keep the prompts."""
     def ask(p):
         if "DELIBERATE" in p: ask.looked.append(p); return look
+        if "FIX: and a number" in p: return fix
         ask.asked.append(p); return replies[min(len(ask.asked), len(replies)) - 1]
     ask.asked, ask.looked = [], []; return ask
 
@@ -523,12 +524,13 @@ def test_an_exam_hides_the_fixs_tests_and_stops_when_the_quota_is_gone(tmp_path,
     wild.review(tmp_path / "w.json", tmp_path / "out.json", sys.executable, "agy/x", "2"); assert not (tmp_path / "out.json").exists() and "quota is gone: 0 cases done" in capsys.readouterr().out
 
 
-def test_a_real_difference_that_nobody_runs_into_is_no_bug():
-    def judge(*said):
-        left = list(said); return lambda p: left.pop() if "WHO:" in p else "HURTS\nWHY: it differs"
-    look = lambda *said: b.second_look("- a\n+ b", "", "a helper's repr changed", None, [], judge(*said))[0]
-    assert look("NOBODY\nWHO: it's internal", "NOBODY\nWHO: it's internal") == "SENSELESS"
-    assert look("NOBODY\nWHO: it's internal", "USERS\nWHO: anyone who prints it") == look("", "") == "HURTS"
+def test_a_real_difference_that_hardly_anybody_runs_into_is_shown_but_no_bug(tmp_path):
+    def look(*said): left = list(said); return b.second_look("- a\n+ b", "", "a helper's repr changed", None, [], lambda p: left.pop() if "FIX: and a number" in p else "HURTS\nWHY: it differs")[:2]
+    assert look(*["It's internal.\nFIX: 10"] * 4, "Someone prints it.\nFIX: 95") == ("RARE", "It's internal.")                   # one reviewer who is alarmed doesn't decide
+    assert look(*["Everyone prints it.\nFIX: 80"] * 4, "It's internal.\nFIX: 5") == ("HURTS", "Everyone prints it.")
+    assert look(*["I can't say"] * 5)[0] == "HURTS"
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); r = b.review(pair, todo, new, says(BUG, FINE, fix="Nobody does.\nFIX: 5")); pair.close()
+    assert not r["bug"] and r["meant"][0]["verdict"] == "RARE" and r["meant"][0]["proof"]
 
 
 def test_it_says_which_names_the_docs_never_mention(tmp_path):
@@ -544,3 +546,40 @@ def test_code_alone_doesnt_show_that_a_change_was_meant():
     assert said("    # a new object for every lookup, on purpose") == "DELIBERATE"
     assert said('    raise ValueError("an empty name is no longer allowed")') == "DELIBERATE"
     assert said("    Lookups now give a new object every time") == "DELIBERATE"
+
+
+def test_one_ok_doesnt_drop_what_two_reviewers_found(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); claim = "BUG\nWHY: mean() fails when there is nothing to add up"; shows = "```python\nfrom pkg.calc import mean\nmean([])\n```"
+    ask = says(claim, claim, FINE, shows); r = b.review(pair, todo, new, ask); assert r["bug"] and "ZeroDivisionError" in r["proof"][1]["new"]
+    ask = says(claim, FINE, FINE, shows); r = b.review(pair, todo, new, ask); pair.close(); assert not r["bug"] and len(ask.asked) == 3      # only one said it, and nobody else sees it
+
+
+def test_a_script_that_never_started_gets_another_try(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, "def mean(x):\n    return sum(x) / len(x)\n"); claim = "BUG\nWHY: mean() fails when there is nothing to add up"
+    ask = says(claim, claim, claim, "```python\nfrom pkg.calc import meen\nmeen([])\n```", "```python\nfrom pkg.calc import mean\nmean([])\n```"); r = b.review(pair, todo, new, ask); pair.close()
+    assert r["bug"] and r["proof"] and "cannot import name 'meen'" in ask.asked[4]
+
+
+def test_scripts_live_in_a_real_module(tmp_path):
+    pair, todo, new = changed(tmp_path, MEAN, MEAN.replace("0", "1", 1))
+    code = "import inspect, sys\ndef f(): return 7\nresult = (sys.modules[f.__module__].f(), 'return 7' in inspect.getsource(sys.modules[f.__module__]), inspect.getsource(f))"
+    a, _ = pair.run(todo[0], [{"setup": "", "code": code, "pkg": ""}], 6); pair.close()
+    assert a[0]["ok"] == "tuple: (7, True, 'def f(): return 7\\n')"
+
+
+def test_a_wrong_quote_gets_one_more_chance():
+    def look(*replies): left = list(replies); return b.second_look("- a\n+ b", "The author's message:\nlists may be empty now", "empty lists pass", None, [], lambda p: left.pop(0))[0], len(left)
+    right, wrong = "DELIBERATE\nWHY: it says so\nQUOTE: lists may be empty now", "DELIBERATE\nWHY: it says so\nQUOTE: The author wants it."
+    assert look(wrong, right) == ("DELIBERATE", 0) and look(wrong, wrong) == ("HURTS", 0) and look(right, wrong) == ("DELIBERATE", 1)
+
+
+def test_the_second_look_hears_that_an_error_is_old():
+    asked = []; tell = lambda why, told: (asked.clear(), b.second_look("- a\n+ b", "", why, None, [told], lambda p: asked.append(p) or "SENSELESS"), "FrozenError came up before" in asked[0])[-1]
+    old = "```ruby\nx\n```\nThis gave FrozenError: can't modify both times."
+    assert tell("a frozen hash raises `FrozenError` now", old) and not tell("a frozen hash raises `KeyError` now", old) and not tell("a frozen hash raises `FrozenError` now", "```ruby\nx\n```\nThis gave 1 both times.")
+
+
+def test_it_knows_when_a_claim_is_about_unreleased_code(tmp_path):
+    for d, text in (("old", "def allowed_origins(): pass\ndef check(): pass\n"), ("rel", "def check(): pass\n")): (tmp_path / d).mkdir(); (tmp_path / d / "web.py").write_text(text)
+    is_new = lambda why, rel="rel": b.unreleased(why, tmp_path / "old", tmp_path / rel, [{"file": "web.py"}])
+    assert is_new("`allowed_origins` with capitals is refused") and not is_new("`check()` is refused") and not is_new("allowed_origins is refused") and not is_new("`allowed_origins` is refused", "nowhere")

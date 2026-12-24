@@ -20,3 +20,14 @@ same rules for every project: up to 3 changed source files, up to 150 changed li
 It runs once, and stops and goes on with the quota like exam 4. If it misses the goal, the number stands and the README says so.
 
 Possible bias, known up front: the model may have seen these projects in training, fixes included.
+
+## Changed before the run, 2026-12-24
+
+Nobody and no model has seen Asta's answer to any case here yet. Two things are different from the text above, the goal isn't.
+
+- **The model is GPT-6 Luna,** through a private Kaggle benchmark task. The free opencode models answer about once a day by now, so the run would have taken weeks. Kaggle sometimes sends back empty text when it limits the rate. An empty answer is asked again and never
+  counted as Asta's.
+- **Asta has a new kind of answer: "behaviour changed, but hardly anybody would run into it".** For a claim that would be called a bug, the model says five times how likely the project's maintainers are to fix it. If the average is under 40 of 100, it moves to that section of the report.
+  **Only the BUG list counts here,** for bugs and for false alarms, so a real bug that lands in that section is a miss. How many bugs and refactors landed there is published next to the score.
+
+What practice with this model and this code says to expect, on 24 changes from other projects in ten languages: 11 of 15 bugs caught, 0 of 9 refactors called a bug.

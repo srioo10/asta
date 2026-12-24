@@ -22,3 +22,14 @@ changes in Asta and from the model together.
 It runs once. If it stops because the model's quota is gone, it goes on later with the same code, and cases it finished aren't run again. If it misses the goal, the number stands and the README says so.
 
 Possible bias, known up front: the model may have seen these projects in training, fixes included.
+
+## Changed before the run, 2026-12-24
+
+Nobody and no model has seen Asta's answer to any case here yet. Two things are different from the text above, the goal isn't.
+
+- **The model is GPT-6 Luna,** through a private Kaggle benchmark task. The free opencode models answer about once a day by now, so the run would have taken weeks. Kaggle sometimes sends back empty text when it limits the rate. An empty answer is asked again and never
+  counted as Asta's.
+- **Asta has a new kind of answer: "behaviour changed, but hardly anybody would run into it".** For a claim that would be called a bug, the model says five times how likely the project's maintainers are to fix it. If the average is under 40 of 100, it moves to that section of the report.
+  **Only the BUG list counts here,** for bugs and for false alarms, so a real bug that lands in that section is a miss. How many bugs and refactors landed there is published next to the score.
+
+What practice with this model and this code says to expect, on 51 Python changes from other projects: 8 of 44 harmless changes called a bug, one of them a real regression, and 3 of 7 breaking ones caught, with 2 more in the new section. That is worse than the goal. The goal stays where it was.

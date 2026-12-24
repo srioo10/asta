@@ -1,7 +1,7 @@
 """Runs small cases against one copy of the code and says what each one did. Started inside the sandbox by asta.py.
 Each line on stdin is {"file", "names", "cases"}; each answer is one line of JSON. Every case gets its own forked process;
 cases with the same setup share one that has already run it."""
-import gc, io, itertools, json, os, re, resource, select, selectors, signal, sys, time, traceback
+import gc, io, itertools, json, linecache, os, re, resource, select, selectors, signal, sys, time, traceback, types
 
 ROOT, LIMIT, JOBS = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]; sys.dont_write_bytecode = True; os.chdir(ROOT)
@@ -31,14 +31,19 @@ def watch(path, names, lines):
 
 def ready(c):
     """The setup, run once and then shared by forking. If it fails, the case says nothing about the code under test."""
-    sys.stdout = io.StringIO(); ns = {"__name__": "case", "__package__": c.get("pkg") or None}
+    sys.stdout = io.StringIO(); m = sys.modules["case"] = types.ModuleType("case"); m.__file__ = "<case>"; m.__package__ = c.get("pkg") or None; ns = vars(m)      # a real module, since some libraries look their caller up
+    source("<setup>", c["setup"])
     try: exec(compile(c["setup"], "<setup>", "exec"), ns); return ns
-    except BaseException as e: return type(e).__name__
+    except BaseException as e: return {"bad": type(e).__name__, "said": clean(str(e))[:200]}
+
+
+def source(name, text): linecache.cache[name] = (len(text), None, text.splitlines(True), name)      # so a library that reads its caller's source finds it
 
 
 def case(c, ns, file, names):
     lines = set(); out = sys.stdout = io.StringIO()
-    if isinstance(ns, str): return {"bad": ns, "lines": []}
+    if "bad" in ns and "said" in ns and "__name__" not in ns: return {**ns, "lines": []}
+    source("<case>", c["code"])
     if names: watch(os.path.join(ROOT, file), names, lines)
     kinds, had, t0 = [], set(sys.modules), time.perf_counter()
     try:
@@ -48,7 +53,7 @@ def case(c, ns, file, names):
     except BaseException as e:
         t = time.perf_counter() - t0; tb = traceback.extract_tb(e.__traceback__); last = tb[-1].filename if tb else "<case>"
         # a missing name or import in the case itself says nothing about the code under test
-        if isinstance(e, SyntaxError) and last == "<case>" or (last in ("<case>", "<setup>") and isinstance(e, (NameError, ImportError))) or isinstance(e, MemoryError): got = {"bad": type(e).__name__}
+        if isinstance(e, SyntaxError) and last == "<case>" or (last in ("<case>", "<setup>") and isinstance(e, (NameError, ImportError))) or isinstance(e, MemoryError): got = {"bad": type(e).__name__, "said": clean(str(e))[:200]}
         else: got = {"error": type(e).__name__, "message": clean(str(e))[:200]}
     return {**got, "lines": sorted(lines)[:400], "kinds": kinds, "t": round(t, 5), "mods": [m for m in sys.modules if m not in had][:300]}
 

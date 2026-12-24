@@ -69,3 +69,8 @@ def test_the_command_reviews_other_languages(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(asta, "ask", lambda m, p: says(langs.lang_of(file), script)(p)); monkeypatch.setattr(sys, "argv", ["asta", str(tmp_path), "--model", "a/b"])
     with pytest.raises(SystemExit) as e: asta.main()
     out = capsys.readouterr().out; assert e.value.code == 1 and "now crashes" in out and "Reduce of empty array" in out and "proven above" in out
+
+
+def test_a_script_may_have_backticks_inside():
+    lang = langs.lang_of("a.cs"); got = langs.scripts(lang, 'BUG\n```csharp\nvar md = "> ```\\n> code";\nConsole.WriteLine(md);\n```\nand\n```csharp\nConsole.WriteLine(12345);\n```\n')
+    assert len(got) == 2 and got[0].endswith("Console.WriteLine(md);\n")
