@@ -33,3 +33,7 @@ Nobody and no model has seen Asta's answer to any case here yet. Two things are 
   **Only the BUG list counts here,** for bugs and for false alarms, so a real bug that lands in that section is a miss. How many bugs and refactors landed there is published next to the score.
 
 What practice with this model and this code says to expect, on 52 Python changes from other projects: 9 of 45 harmless changes called a bug, one of them a real regression, and 3 of 7 breaking ones caught, with 2 more in the new section. That is worse than the goal. The goal stays where it was.
+
+## The result, 2026-12-24
+
+23 of 30 bugs, 7 false alarms in 29 refactors, no crash. **It misses the goal on both.** 2 of the 7 missed bugs and 5 refactors landed in the new section. An eighth flagged refactor (aiohttp 1d00bd2c) had a real bug that the project fixed the next day, so it isn't a false alarm. One close call, pre-commit 30566198, is counted as a miss. The answers with a note on each are in `exam4.json`.

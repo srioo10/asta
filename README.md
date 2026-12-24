@@ -4,7 +4,7 @@ Asta reviews a code change by running it. It keeps a copy of the project from be
 
 It works on Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, C#, Ruby and PHP.
 
-In two exams on real bugs from open source Python projects, it found **all 56 of 56** and backed 49 of them with a script. CodeRabbit took the first of the two and found 30 of 36. It also cries wolf: in the newest exam it called 7 of 25 harmless refactors a bug. ([The exams](#the-newest-exam))
+With Gemini 4 Hydrogen it found **all 56 of 56** real bugs in two exams on open source Python projects, and backed 49 of them with a script. CodeRabbit took the first of the two and found 30 of 36. With the much cheaper GPT-6 Luna it found 23 of 30 in the newest one. It also cries wolf: about one harmless refactor in four gets called a bug. ([The exams](#the-newest-exam))
 
 ```
 python3 asta.py path/to/repo --model agy/gemini-4-hydrogen-high                 # check uncommitted work against HEAD
@@ -56,6 +56,27 @@ A difference has to show up again in fresh processes with another hash seed. Mem
 
 ## The newest exam
 
+30 bugs and 29 refactors from 25 projects Asta had never been run on, from aiohttp and celery to seaborn and wtforms. 24 of the bugs are fixes turned backwards. The other 6 are harder: commits that broke something by accident, played as they happened. The cases, the rules ([`results/exam4_rule.md`](results/exam4_rule.md)) and the code were committed first, and it ran once. I read every catch and every flag next to the real commit.
+
+| Asta with GPT-6 Luna | |
+|---|---|
+| bugs caught | **23 of 30** |
+| fixes turned backwards | 21 of 24 |
+| commits that broke something by accident | 2 of 6 |
+| caught with a script that shows it | 15 |
+| refactors wrongly flagged | 7 of 29 |
+| crashes | 0 |
+
+The goal was at least 27 bugs and at most 3 false alarms, so it **missed both**. The model is a smaller one than in the exam below, and Asta changed in between, so the two scores can't be compared directly.
+
+One refactor it flagged was a real bug. aiohttp had rewritten how it puts websocket messages together, and masked messages that arrived in pieces came out empty. That was released in 3.11.17 and fixed the next day.
+
+Asta now asks how likely the maintainers are to fix what it found, and moves the unlikely ones out of the bug list into a section of their own. That kept 5 more refactors from being called a bug. It also cost 2 real bugs, in botocore and apispec: Asta had found them and put them in that section. They count as missed.
+
+Every answer is in [`results/exam4.json`](results/exam4.json), with a note on each flag, each miss and each close call.
+
+## The third exam
+
 20 bug fixes turned backwards and 25 refactors, from 17 projects Asta had never been run on: optuna, narwhals, falcon, cattrs, ipython, tornado, pdfminer.six, typer, kombu, graphql-core, fsspec, twisted, trio, sqlite-utils, tenacity, typeguard and nltk. 28 of the 45 are from the last two months. The cases, the rules ([`results/exam3_rule.md`](results/exam3_rule.md)) and the code were committed first, and it ran once. I read every catch and every flag next to the real commit.
 
 | Asta with Gemini 4 Hydrogen | |
@@ -74,7 +95,7 @@ Five of the seven false alarms are true differences that the author wanted: a re
 
 On one twisted refactor the search couldn't start because a package (`h2`) was missing, so only the model reviewed it. Every answer is in [`results/exam3.json`](results/exam3.json), with a note on each flag. The warning about training data below goes for this exam too.
 
-## The exam before it
+## The second exam
 
 36 bug fixes turned backwards and 15 refactors from attrs, marshmallow, click, networkx and packaging. The cases and the rules ([`results/exam2_rule.md`](results/exam2_rule.md)) were committed before any tool saw them, and it was run once. Every "caught" was read next to the real fix, and naming the wrong problem would have counted as a miss.
 
