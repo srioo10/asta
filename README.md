@@ -32,16 +32,17 @@ Without a model it only works on Python, and nothing leaves your machine. With a
 
 ## How good is it?
 
-I tested it on real bugs from open source Python projects, with the rules fixed before each run:
+I tested it on real bugs from open source projects, with the rules fixed before each run:
 
-| Model | Real bugs caught | Harmless changes it called a bug |
-|---|---|---|
-| Gemini 4 Hydrogen | **56 of 56** | 10 of 40 |
-| GPT-6 Luna, much cheaper | 23 of 30 | 7 of 29 |
+| Language | Model | Real bugs caught | Harmless changes it called a bug |
+|---|---|---|---|
+| Python | Gemini 4 Hydrogen | **56 of 56** | 10 of 40 |
+| Python | GPT-6 Luna, much cheaper | 23 of 30 | 7 of 29 |
+| The other ten | GPT-6 Luna | **32 of 38** | 6 of 31 |
 
-On 36 of those bugs I also ran CodeRabbit. It found 30, Asta with Gemini found all 36.
+On 36 of the Python bugs I also ran CodeRabbit. It found 30, Asta with Gemini found all 36.
 
-The false alarms are its weak spot: about one harmless change in four. Gemini may also have seen some of these projects in training. [All the exams, with every miss](docs/exams.md).
+The false alarms are its weak spot: about 23 in every 100 harmless changes. Gemini may also have seen some of these projects in training. [All the exams, with every miss](docs/exams.md).
 
 ## It learns your project
 
@@ -58,7 +59,7 @@ It reads your answer the next time something similar comes up. It also keeps the
 
 - It can only check code it can build and run.
 - It can't always tell if you changed something on purpose.
-- The finished tests are all on Python. The exam for the other languages is still running.
+- Outside Python it needs a model, and each language only had 4 to 15 test cases.
 - A review takes a bit over a minute.
 
 [How it works](docs/how-it-works.md) · [The exams](docs/exams.md) · [Training my own model for it](docs/own-model.md)

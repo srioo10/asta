@@ -1,0 +1,2370 @@
+[
+ {
+  "repo": "ljharb/qs",
+  "sha": "2691182d83a867e0f57bffce3c146d42827bedd1",
+  "parent": "a8d5be418dcc80e7262089f1909b8d8930e80dc5",
+  "date": "2026-12-09",
+  "kind": "refactor",
+  "title": "[Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 74,
+  "language": "JavaScript",
+  "bug": false,
+  "why": "The only change is moving `topLevelDotsToBrackets` earlier in the file. It is still initialized before any exported parse call can use it, and its implementation is unchanged, so no input, type, or supported runtime gets a different result.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 699
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "66cc1006d73fa352ca7b81ca898f6acc78db3cc7",
+  "parent": "dcdc1bb0f977c05819ebbc5e2492148b433daae4",
+  "date": "2026-12-09",
+  "kind": "refactor",
+  "title": "[Refactor] `parse`: extract wrapping-bracket stripping helper",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 6,
+  "language": "JavaScript",
+  "bug": false,
+  "why": "The new helper performs the same bracket checks and `slice(1, -1)` as the code it replaces, so no input or option setting gets a different result.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 696
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "b9258a339fc1f691f8e53166cb7d38f8130b4d6b",
+  "parent": "dc2513cee8065462c6335bf3258f5b3e9be6ab68",
+  "date": "2026-05-19",
+  "kind": "refactor",
+  "title": "(tz): Simplify the date construct symbol usage",
+  "files": [
+   "src/date/index.js",
+   "src/date/mini.js"
+  ],
+  "size": 6,
+  "language": "JavaScript",
+  "bug": false,
+  "why": "The project’s `constructFromSymbol` is the global symbol for `\"constructDateFrom\"`, so the new computed key is the same key; construction keeps the same time and time zone.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 696
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "868f2eb1e6c9a2b826cd56f92b336fdbd616b241",
+  "parent": "19c758e2e4abc6a1f52193ceab09c22a7c010f8b",
+  "date": "2026-08-24",
+  "kind": "refactor",
+  "title": "Java 11 HTTP client reuse covers ordinary connections (#2584)",
+  "files": [
+   "src/main/java/org/jsoup/helper/HttpConnection.java",
+   "src/main/java11/org/jsoup/helper/HttpClientExecutor.java"
+  ],
+  "size": 92,
+  "language": "Java",
+  "bug": false,
+  "why": "The default client is shared only when there is no request authenticator and no explicitly configured SSL context. It is keyed by the identity of the effective default SSL context, while authenticated or custom-context clients remain tied to their connection and are matched by authenticator and context identity. Cookies and request headers are still applied per request. I don’t see an input in the supplied change that produces a different result, crash, or hang.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 587
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "24ccdf9ceaf99f175a814333e8f065ced845fd55",
+  "parent": "70ac0e02e5fb2fa843fddb965f926782d4b88e46",
+  "date": "2026-12-20",
+  "kind": "refactor",
+  "title": "Simplify array class name parsing in ToStringStyle",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 32,
+  "language": "Java",
+  "bug": false,
+  "why": "No input changes behavior: the short-name and full-name dimension scans, identity-hash handling, and delimiter selection retain their previous conditions and results.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 608
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "9845195a6e0ad7e343a1d7ac313eea876750343b",
+  "parent": "3106acb36f60d51ed28da7b847fc11e2224149f8",
+  "date": "2026-12-17",
+  "kind": "refactor",
+  "title": "Reuse operands in ReflectionDiffBuilder when comparing fields",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ReflectionDiffBuilder.java"
+  ],
+  "size": 25,
+  "language": "Java",
+  "bug": false,
+  "why": "The old helper methods returned `diffBuilder.getLeft()` and `diffBuilder.getRight()`, exactly the values now read directly in `build()`. The left object still determines which fields are inspected, and the same left/right objects are passed to reflection. No input changes the comparison result.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 603
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "2f994fe5621d44ca5e4f9291ccc46fa0daf3f84d",
+  "parent": "57b6f680e94dfbc349c5250149d717d2f0065483",
+  "date": "2025-12-14",
+  "kind": "refactor",
+  "title": "refactor: use regex pattern suggested by copilot bot",
+  "files": [
+   "library/src/regex.ts"
+  ],
+  "size": 2,
+  "language": "TypeScript",
+  "bug": false,
+  "why": "No input changes: the two alternatives and their anchors are unchanged, only reordered and written with separate anchors. Empty strings, valid codes, malformed strings, and strings with trailing line terminators match the same way.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 1531
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "83dc344c9b0024269c82a10c68dc8482eaae2127",
+  "parent": "d70a600a8fd61e420292b967744749d88a02d3e4",
+  "date": "2026-05-26",
+  "kind": "refactor",
+  "title": "Extract scheme validation into Rfc3986 (#726)",
+  "files": [
+   "src/Rfc3986.php",
+   "src/Uri.php"
+  ],
+  "size": 7,
+  "language": "PHP",
+  "bug": false,
+  "why": "No input changes behavior: `Uri::filterScheme()` first lowercases ASCII letters, and the extracted check accepts the empty string or applies the same scheme pattern as before. No PHP version or platform difference is apparent.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 1349
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "f8deb6e562b8c598734e95c7db56ac1841a20fd2",
+  "parent": "d89f3e751f06ac96ff68470eedd0eb00a23794a3",
+  "date": "2026-05-26",
+  "kind": "refactor",
+  "title": "Extract absolute-form globals request-target handling (#736)",
+  "files": [
+   "src/ServerRequest.php"
+  ],
+  "size": 57,
+  "language": "PHP",
+  "bug": false,
+  "why": "No input changes behavior: the new helper contains the same absolute-form checks, parsing, query handling, and normalization as the removed inline code, and is called in the same place. No input goes wrong.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 1354
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "44596d41591471c76de83c6998cd576fe52a1715",
+  "parent": "02d6296a7ac9e4109d43d7cdbef6e93839b384fa",
+  "date": "2026-12-19",
+  "kind": "refactor",
+  "title": "Simplify write_init_buf_size() based on #338",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 20,
+  "language": "C++",
+  "bug": false,
+  "why": "For valid documents, the value count used to size the buffer is bounded by the memory occupied by those values. The size estimate therefore cannot overflow on 64-bit platforms; on 32-bit platforms it is now capped before multiplication. The removed `hdr = NULL` initializers are also safe: each path assigns `hdr` before any failure path can use it.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 1459
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "1aa1234ef75311db6e0fc73504d2815d9b67b4ff",
+  "parent": "f062a8abb0271bf3a98a698f9b74fb2ac8f0c1e3",
+  "date": "2026-09-29",
+  "kind": "refactor",
+  "title": "Cleanup malformed doctype tokenisation (#2635)",
+  "files": [
+   "src/main/java/org/jsoup/parser/TokeniserState.java"
+  ],
+  "size": 53,
+  "language": "Java",
+  "bug": false,
+  "why": "No changed path produces a wrong parse result: the reconsume changes preserve the character for the next state to handle, and the quote case removes an erroneous parse error for valid syntax. `<!DOCTYPE >x` now retains `x` as body text instead of losing it.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import org.jsoup.nodes.Document;\nimport org.jsoup.parser.Parser;\n\npublic class AstaScript {\n    public static void main(String[] args) {\n        Parser parser = Parser.htmlParser().setTrackErrors(10);\n        Document doc = parser.parseInput(\"<!DOCTYPE html PUBLIC \\\"pub\\\" \\\"sys\\\"><p>Hi</p>\", \"\");\n        System.out.print(doc.child(0).outerHtml() + \"|\" + doc.body().text() + \"|\" + parser.getErrors().size());\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "<html>\n <head></head>\n <body>\n  <p>Hi</p>\n </body>\n</html>|Hi|1",
+   "new": "<html>\n <head></head>\n <body>\n  <p>Hi</p>\n </body>\n</html>|Hi|0",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 4,
+  "seconds": 1503
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "02d1011bd403dbe02a471779b760fc31f1bc579f",
+  "parent": "b6ee7a39bee1b8e95bf37cd550aa54e683c7eca6",
+  "date": "2026-06-01",
+  "kind": "refactor",
+  "title": "Optimize strequal by checking the first character inline",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 4,
+  "language": "C++",
+  "bug": false,
+  "why": "For valid NUL-terminated strings, `strcmp` and `wcscmp` return zero exactly when the first characters match and the entire strings match. The added check therefore preserves the result, including for empty strings, in both narrow- and wide-character modes. The CMake excerpt shows no relevant changed line.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 1434
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "707a9b315cfde79f7e9564b51aec649f917e3af1",
+  "parent": "8d2986df2d80777f21beb2dc1fa9fca5a0669ced",
+  "date": "2025-06-02",
+  "kind": "refactor",
+  "title": "simplify async enumerator disposal",
+  "files": [
+   "src/CsvHelper/CsvWriter.cs"
+  ],
+  "size": 5,
+  "language": "C#",
+  "bug": false,
+  "why": "`enumerator` supports `MoveNextAsync` and `DisposeAsync`; async enumerators implement `IAsyncDisposable`, so the old type check succeeds and calls the same disposal method as the new code. Empty input, normal input, and disposal errors therefore behave the same.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:10.00\n",
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:07.86\n"
+  ],
+  "calls": 3,
+  "seconds": 1384
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "f54ec0096ec6c16fbc5d0ac374e3b8b1b7d35fe7",
+  "parent": "847ec303084ee8447af2e2cd01d8bd2c840e35d1",
+  "date": "2025-05-31",
+  "kind": "refactor",
+  "title": "Cleanup.",
+  "files": [
+   "src/CsvHelper/ObjectCreator.cs"
+  ],
+  "size": 38,
+  "language": "C#",
+  "bug": false,
+  "why": "No public-call input changes behavior: the field renames and expanded conditionals preserve the same key comparisons and hashing. Making `CacheKey` private only removes access for code in the same assembly or a friend assembly that referenced this internal type.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:10.76\n",
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:07.00\n"
+  ],
+  "calls": 3,
+  "seconds": 1393
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "85e2448ce57f28543cb00e30572cf25fe4dfe6e4",
+  "parent": "ee07c9203b72060f12e31c04ace80e8a187d5a67",
+  "date": "2025-05-10",
+  "kind": "refactor",
+  "title": "refactor: Simplify t.Fatalf (#984)",
+  "files": [
+   "internal/assert/assertions.go"
+  ],
+  "size": 4,
+  "language": "Go",
+  "bug": false,
+  "why": "No input produces a different result: `%v` formats `value` the same whether it’s formatted in the inner `Sprintf` and passed to `%s`, or formatted directly by the outer `Sprintf`. The change removes the intermediate string; it does not alter nil handling, types, or formatting.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 388
+ },
+ {
+  "repo": "indexmap-rs/indexmap",
+  "sha": "7e64de13957ba85df295b3167b4f9dd0ea73d264",
+  "parent": "43b322ec6e66103eee0dbd598dcaf4a159f139b3",
+  "date": "2024-02-28",
+  "kind": "refactor",
+  "title": "Simplify `cautious_capacity` since `Bucket` is never a ZST",
+  "files": [
+   "src/serde.rs"
+  ],
+  "size": 12,
+  "language": "Rust",
+  "bug": false,
+  "why": "No input goes wrong: `Bucket<K, V>` always contains its saved, non-zero-sized hash, so its size cannot be zero even when `K` and `V` are zero-sized types; the division remains safe on supported platforms.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 380
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "ae3c9cada22339d04883912c2711656b3787ac22",
+  "parent": "bb56123720c1426c44b2ba627ab43213ca63b572",
+  "date": "2026-10-31",
+  "kind": "fix",
+  "title": "Fix route_from when only the base URI has a query (#623)",
+  "files": [
+   "lib/addressable/uri.rb"
+  ],
+  "size": 13,
+  "language": "Ruby",
+  "bug": true,
+  "why": "When the target and base have the same path but different queries, and the target has no query, the new code returns an empty relative URI. Resolving it inherits the base’s query, so it no longer identifies the target. Previously, the route included the target path to prevent that inheritance.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "require \"addressable/uri\"\n\nbase = Addressable::URI.parse(\"http://example.com/foo?x\")\ntarget = Addressable::URI.parse(\"http://example.com/foo\")\n\nputs base.merge(target.route_from(base))\n",
+    "imports": ""
+   },
+   "old": "foo",
+   "new": "(nothing printed)",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 535,
+  "caught": true
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "ee22f105906e502d77b9375e36b7ca55aaabe3b7",
+  "parent": "eacc34f55d32d90777605e535cab82e81087f69e",
+  "date": "2024-09-03",
+  "kind": "fix",
+  "title": "Fix loading of .rb locale files when load_path is not a string, eg it is a Pathname",
+  "files": [
+   "lib/i18n/backend/base.rb"
+  ],
+  "size": 2,
+  "language": "Ruby",
+  "bug": true,
+  "why": "Passing a `Pathname` to `load_translations` worked before because `IO.read` and `File.extname` accept path-like objects and the old code converted the filename to a string for `eval`. Now `eval` receives the `Pathname` directly and raises a `TypeError` instead of loading the translations.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "require 'i18n'\nrequire 'pathname'\nrequire 'tempfile'\n\nTempfile.create(['en', '.rb']) do |file|\n  file.write('{ en: { foo: \"bar\" } }')\n  file.flush\n\n  I18n.backend.load_translations(Pathname.new(file.path))\n  puts I18n.t(:foo, locale: :en)\nend\n",
+    "imports": ""
+   },
+   "old": "bar",
+   "new": "TypeError: no implicit conversion of Pathname into String",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 517,
+  "caught": true
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "118acb619ea8ad6a8dbcd829edda9d4e1c0f3dcf",
+  "parent": "ea6d5bae43ada574e650814690ffa3622416daa6",
+  "date": "2026-09-28",
+  "kind": "fix",
+  "title": "Fix attribute equals and hashcode to exclude internal (transient) data attributes",
+  "files": [
+   "src/main/java/org/jsoup/nodes/Attributes.java"
+  ],
+  "size": 39,
+  "language": "Java",
+  "bug": true,
+  "why": "Two `Attributes` instances containing the same keys and values in different insertion orders compare equal, but the new order-sensitive hash code can give them different hashes, breaking the `equals`/`hashCode` contract for ordinary inputs.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import org.jsoup.nodes.Attributes;\n\npublic class AstaScript {\n    public static void main(String[] args) {\n        Attributes first = new Attributes();\n        first.add(\"a\", \"1\");\n        first.add(\"b\", \"2\");\n\n        Attributes second = new Attributes();\n        second.add(\"b\", \"2\");\n        second.add(\"a\", \"1\");\n\n        System.out.println(first.equals(second) + \" \" + (first.hashCode() == second.hashCode()));\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "true true",
+   "new": "true false",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 625,
+  "caught": true,
+  "note": "Caught, a close call. The fix is mostly about internal attributes, but it also made the hash independent of the order and has a test of its own for that. That's the difference Asta shows."
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "aa264e394b66af6c2c4d8d4e2774d0b5bb8f9285",
+  "parent": "a960fc2100f3a6a99f0e8a050979c73670e3982f",
+  "date": "2024-01-22",
+  "kind": "fix",
+  "title": "Fix DST issue in getOverlappingDaysInIntervals",
+  "files": [
+   "src/_lib/getTimezoneOffsetInMilliseconds/index.ts",
+   "src/getOverlappingDaysInIntervals/index.ts",
+   "src/getOverlappingDaysInIntervals/test.ts"
+  ],
+  "size": 125,
+  "language": "TypeScript",
+  "bug": true,
+  "why": "In a DST-observing timezone, an overlap spanning the spring-forward transition can have a different elapsed duration than its local-clock duration. For example, March 9 at 12:00 to March 10 at 12:30 in New York returns 2 before and 1 after.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import { getOverlappingDaysInIntervals } from \"./src/getOverlappingDaysInIntervals/index.ts\";\n\nprocess.env.TZ = \"America/New_York\";\nconst start = new Date(2024, 2, 9, 12, 0);\nconst end = new Date(2024, 2, 10, 12, 30);\nconsole.log(\n  getOverlappingDaysInIntervals(\n    { start, end },\n    { start, end },\n  ),\n);\n",
+    "imports": ""
+   },
+   "old": "2",
+   "new": "1",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 692,
+  "caught": true
+ },
+ {
+  "repo": "indexmap-rs/indexmap",
+  "sha": "c067355e1ca5ec39348f42dcee582d4f222c3295",
+  "parent": "fdf7e1738b3b53869bdc15d666f9b81961041825",
+  "date": "2026-09-04",
+  "kind": "fix",
+  "title": "Fix item hygiene in user macros",
+  "files": [
+   "src/macros.rs"
+  ],
+  "size": 60,
+  "language": "Rust",
+  "bug": true,
+  "why": "In `indexmap! { CAP => 7 }`, the new block-scoped `const CAP` can shadow a caller’s `CAP` in the key expression, so the map gets the entry-count (`1`) instead of the caller’s key. The same issue applies to the other macros’ expressions; it does not depend on a particular platform.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "fn main() {\n    #[allow(non_snake_case)]\n    let CAP = \"user key\";\n    let map = indexmap::indexmap! { CAP => 7 };\n    println!(\"{:?}\", map);\n}\n",
+    "imports": ""
+   },
+   "old": "{\"user key\": 7}",
+   "new": "{1: 7}",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 626,
+  "caught": true
+ },
+ {
+  "repo": "npm/node-semver",
+  "sha": "9c8692ae05416e9dbe88d95ffe2b80e6964550fe",
+  "parent": "8640bd68f1653e504b53e9be4030eccdfe4c307a",
+  "date": "2026-06-19",
+  "kind": "fix",
+  "title": "fix: include prereleases in tilde range lower bound with includePrerelease (#878)",
+  "files": [
+   "classes/range.js"
+  ],
+  "size": 8,
+  "language": "JavaScript",
+  "bug": true,
+  "why": "With `{ includePrerelease: true }`, `satisfies('1.2.0-alpha', '~1.2', ...)` changes from `true` to `false`: the removed `-0` made the tilde range’s lower bound `>=1.2.0`, which excludes prereleases of `1.2.0`.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import semver from './index.js'\n\nconsole.log(semver.satisfies('1.2.0-alpha', '~1.2', { includePrerelease: true }))\n",
+    "imports": ""
+   },
+   "old": "true",
+   "new": "false",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 712,
+  "caught": true
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "0ca5fa89e37c973dfbabb3697bd01b8f9cd25b30",
+  "parent": "33059e108e11596d648cc14741305f0ceae70da3",
+  "date": "2026-12-18",
+  "kind": "fix",
+  "title": "[Fix] `parse`: keep input order when plain and `[]` values share a key",
+  "files": [
+   "lib/parse.js"
+  ],
+  "size": 123,
+  "language": "JavaScript",
+  "bug": true,
+  "why": "`a[]=x&a=y&a[]=z` now parses as `{\"a\":[\"x\",\"z\",\"y\"]}` instead of preserving the input order as `{\"a\":[\"x\",\"y\",\"z\"]}`.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import parse from './lib/parse.js';\n\nconsole.log(JSON.stringify(parse('a[]=x&a=y&a[]=z')));\n",
+    "imports": ""
+   },
+   "old": "{\"a\":[\"x\",\"y\",\"z\"]}",
+   "new": "{\"a\":[\"x\",\"z\",\"y\"]}",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 695,
+  "caught": true
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "3e989adaaf2390d822c459e8e23b397d58d86504",
+  "parent": "96d160df90016066d04d493d1d69639474ba4f20",
+  "date": "2025-06-14",
+  "kind": "refactor",
+  "title": "Optimized pack_unpack.c reuse key length",
+  "files": [
+   "src/pack_unpack.c"
+  ],
+  "size": 8,
+  "language": "C++",
+  "bug": false,
+  "why": "No input gets a wrong result from this change. For ordinary C-string keys, `key_len` is `strlen(key)`, so the new length-aware lookup and insertion use the same key bytes as before. For explicitly length-delimited packed keys, the new insertion preserves the supplied length instead of truncating at an embedded NUL. Unpacking still uses C-string keys, and its lookup and key-set lengths remain `strlen(key)`.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "Packing an object key with an embedded NUL and an explicit length now preserves the full key; before, the setter treated it as a C string and truncated it at the NUL. The serialized object therefore differs on any supported platform.",
+    "verdict": "DELIBERATE",
+    "why": "The `s#` format supplies an explicit key length, and the change deliberately uses that length when inserting the key, so preserving the embedded NUL is the intended behavior.",
+    "quote": "Optimized pack_unpack.c reuse key length",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "#include <jansson.h>\n#include <cstdio>\n#include <cstdlib>\n\nint main() {\n    const char key[] = {'a', '\\0', 'b'};\n    json_t *object = json_pack(\"{s#:i}\", key, 3, 7);\n    char *serialized = json_dumps(object, JSON_COMPACT);\n    std::puts(serialized);\n    std::free(serialized);\n    json_decref(object);\n}\n",
+      "imports": ""
+     },
+     "old": "{\"a\":7}",
+     "new": "{\"a\\u0000b\":7}",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 4,
+  "seconds": 571
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "9426bd2ae35da808016ec85645999185cab0a6b4",
+  "parent": "4a0eda539545d7f814c00ac18325ef64069c717a",
+  "date": "2026-06-01",
+  "kind": "refactor",
+  "title": "XPath: Extract string_value implementation for elements (#728)",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 63,
+  "language": "C++",
+  "bug": false,
+  "why": "The refactor uses internal node pointers instead of public `xml_node` accessors, but the traversal and node-type checks are equivalent. Where a node’s value pointer is null, the old code sees an empty string and the new code skips appending it; appending an empty string has no effect. A non-null pointer to an empty string likewise contributes nothing. No input, supported platform, or library version changes the resulting string.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 537
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "75e82b74afd76cfe05c9406fed51953fc019013b",
+  "parent": "6cd764b089622ef7e667afd198413a3796f342aa",
+  "date": "2026-11-12",
+  "kind": "refactor",
+  "title": "Extract a label value that contains a dot where it's delimited (#692)",
+  "files": [
+   "lib/addressable/template.rb"
+  ],
+  "size": 81,
+  "language": "Ruby",
+  "bug": false,
+  "why": "The new dot handling is limited to label expressions with a single, unexploded variable and boundaries that make the value’s end unambiguous. I don’t see a changed input that now produces a wrong result, crashes, or hangs; no Ruby version or platform dependency is apparent.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "require \"addressable/template\"\n\nputs Addressable::Template.new(\"/f{.ext}\").extract(\"/f.tar.gz\").inspect\n",
+    "imports": ""
+   },
+   "old": "nil",
+   "new": "{\"ext\" => \"tar.gz\"}",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 4,
+  "seconds": 538
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "ebd6118922a99053e0e032cc9d7b02eb5e53baff",
+  "parent": "75e82b74afd76cfe05c9406fed51953fc019013b",
+  "date": "2026-11-12",
+  "kind": "refactor",
+  "title": "Raise InvalidTemplateError in #match and #extract for malformed templates (#693)",
+  "files": [
+   "lib/addressable/template.rb"
+  ],
+  "size": 15,
+  "language": "Ruby",
+  "bug": false,
+  "why": "The behavioral additions validate the template grammar in `match` and `partial_expand`; `extract` inherits that check through `match`. Malformed templates now raise the documented `InvalidTemplateError`, while valid templates retain their existing results. The Gemfile condition only omits the optional `idn-ruby` dependency when `IDNA_MODE` is exactly `\"pure\"`.",
+  "rounds": 1,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 3,
+  "seconds": 371
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "80bf019bae6d60ddf3325678ea5278cfc3fe002c",
+  "parent": "25badf928ab057a35a9b9a73907c8ee8db5083ab",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "fix(to-json-schema): convert isoDateTime and isoTime to patterns (#1792)",
+  "files": [
+   "packages/to-json-schema/src/converters/convertAction/convertAction.ts"
+  ],
+  "size": 13,
+  "language": "TypeScript",
+  "bug": true,
+  "why": "`isoDateTimeSecond()` is still a Valibot action, but it was removed from the converter’s `Action` union and from the switch cases. Converting `pipe(string(), isoDateTimeSecond())` therefore drops its constraint in the generated JSON Schema; inputs Valibot rejects can pass a consumer that checks only that schema.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "import * as v from './library/src/index.ts';\nimport { toJsonSchema } from './packages/to-json-schema/src/index.ts';\n\nconst schema = v.pipe(v.string(), v.isoDateTimeSecond());\nconsole.log(JSON.stringify(toJsonSchema(schema)));\n",
+    "imports": ""
+   },
+   "old": "{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-(?:0[1-9]|1[0-2])-(?:[12]\\\\d|0[1-9]|3[01])[T ](?:0\\\\d|1\\\\d|2[0-3])(?::[0-5]\\\\d){2}$\",\"$schema\":\"http://json-schema.org/draft-07/schema#\"}",
+   "new": "Error: The \"iso_date_time_second\" action cannot be converted to JSON Schema.",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 937,
+  "caught": true,
+  "note": "Caught, a close call. The title is about two other actions, but adding isoDateTimeSecond is in the fix's changelog and has a test."
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "a497d9b88402648874a9bedcdb218a8580cec40c",
+  "parent": "31de552386e2ee53964fd5a6f70ddd591caab3d8",
+  "date": "2026-11-24",
+  "kind": "fix",
+  "title": "fix: reject empty complex values during validation (#1504)",
+  "files": [
+   "include/CLI/TypeTools.hpp"
+  ],
+  "size": 3,
+  "language": "C++",
+  "bug": true,
+  "why": "Passing an empty string to `TypeValidator<std::complex<double>>` previously returned a parse failure. Now the complex overload reaches `str1.back()` on an empty string, violating its precondition and causing undefined behavior; depending on the standard library and build, that can crash or otherwise misbehave.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "#include <CLI/CLI.hpp>\n#include <complex>\n#include <iostream>\n#include <string>\n\nint main() {\n    CLI::TypeValidator<std::complex<double>> validator;\n    std::string input;\n    std::cout << (validator(input).empty() ? \"accepted\" : \"rejected\") << '\\n';\n}\n",
+    "imports": ""
+   },
+   "old": "rejected",
+   "new": "SIGABRT: raits, _Alloc>::back() [with _CharT = char; _Traits = std::char_traits<char>; _Alloc = std::allocator<char>; reference = char&]: Assertion '!empty()' failed.\ntimeout: the monitored command dumped core",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 815,
+  "caught": true
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "20965719167a46ba203264b7168f02c8015d34fe",
+  "parent": "718bd5fd3f78802fbaffa6dd045c5856cfa0f8f9",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix a stray colon in the a_year unit of luo and the a_week unit of tzm_Latn",
+  "files": [
+   "src/Carbon/Lang/luo.php",
+   "src/Carbon/Lang/tzm_Latn.php"
+  ],
+  "size": 4,
+  "language": "PHP",
+  "bug": true,
+  "why": "Translating `a_year` in Luo or `a_week` in Tzm Latn now leaves the newly added `:higni` or `:imalass` placeholder literal: neither is a supplied replacement parameter. For example, `a_year` with count 1 changes from `higni 1` to `:higni 1`; `a_week` with count 1 changes from `imalass` to `:imalass`.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "<?php\nuse Carbon\\Carbon;\n\nCarbon::setLocale('luo');\necho Carbon::getTranslator()->trans('a_year', ['count' => 1]);\n",
+    "imports": ""
+   },
+   "old": "higni :1",
+   "new": ":higni :1",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 658,
+  "caught": true
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "885c938ac76eb1e1abd17ed6ec23c617507b8ddf",
+  "parent": "ae61352b29fb6d8e93eb98365df40648f1fa6f1e",
+  "date": "2026-11-18",
+  "kind": "fix",
+  "title": "Avoid overflow in jansson_version_cmp",
+  "files": [
+   "src/version.c"
+  ],
+  "size": 15,
+  "language": "C++",
+  "bug": true,
+  "why": "For Jansson 2.15.1, comparing against 0.0.0 used to return `1`, but now returns `2`. Callers that rely on the `-1`/`0`/`1` result get a wrong value. Also, subtracting `INT_MIN` from a positive version component can overflow; the old comparisons handled that input without overflow.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include <jansson.h>\n#include <stdio.h>\n\nint main() {\n    printf(\"%d\\n\", jansson_version_cmp(0, 0, 0));\n}\n",
+    "imports": ""
+   },
+   "old": "1",
+   "new": "2",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 728,
+  "caught": true
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "3e9ff6d9303cbb22a641e45b2971ead5c4f02d18",
+  "parent": "04e5f958a4d9bc5b63a6a7d3b8e94d0630094d93",
+  "date": "2026-12-11",
+  "kind": "fix",
+  "title": "Fix `CachingStream` returning no data when a read only covers overwritten bytes (#945)",
+  "files": [
+   "src/CachingStream.php"
+  ],
+  "size": 39,
+  "language": "PHP",
+  "bug": true,
+  "why": "When the remote stream returns short, non-empty chunks that are entirely consumed by `skipReadBytes`, `read()` now returns `''` immediately instead of continuing until it has visible data; a one-byte-at-a-time stream containing `abc` therefore returns `''` where it previously returned `c`. No special PHP version or platform is needed.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "<?php\n\nuse GuzzleHttp\\Psr7\\CachingStream;\nuse Psr\\Http\\Message\\StreamInterface;\n\nfinal class OneByteStream implements StreamInterface\n{\n    private string $contents;\n    private int $position = 0;\n\n    public function __construct(string $contents)\n    {\n        $this->contents = $contents;\n    }\n\n    public function __toString(): string\n    {\n        return substr($this->contents, $this->position);\n    }\n\n    public function close(): void\n    {\n    }\n\n    public function detach()\n    {\n        return null;\n    }\n\n    public function getSize(): ?int\n    {\n        return strlen($this->contents);\n    }\n\n    public function tell(): int\n    {\n        return $this->position;\n    }\n\n    public function eof(): bool\n    {\n        return $this->position >= strlen($this->contents);\n    }\n\n    public function isSeekable(): bool\n    {\n        return false;\n    }\n\n    public function seek(int $offset, int $whence = SEEK_SET): void\n    {\n        throw new RuntimeException('Not seekable');\n    }\n\n    public function rewind(): void\n    {\n        $this->seek(0);\n    }\n\n    public function isWritable(): bool\n    {\n        return false;\n    }\n\n    public function write(string $string): int\n    {\n        return 0;\n    }\n\n    public function isReadable(): bool\n    {\n        return true;\n    }\n\n    public function read(int $length): string\n    {\n        if ($length <= 0 || $this->eof()) {\n            return '';\n        }\n\n        $data = substr($this->contents, $this->position, 1);\n        $this->position++;\n\n        return $data;\n    }\n\n    public function getContents(): string\n    {\n        $data = substr($this->contents, $this->position);\n        $this->position = strlen($this->contents);\n\n        return $data;\n    }\n\n    public function getMetadata($key = null)\n    {\n        return null;\n    }\n}\n\n$stream = new CachingStream(new OneByteStream('abc'));\n$stream->write('XY');\n$stream->seek(2);\n\necho var_export($stream->read(1), true);\n",
+    "imports": ""
+   },
+   "old": "'c'",
+   "new": "''",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 756,
+  "caught": true
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "71418cc5c971346e009e2d76084cb569ced3add9",
+  "parent": "29b39bed6f663af482ea2d8bb3b91c7f3954196b",
+  "date": "2026-06-13",
+  "kind": "fix",
+  "title": "Fix xml_parse_result::encoding for empty document load",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 7,
+  "language": "C++",
+  "bug": true,
+  "why": "With an empty buffer and an explicitly supplied encoding such as UTF-16LE, the old code returned that encoding in `xml_parse_result::encoding`. The new early return leaves the result’s default encoding instead, so callers get the wrong encoding value.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include \"pugixml.hpp\"\n#include <iostream>\n\nint main()\n{\n    pugi::xml_document doc;\n    pugi::xml_parse_result result =\n        doc.load_buffer(\"\", 0, pugi::parse_default, pugi::encoding_utf16_le);\n\n    std::cout << (result.encoding == pugi::encoding_utf16_le) << '\\n';\n}\n",
+    "imports": ""
+   },
+   "old": "1",
+   "new": "0",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 714,
+  "caught": true
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "70ac0e02e5fb2fa843fddb965f926782d4b88e46",
+  "parent": "6004cfbb80fc4491675710e8709794bfbdf70b23",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "Fix array class name handling in ToStringStyle.appendToString()",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 76,
+  "language": "Java",
+  "bug": true,
+  "why": "With class names enabled and a short array class name, the formatted input `int[][x=1]` contains `[` in the class name before the content delimiter. `appendToString` now starts at that first bracket, so it includes part of the class name in the appended content; previously it skipped the array-class brackets.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import org.apache.commons.lang3.builder.StandardToStringStyle;\nimport org.apache.commons.lang3.builder.ToStringBuilder;\n\npublic class AstaScript {\n    public static void main(String[] args) {\n        StandardToStringStyle style = new StandardToStringStyle();\n        style.setUseClassName(true);\n        style.setUseShortClassName(true);\n        style.setUseIdentityHashCode(false);\n\n        String source = new ToStringBuilder(new int[0], style)\n                .append(\"x\", 1)\n                .toString();\n\n        System.out.println(new ToStringBuilder(new Object(), style)\n                .appendToString(source)\n                .toString());\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "Object[x=1]",
+   "new": "Object[][x=1]",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 871,
+  "caught": true
+ },
+ {
+  "repo": "npm/node-semver",
+  "sha": "e583226b165edd6530502cf731eda334527af6fe",
+  "parent": "6b77aa84a648a4b54ea32a21e6db60ebd54d5040",
+  "date": "2026-06-09",
+  "kind": "fix",
+  "title": "fix: reject numeric segments after x-ranges",
+  "files": [
+   "classes/range.js"
+  ],
+  "size": 9,
+  "language": "JavaScript",
+  "bug": true,
+  "why": "`validRange('x.1')` used to reject the malformed X-range and return `null`; without the ordering check, it is treated as `*`, matching any version.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import semver from './index.js'\n\nconsole.log(semver.validRange('x.1'))\n",
+    "imports": ""
+   },
+   "old": "null",
+   "new": "*",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 958,
+  "caught": true
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "ef4933f197829f8b6689e83ac82159400cd88901",
+  "parent": "57061a26d18bc278d09168aebfc4f46126268344",
+  "date": "2026-09-27",
+  "kind": "fix",
+  "title": "Fix PropertyChain.IsChildChainOf for sibling chains that share a name prefix",
+  "files": [
+   "src/FluentValidation/Internal/PropertyChain.cs"
+  ],
+  "size": 12,
+  "language": "C#",
+  "bug": true,
+  "why": "For a chain containing `Foobar` and a parent chain containing `Foo`, the new string-prefix check returns `true`; the old member-by-member check returned `false` because the member names differ.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "using System;\nusing FluentValidation.Internal;\n\nvar child = new PropertyChain();\nchild.Add(\"Foobar\");\n\nvar parent = new PropertyChain();\nparent.Add(\"Foo\");\n\nConsole.WriteLine(child.IsChildChainOf(parent));\n",
+    "imports": ""
+   },
+   "old": "False",
+   "new": "True",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 751,
+  "caught": true
+ },
+ {
+  "repo": "sporkmonger/addressable",
+  "sha": "c87f768f22ab00376ed2f8cb106f59c9d0652d3a",
+  "parent": "0d7e9b259fb0940d1a85064b04f678a7984409a5",
+  "date": "2026-04-04",
+  "kind": "fix",
+  "title": "Fix a ReDoS vulnerability in URI template matching",
+  "files": [
+   "lib/addressable/template.rb",
+   "lib/addressable/version.rb"
+  ],
+  "size": 10,
+  "language": "Ruby",
+  "bug": true,
+  "why": "A user reporting or packaging this version gets `2.8.9` instead of `2.8.10`; for example, a dependency requiring `addressable >= 2.8.10` now rejects it on every platform.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "require 'addressable'\nrequire 'rubygems'\n\nrequirement = Gem::Requirement.new('>= 2.8.10')\nputs requirement.satisfied_by?(Gem::Version.new(Addressable::VERSION::STRING))\n",
+    "imports": ""
+   },
+   "old": "true",
+   "new": "false",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 675,
+  "caught": false,
+  "note": "Miss. The real defect is a pattern that can take forever. Asta only noticed that the version number went back."
+ },
+ {
+  "repo": "apache/commons-lang",
+  "sha": "525d58b46544172b0d88547884905db094c2917e",
+  "parent": "5c99c81dd3bc4cb0329a8851bb348c1bb51f3683",
+  "date": "2026-12-20",
+  "kind": "fix",
+  "title": "Fix invalid JSON for non-finite floating-point values in JSON_STYLE",
+  "files": [
+   "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+  ],
+  "size": 37,
+  "language": "Java",
+  "bug": true,
+  "why": "Appending a non-finite `double` or `float` to `JSON_STYLE` now emits an unquoted `NaN`, `Infinity`, or `-Infinity`, which is not valid JSON. The removed overrides previously quoted primitive values, and the removed check in `appendDetail(Object)` did the same for boxed values.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import org.apache.commons.lang3.builder.ToStringBuilder;\nimport org.apache.commons.lang3.builder.ToStringStyle;\n\npublic class AstaScript {\n    public static void main(String[] args) {\n        Double boxed = Double.NaN;\n        System.out.println(new ToStringBuilder(new Object(), ToStringStyle.JSON_STYLE)\n                .append(\"primitiveDouble\", Double.NaN)\n                .append(\"primitiveFloat\", Float.POSITIVE_INFINITY)\n                .append(\"boxedDouble\", (Object) boxed)\n                .toString());\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "{\"primitiveDouble\":\"NaN\",\"primitiveFloat\":\"Infinity\",\"boxedDouble\":\"NaN\"}",
+   "new": "{\"primitiveDouble\":NaN,\"primitiveFloat\":Infinity,\"boxedDouble\":NaN}",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 871,
+  "caught": true
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "071a36c2a57244f2e70369bfc69889fda2a1f60f",
+  "parent": "57fec25025704dd4862b857a60fe012b9efa0af1",
+  "date": "2026-07-04",
+  "kind": "fix",
+  "title": "fix: bound array and inline table nesting depth to prevent stack-overflow DoS (#1092)",
+  "files": [
+   "unstable/parser.go"
+  ],
+  "size": 36,
+  "language": "Go",
+  "bug": true,
+  "why": "A TOML value with millions of nested arrays (for example, `x = [[[...0...]]]`) used to return a parser error at depth 10,000; now parsing recurses without a limit and can fatally overflow the goroutine stack instead.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\n\t\"github.com/pelletier/go-toml/v2/unstable\"\n)\n\nfunc main() {\n\tconst depth = 10_000_000\n\tinput := \"x = \" + strings.Repeat(\"[\", depth) + \"0\" + strings.Repeat(\"]\", depth)\n\n\tvar p unstable.Parser\n\tp.Reset([]byte(input))\n\tfor p.NextExpression() {\n\t}\n\tfmt.Println(p.Error())\n}\n",
+    "imports": ""
+   },
+   "old": "arrays and inline tables are nested more than the maximum of 10000 levels deep",
+   "new": "fatal error: stack overflow",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "A value nested 10,001 arrays deep used to return a parser error; it now parses successfully. With sufficiently deeper input, the removed limit also lets recursive parsing exhaust the goroutine stack and crash the process.",
+    "verdict": "SENSELESS",
+    "why": "The script shows only that a 10,001-level value now parses successfully; it does not show a wrong result, crash, or hang. The alleged stack exhaustion is not demonstrated.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\n\t\"github.com/pelletier/go-toml/v2/unstable\"\n)\n\nfunc main() {\n\tconst depth = 10001\n\tinput := []byte(\"x = \" + strings.Repeat(\"[\", depth) + \"0\" + strings.Repeat(\"]\", depth))\n\n\tvar p unstable.Parser\n\tp.Reset(input)\n\tfor p.NextExpression() {\n\t}\n\tfmt.Println(p.Error())\n}\n",
+      "imports": ""
+     },
+     "old": "arrays and inline tables are nested more than the maximum of 10000 levels deep",
+     "new": "<nil>",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 916,
+  "caught": true
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "e013a017769b44ecf33a41bb85c8696f24783f3a",
+  "parent": "7af76d9f19c12368056de6a22671cfa535c21bd2",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix the month names of Somali and the day names of Bislama",
+  "files": [
+   "src/Carbon/Lang/bi_VU.php",
+   "src/Carbon/Lang/so.php"
+  ],
+  "size": 8,
+  "language": "PHP",
+  "bug": true,
+  "why": "In `so.php`, removing March leaves `months` with 11 entries. Because `array_replace_recursive` merges it with English’s 12-entry array, March becomes “Abriil” and later month names shift; December falls back to English. In `bi_VU.php`, the six weekday entries leave Saturday inherited from English, so Saturday changes from “sarede” to “Saturday”.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "<?php\nuse Carbon\\Carbon;\n\necho Carbon::create(2024, 3, 1)->locale('so')->isoFormat('MMMM');\n",
+    "imports": ""
+   },
+   "old": "Maarso",
+   "new": "Abriil",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 574,
+  "caught": true
+ },
+ {
+  "repo": "jhy/jsoup",
+  "sha": "1eb02ea3948ea7bc2aaac4019f615736f266828f",
+  "parent": "6d8d487efc573b132df4e12b94f0f0eea1d31451",
+  "date": "2026-09-21",
+  "kind": "fix",
+  "title": "Fix template parse for EOF and forms (#2615)",
+  "files": [
+   "src/main/java/org/jsoup/parser/HtmlTreeBuilder.java",
+   "src/main/java/org/jsoup/parser/HtmlTreeBuilderState.java"
+  ],
+  "size": 49,
+  "language": "Java",
+  "bug": true,
+  "why": "Parsing an unclosed table such as `<table>` used to record an EOF parse error via `InBody`; the new `InTable` EOF branch stops without recording it unless the current element is `html`. Callers inspecting `Parser.getErrors()` now get a different result.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import org.jsoup.Jsoup;\nimport org.jsoup.parser.Parser;\n\npublic class AstaScript {\n    public static void main(String[] args) {\n        Parser parser = Parser.htmlParser().setTrackErrors(10);\n        Jsoup.parse(\"<table>\", \"\", parser);\n        System.out.println(parser.getErrors().size());\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "1",
+   "new": "0",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 865,
+  "caught": false,
+  "note": "Counted as a miss. It found the right line, the end of the file inside a table, but only shows that an error is no longer recorded. The fix is about templates that stay open."
+ },
+ {
+  "repo": "zeux/pugixml",
+  "sha": "532c028fb48dd039280df12391ceb8fc40d9a006",
+  "parent": "c1faf38e622e400b3b29f105725a60603adf8a0d",
+  "date": "2026-05-16",
+  "kind": "fix",
+  "title": "Fix an edge case when copying xpath_variable_set",
+  "files": [
+   "src/pugixml.cpp"
+  ],
+  "size": 8,
+  "language": "C++",
+  "bug": true,
+  "why": "Copying a variable set containing an unset string variable passes its null value to `xpath_variable_string::set`; the old code skipped that call. If the setter rejects or dereferences null, copying now fails or crashes.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "#include \"pugixml.hpp\"\n#include <iostream>\n\nint main()\n{\n    pugi::xpath_variable_set source;\n    source.add(\"x\", pugi::xpath_type_string);\n\n    pugi::xpath_variable_set copy(source);\n    std::cout << pugi::xpath_query(\"$x\", &copy)\n                     .evaluate_string(pugi::xml_node()).c_str();\n}\n",
+    "imports": ""
+   },
+   "old": "(nothing printed)",
+   "new": "SIGABRT: asta-script: src/pugixml.cpp:244: size_t pugi::impl::{anonymous}::strlength(const pugi::char_t*): Assertion `s' failed.\ntimeout: the monitored command dumped core",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 714,
+  "caught": true
+ },
+ {
+  "repo": "guzzle/psr7",
+  "sha": "80a10ee7799616d3a547b5df2a814f5cb5fe9530",
+  "parent": "0bfc04682e560c6ac0f7ccb8aefb64fca9b03566",
+  "date": "2026-12-06",
+  "kind": "fix",
+  "title": "Fix `Utils::caselessRemove()` removing keys that are only numerically equal (#941)",
+  "files": [
+   "src/Utils.php"
+  ],
+  "size": 2,
+  "language": "PHP",
+  "bug": true,
+  "why": "With `$keys = ['1']` and data containing key `'01'`, the old strict comparison keeps `'01'`, but the new loose comparison treats the numeric strings `'01'` and `'1'` as equal and removes it. This occurs on supported PHP versions.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "<?php\nuse GuzzleHttp\\Psr7\\Utils;\n\necho json_encode(Utils::caselessRemove(['1'], ['01' => 'keep', '1' => 'remove']));\n",
+    "imports": ""
+   },
+   "old": "{\"01\":\"keep\"}",
+   "new": "[]",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 755,
+  "caught": true
+ },
+ {
+  "repo": "date-fns/date-fns",
+  "sha": "7bb4d97e60c5988f46b149646186e54df8898675",
+  "parent": "2baf3651b3917258cb7ba4de4a8b2bbd1d0b4a70",
+  "date": "2026-05-19",
+  "kind": "refactor",
+  "title": "(tz): Use internal date inside TZDate",
+  "files": [
+   "src/index.ts"
+  ],
+  "size": 7,
+  "language": "TypeScript",
+  "bug": true,
+  "why": "After construction, inherited `Date` setters such as `setUTCDate` change the `TZDate` but not its new `internal` copy. `getDate()` then returns the stale day; before, it read the mutated `TZDate`.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "import { TZDate } from \"./src/index.ts\";\n\nconst date = new TZDate(\"America/New_York\");\nconst before = date.getDate();\nconst target = before === 1 ? 2 : 1;\ndate.setUTCDate(target);\nconsole.log(date.getDate() === target);\n",
+    "imports": ""
+   },
+   "old": "true",
+   "new": "false",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 941,
+  "false_alarm": true,
+  "note": "Counted as a false alarm. True, setUTCDate no longer reaches getDate, but the class was a few hours old and not released."
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "328dc254b41ecf415e81d59716a4dee764b3b95f",
+  "parent": "289058b3ab334f0a9275d184b15a2b554d9665dd",
+  "date": "2026-12-18",
+  "kind": "refactor",
+  "title": "Simplify yyjson_locate_pos counting loop without lookahead",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 41,
+  "language": "C++",
+  "bug": true,
+  "why": "For malformed UTF-8 `E2 80 41`, the new code counts `80` as a continuation even though the sequence is invalid, so `yyjson_locate_pos` reports 2 characters instead of the previous 3.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include <cstdio>\n#include <cstddef>\n#include \"yyjson.h\"\n\nint main() {\n    const char input[] = {static_cast<char>(0xE2), static_cast<char>(0x80), 'A'};\n    std::size_t line, col, chr;\n    yyjson_locate_pos(input, sizeof(input), sizeof(input), &line, &col, &chr);\n    std::printf(\"%zu %zu %zu\\n\", line, col, chr);\n}\n",
+    "imports": ""
+   },
+   "old": "1 4 3",
+   "new": "1 3 2",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 1101,
+  "false_alarm": true,
+  "note": "False alarm. True, but only for the character count in text that isn't valid UTF-8."
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "591543747293a2af32ce5170aeaaebd9dbebaa5d",
+  "parent": "d33e9b780af3ba694a3eda3dcb49fd3a7c52f50b",
+  "date": "2026-01-06",
+  "kind": "refactor",
+  "title": "Refactor Markdown path computation and update NavButtons props",
+  "files": [
+   "website/src/components/DocsLayout.tsx",
+   "website/src/icons/MarkdownIcon.tsx"
+  ],
+  "size": 29,
+  "language": "TypeScript",
+  "bug": true,
+  "why": "`/guides/parse` and `/guides/advanced/arrays/` had Markdown links before, but the new regex rejects both because it requires exactly two path segments and a trailing slash. The “View as Markdown” button is therefore missing on those pages.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 11,
+  "seconds": 1153,
+  "false_alarm": true,
+  "note": "False alarm, and wrong. The website has no pages with those addresses."
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "24a88d91f4f44aeff58b0ae0c3fe4ff6be559522",
+  "parent": "4fa080f70b6768d30e2fcf58ab5a9de162d5f8fd",
+  "date": "2026-11-24",
+  "kind": "fix",
+  "title": "fix: keep option values independent of C++ locale (#1480)",
+  "files": [
+   "include/CLI/TypeTools.hpp",
+   "include/CLI/impl/TypeTools_inl.hpp"
+  ],
+  "size": 33,
+  "language": "C++",
+  "bug": true,
+  "why": "With a custom C++ global locale whose decimal separator is a comma, floating-point strings produced by the new streams contain commas; the old `snprintf` formatting used the C locale. For example, `default_val(1.5)` now records and displays `1,5` instead of `1.5`, which can also break later conversion by code expecting the C-locale format.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include <CLI/CLI.hpp>\n#include <iostream>\n#include <locale>\n\nstruct comma_decimal : std::numpunct<char> {\n    char do_decimal_point() const override { return ','; }\n};\n\nint main() {\n    std::locale::global(std::locale(std::locale::classic(), new comma_decimal));\n\n    CLI::App app;\n    double value = 0.0;\n    app.add_option(\"--value\", value)->default_val(1.5);\n\n    std::cout << app.help();\n}\n",
+    "imports": ""
+   },
+   "old": "Usage: [OPTIONS]\n\n\nOPTIONS:\n  -h,     --help              Print this help message and exit\n          --value FLOAT [1.5]",
+   "new": "Usage: [OPTIONS]\n\n\nOPTIONS:\n  -h,     --help              Print this help message and exit\n          --value FLOAT [1,5]",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 962,
+  "caught": true,
+  "note": "Caught, a close call. The title's example is the sum of several values, and Asta shows the default value. The fix changed both and tests both."
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "a8ca6ac3e7f35da9448a28e0ab84ae914cca4fb1",
+  "parent": "82348e50e1d4a74ae9b93d29b4a10a7118c81286",
+  "date": "2026-11-03",
+  "kind": "fix",
+  "title": "Fix OverflowException in IsInEnum for ulong flags enums",
+  "files": [
+   "src/FluentValidation/Validators/EnumValidator.cs"
+  ],
+  "size": 4,
+  "language": "C#",
+  "bug": true,
+  "why": "Validating a `[Flags]` enum with an underlying `ulong` value above `long.MaxValue` now throws `OverflowException` when that value is enumerated; before, its bits were reinterpreted and validation returned `true`. This does not require a particular platform or version.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "using System;\nusing FluentValidation;\n\nvar validator = new V();\nConsole.WriteLine(validator.Validate(new Model { Value = E.High }).IsValid);\n\n[Flags]\nenum E : ulong { None = 0, Low = 1, High = 1UL << 63 }\n\nsealed class Model {\n\tpublic E Value { get; set; }\n}\n\nsealed class V : AbstractValidator<Model> {\n\tpublic V() {\n\t\tRuleFor(x => x.Value).IsInEnum();\n\t}\n}\n",
+    "imports": ""
+   },
+   "old": "True",
+   "new": "OverflowException: Value was either too large or too small for an Int64.",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 988,
+  "caught": true
+ },
+ {
+  "repo": "akheron/jansson",
+  "sha": "2836d8bde2eca55122d04cc163c6382dedd85a33",
+  "parent": "1eb7a8129766153b5214153a00b1ae0e14e27a41",
+  "date": "2026-06-13",
+  "kind": "fix",
+  "title": "Limit recursion depth in dump, equal and deep copy to prevent stack overflow",
+  "files": [
+   "src/dump.c",
+   "src/value.c"
+  ],
+  "size": 48,
+  "language": "C++",
+  "bug": true,
+  "why": "Dumping a 100,000-level array returns `NULL` before this change when `do_dump` reaches its depth limit; after the limit is removed, the recursive dump can overflow the stack and crash.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now crashes",
+   "case": {
+    "setup": "",
+    "code": "#include <jansson.h>\n#include <cstdio>\n#include <cstdlib>\n#include <cstddef>\n\nstatic json_t *make_chain(std::size_t depth) {\n    json_t *root = json_array();\n    json_t *tail = root;\n\n    for (std::size_t i = 0; i < depth; ++i) {\n        json_t *child = json_array();\n        json_array_append_new(tail, child);\n        tail = child;\n    }\n    return root;\n}\n\nstatic void destroy_chain(json_t *node) {\n    while (json_array_size(node) != 0) {\n        json_t *child = json_array_get(node, 0);\n        json_incref(child);\n        json_array_clear(node);\n        json_decref(node);\n        node = child;\n    }\n    json_decref(node);\n}\n\nint main() {\n    json_t *root = make_chain(100000);\n    char *dump = json_dumps(root, JSON_COMPACT);\n\n    std::printf(\"%d\\n\", dump != nullptr);\n    std::free(dump);\n    destroy_chain(root);\n}\n",
+    "imports": ""
+   },
+   "old": "0",
+   "new": "stack-overflow:  on address 0x (pc 0x bp 0x sp 0x T0)",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "Comparing two separately built arrays nested 100,000 levels now recurses without a depth limit and can overflow the stack; before, equality returned `0` at the depth limit. This uses the public API and needs no special platform.",
+    "verdict": "SENSELESS",
+    "why": "The script completes and prints `1` for the deeply nested equal arrays; it does not show a stack overflow or a wrong result. The claimed crash is not demonstrated.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "#include <cstdio>\n#include <cstdlib>\n#include <jansson.h>\n\nint main() {\n    json_t *a = json_array();\n    json_t *b = json_array();\n\n    for (int i = 0; i < 100000; ++i) {\n        json_t *next_a = json_array();\n        json_t *next_b = json_array();\n        if (!next_a || !next_b ||\n            json_array_append_new(next_a, a) != 0 ||\n            json_array_append_new(next_b, b) != 0)\n            return 1;\n        a = next_a;\n        b = next_b;\n    }\n\n    std::printf(\"%d\\n\", json_equal(a, b));\n    std::fflush(stdout);\n    std::_Exit(0);\n}\n",
+      "imports": ""
+     },
+     "old": "0",
+     "new": "1",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 11,
+  "seconds": 1160,
+  "caught": true
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "653f87d0f4fa58e1153d9fa8f9f19edb833c59fd",
+  "parent": "b3c37780934b60d762982413a79dbca43a566f07",
+  "date": "2026-06-14",
+  "kind": "refactor",
+  "title": "Simplify setTestNow",
+  "files": [
+   "src/Carbon/CarbonInterface.php",
+   "src/Carbon/Factory.php"
+  ],
+  "size": 103,
+  "language": "PHP",
+  "bug": false,
+  "why": "The direct-object example reports UTC 03:00 both before and after, so it doesn’t show the alleged regression. The changed interface documentation also states that `setTestNow()` mocks the moment while using the default timezone as a fallback.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "A caller that invokes the public `Factory::setTestNowWithDefaultTimezone()` method now gets an undefined-method error; the method was removed without a deprecation period, and `Factory.php` still documents it as an available alternative.",
+    "verdict": "RELEASED",
+    "why": "3.11.4, the last release, already gives missing here. Only the unreleased code before this change did something else.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "<?php\n\nuse Carbon\\Factory;\n\necho method_exists(new Factory(), 'setTestNowWithDefaultTimezone') ? 'available' : 'missing';\n",
+      "imports": ""
+     },
+     "old": "available",
+     "new": "missing",
+     "odd": false
+    }
+   },
+   {
+    "claim": "Calling the public `Factory::setTestNowWithDefaultTimezone()` method, which worked before, now fails with an undefined-method error; existing callers get a crash instead of a mocked time.",
+    "verdict": "DELIBERATE",
+    "why": "The method is explicitly removed, and the text says the last release already lacked it, so the script only demonstrates a difference in unreleased code.",
+    "quote": "`setTestNowWithDefaultTimezone` is gone from src/Carbon/Factory.php. Still named in 1 places",
+    "proof": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "",
+      "code": "<?php\nuse Carbon\\Factory;\n\n$factory = new Factory();\n$factory->setTestNowWithDefaultTimezone('2020-01-02 03:04:05');\necho $factory->now()->format('Y-m-d H:i:s');\n",
+      "imports": ""
+     },
+     "old": "2020-01-02 03:04:05",
+     "new": "ReflectionException: Method Carbon\\Carbon::setTestNowWithDefaultTimezone() does not exist in src/Carbon/Factory.php:739",
+     "odd": false
+    }
+   },
+   {
+    "claim": "Calling the public `Factory::setTestNowWithDefaultTimezone()` method with a date object in a timezone different from the PHP default used to succeed; it has been removed, so the same call now fails instead of returning the mocked time.",
+    "verdict": "DELIBERATE",
+    "why": "The method’s removal is the reported change, and the author explicitly says it is gone from `Factory.php`.",
+    "quote": "`setTestNowWithDefaultTimezone` is gone from src/Carbon/Factory.php. Still named in 1 places",
+    "proof": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "",
+      "code": "<?php\n\nuse Carbon\\Factory;\n\ndate_default_timezone_set('UTC');\n\n$factory = new Factory();\n$factory->setTestNowWithDefaultTimezone(\n    new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('Asia/Tokyo')),\n);\n\necho $factory->now()->format('e');\n",
+      "imports": ""
+     },
+     "old": "UTC",
+     "new": "ReflectionException: Method Carbon\\Carbon::setTestNowWithDefaultTimezone() does not exist in src/Carbon/Factory.php:739",
+     "odd": false
+    }
+   },
+   {
+    "claim": "With the default timezone set to UTC, passing `setTestNow()` a date object in `Asia/Tokyo` used to preserve that object’s timezone; now `now()` converts it to UTC, changing both the reported timezone and the displayed hour.",
+    "verdict": "DELIBERATE",
+    "why": "The direct-object example reports UTC 03:00 both before and after, so it doesn’t show the alleged regression. The changed interface documentation also states that `setTestNow()` mocks the moment while using the default timezone as a fallback.",
+    "quote": "“Only the moment is mocked with setTestNow(), the timezone will still be the one passed”",
+    "proof": null
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 8,
+  "seconds": 1383
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "db97b401dcbf999390600f4b8a871cea4c5bc190",
+  "parent": "b1e5e52209fef1812385161115e50775b91a0054",
+  "date": "2026-12-19",
+  "kind": "fix",
+  "title": "Fix incremental read skipping past end on split UTF-8 when YYJSON_DISABLE_UTF8_VALIDATION is enabled",
+  "files": [
+   "src/yyjson.c"
+  ],
+  "size": 6,
+  "language": "C++",
+  "bug": true,
+  "why": "With `YYJSON_DISABLE_UTF8_VALIDATION` enabled, the logical input `\"` + `0xE0` + `\"` and `YYJSON_READ_ALLOW_INVALID_UNICODE` can have its closing quote skipped: the changed code advances three bytes without checking the remaining input length. The script below includes extra allocated bytes after the declared input length to make the result deterministic; before the change it prints `1`, while after it can parse the quote beyond that length and print a different string length. Separately, `cmake_minimum_required(VERSION 3.5...3.31)` uses version-range syntax that requires CMake 3.12, so it breaks configuration on CMake 3.5–3.11.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 11,
+  "seconds": 1492,
+  "caught": true
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "5d997a89b3c9d48729c2b48e552a71dac09542c3",
+  "parent": "596632752b6746a0c1e83a41b22db4d96ef41b5e",
+  "date": "2026-12-15",
+  "kind": "fix",
+  "title": "fix(parser): fix #652",
+  "files": [
+   "parser/parser.go"
+  ],
+  "size": 6,
+  "language": "Go",
+  "bug": true,
+  "why": "Three consecutive backslashes before a newline used to produce a hard line break because the run length is odd; the new check rejects it because the preceding character is also a backslash, so it produces a soft line break instead.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/yuin/goldmark/v2/ast\"\n\t\"github.com/yuin/goldmark/v2/parser\"\n)\n\nfunc main() {\n\tsource := []byte(\"a\\\\\\\\\\\\\\nb\\n\")\n\tdoc := parser.New().Parse(source)\n\t_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {\n\t\tif entering {\n\t\t\tif t, ok := n.(*ast.Text); ok {\n\t\t\t\tif t.HardLineBreak() {\n\t\t\t\t\tfmt.Print(\"hard\")\n\t\t\t\t} else if t.SoftLineBreak() {\n\t\t\t\t\tfmt.Print(\"soft\")\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn ast.WalkContinue, nil\n\t})\n}\n",
+    "imports": ""
+   },
+   "old": "hard",
+   "new": "soft",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1539,
+  "caught": true
+ },
+ {
+  "repo": "FluentValidation/FluentValidation",
+  "sha": "f0d51d2109b04aa35f0119a715ef6ab413765263",
+  "parent": "52e214762a7213bcbaed0f61f6df91d2621f89cc",
+  "date": "2025-01-05",
+  "kind": "refactor",
+  "title": "Use decimal scale to simplify PrecisionScaleValidator (#2295)",
+  "files": [
+   "src/FluentValidation/Validators/PrecisionScaleValidator.cs"
+  ],
+  "size": 89,
+  "language": "C#",
+  "bug": true,
+  "why": "On the project’s `netstandard2.0` target, `decimal.Scale` is not available, so this change does not compile; the previous `decimal.GetBits` implementation did. The supplied tests don’t expose this because they run on a target that provides the property.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1378,
+  "false_alarm": true,
+  "note": "False alarm, and wrong. The project only builds for .NET 8 at that commit, not for netstandard2.0."
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "e7df91677193f1a525757d027c197166e881dec4",
+  "parent": "165663350135b7b3204ef40817ae66ff3a856a31",
+  "date": "2026-10-21",
+  "kind": "refactor",
+  "title": "refactor: return error strings from built-in validators (#1445)",
+  "files": [
+   "include/CLI/ExtraValidators.hpp"
+  ],
+  "size": 26,
+  "language": "C++",
+  "bug": true,
+  "why": "Calling `CLI::IsMember({1, 2})` directly with an empty string used to throw `ValidationError`, rejecting the value. Now it returns that empty string, which signals success. The command-line examples you ran don’t reach the validator: the parser rejects the missing option value first.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include <CLI/CLI.hpp>\n#include <iostream>\n#include <string>\n#include <vector>\n\nint main() {\n    CLI::IsMember check(std::vector<int>{1, 2});\n    std::string value;\n\n    try {\n        const std::string error = check(value);\n        std::cout << (error.empty() ? \"accepted\" : \"rejected\") << '\\n';\n    } catch(const CLI::ValidationError &) {\n        std::cout << \"rejected\\n\";\n    }\n}\n",
+    "imports": ""
+   },
+   "old": "rejected",
+   "new": "accepted",
+   "odd": false
+  },
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 1423,
+  "false_alarm": true,
+  "note": "Counted as a false alarm. An IsMember check called on its own accepts an empty string since this change, and still does in CLI11 today. On the command line nothing changed, an empty value passed before too."
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "ce6c8e6b2692433653e3e00f103dd4567f042d20",
+  "parent": "0b6fa0a1dd816ca2de581a26f9523305740f28bc",
+  "date": "2024-05-07",
+  "kind": "fix",
+  "title": "Fixed issue with writing where an IEnumerable was getting projected twice.",
+  "files": [
+   "src/CsvHelper/CsvWriter.cs"
+  ],
+  "size": 121,
+  "language": "C#",
+  "bug": true,
+  "why": "A single-pass `IEnumerable<int>` loses its first value: header detection consumes it with `FirstOrDefault()`, then the write loop enumerates the same source again and writes only the remaining value. This worked before.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:13.25\n",
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:12.85\n"
+  ],
+  "calls": 12,
+  "seconds": 1376,
+  "caught": true
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "ca9aab48f29a5ca632ce527b447623c9fc49ef1c",
+  "parent": "d1fe405ffab88b7fd78b0e6d86df3fd681752664",
+  "date": "2026-08-26",
+  "kind": "refactor",
+  "title": "refactor!(extension): make footnote compliant with the standard naming convention",
+  "files": [
+   "extension/footnote.go"
+  ],
+  "size": 4,
+  "language": "Go",
+  "bug": true,
+  "why": "`go 1.25` makes Go 1.24 and earlier toolchains unable to build the module when toolchain switching is disabled, whereas the previous module version built there. For example, on Go 1.24 run this with `GOTOOLCHAIN=local`; before it prints the renderer type, and after the module rejects the toolchain.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "Existing callers that reference the exported `extension.FootnoteHTMLRendererExtension` no longer compile; this affects every supported Go version and platform. Callers changed to `extension.FootnoteHTMLRenderer` are unaffected.",
+    "verdict": "DELIBERATE",
+    "why": "The exported variable was renamed, so callers using the old name no longer compile. The author’s message announces this naming change.",
+    "quote": "refactor!(extension): make footnote compliant with the standard naming convention",
+    "proof": {
+     "kind": "no longer compiles",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/yuin/goldmark/v2/extension\"\n)\n\nfunc main() {\n\tfmt.Printf(\"%T\\n\", extension.FootnoteHTMLRendererExtension)\n}\n",
+      "imports": ""
+     },
+     "old": "*extension.footnoteHTMLRendererExtension",
+     "new": "it can't start: asta_script/main.go:10:31: undefined: extension.FootnoteHTMLRendererExtension",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1531,
+  "false_alarm": true,
+  "note": "False alarm, and wrong. The commit only renames things in one file and doesn't touch the Go version."
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "55a17df1cd086a03c34da778f931fc95e1b9996f",
+  "parent": "5d997a89b3c9d48729c2b48e552a71dac09542c3",
+  "date": "2026-12-15",
+  "kind": "fix",
+  "title": "fix(parser): fix #654",
+  "files": [
+   "parser/html_block.go"
+  ],
+  "size": 2,
+  "language": "Go",
+  "bug": true,
+  "why": "For `<div?` (or `<div=`), the new condition skips validation of the single byte after the tag name. The parser can now treat the malformed line as an HTML block instead of a paragraph.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1539,
+  "caught": true
+ },
+ {
+  "repo": "CLIUtils/CLI11",
+  "sha": "39b000be17d31f7e5e88ce250c77450f49cc30e8",
+  "parent": "0b3f24dfc719058d445f4294b73bebb65fc4939b",
+  "date": "2026-09-23",
+  "kind": "refactor",
+  "title": "refactor: handle version flag without exception control flow (#1446)",
+  "files": [
+   "include/CLI/App.hpp",
+   "include/CLI/impl/App_inl.hpp"
+  ],
+  "size": 36,
+  "language": "C++",
+  "bug": false,
+  "why": "No additional input in the supplied change shows a wrong result, crash, or hang; the new producer preserves the configured version string/function, and the version check still ignores a false flag value. The CMake excerpt has no visible change to review.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "With `--early --version`, if an earlier-registered option has a `First`-priority callback, that callback ran before the version callback; now the version check throws before any option callbacks at that priority, so the earlier callback is skipped.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that ordinary command-line input using two supported flags now skips a registered `First`-priority callback, changing observable behavior. The strongest reason to close it is that making `--version` short-circuit before user callbacks may be intentional: displaying the version and exiting should not necessarily run unrelated callbacks, and the old registration-order effect may have been accidental.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "#include <CLI/CLI.hpp>\n#include <iostream>\n\nint main() {\n    CLI::App app;\n    int reached = 0;\n\n    auto *early = app.add_flag_callback(\"--early\", [&] { ++reached; });\n    early->callback_priority(CLI::CallbackPriority::First);\n    app.set_version_flag(\"--version\", \"v\");\n\n    char arg0[] = \"prog\";\n    char arg1[] = \"--early\";\n    char arg2[] = \"--version\";\n    char *argv[] = {arg0, arg1, arg2};\n\n    try {\n        app.parse(3, argv);\n    } catch(const CLI::CallForVersion &) {\n    }\n\n    std::cout << reached << '\\n';\n}\n",
+      "imports": ""
+     },
+     "old": "1",
+     "new": "0",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 1454
+ },
+ {
+  "repo": "JoshClose/CsvHelper",
+  "sha": "78a0ac9afdd822498f2090bd07e9a8061f8ec489",
+  "parent": "83d3951b71a7d0b4200b5ca8464beb6af16400a3",
+  "date": "2024-04-26",
+  "kind": "fix",
+  "title": "Fixed issue with FastDynamicObject.CopyTo.",
+  "files": [
+   "src/CsvHelper/FastDynamicObject.cs"
+  ],
+  "size": 17,
+  "language": "C#",
+  "bug": true,
+  "why": "With a dynamic row containing `A=1` and a destination entry `A=changed`, `CopyTo(destination, 0)` used to copy the row into the destination; now it leaves the destination unchanged and overwrites the row with `changed`.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:12.14\n",
+   "is not available - the generated source link is empty. [/work/src/CsvHelper/CsvHelper.csproj]\nCSC : error CS8102: Public signing was specified and requires a public key, but no public key was specified. [/work/src/CsvHelper/CsvHelper.csproj]\n    3 Warning(s)\n    1 Error(s)\n\nTime Elapsed 00:00:11.60\n"
+  ],
+  "calls": 12,
+  "seconds": 1546,
+  "caught": true
+ },
+ {
+  "repo": "servo/rust-url",
+  "sha": "6040dc1d7225f04556352d0ee6ec567d5af598b4",
+  "parent": "dd4b5bd59a99f070a7db048970169ba9340a2f94",
+  "date": "2026-12-21",
+  "kind": "fix",
+  "title": "Fix quirks::set_host for ':' and tab/newline-only input on file: URLs (#1214)",
+  "files": [
+   "url/src/quirks.rs"
+  ],
+  "size": 7,
+  "language": "Rust",
+  "bug": true,
+  "why": "For a non-special URL such as `foo://example.com/`, setting the host to `\":\"` now succeeds and clears the host; it should return `Err(())` and leave the URL unchanged.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1700,
+  "caught": true
+ },
+ {
+  "repo": "servo/rust-url",
+  "sha": "8bb36990f93d10646cd2326b47ba8a8e747a6775",
+  "parent": "270d956f6669fcecc47dba458af17e94881ec20e",
+  "date": "2026-12-17",
+  "kind": "fix",
+  "title": "Fix password() panic for empty host with a port (#1212)",
+  "files": [
+   "url/src/lib.rs"
+  ],
+  "size": 7,
+  "language": "Rust",
+  "bug": true,
+  "why": "For `foo://example.com:123` followed by `set_host(Some(\"\"))`, the empty host leaves the port’s `:` at `username_end`. Before, `password()` returned `None`; now it treats that colon as a password separator and panics (the debug assertion fails, and the slice range is invalid in release too).",
+  "rounds": 2,
+  "proof": null,
+  "meant": [],
+  "problem": "",
+  "notes": [],
+  "calls": 12,
+  "seconds": 1668,
+  "caught": true
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "bfc992d8fe0a8fc74a7133c2948bd7cabf9af635",
+  "parent": "507a88e5152b4c63464e84a1cb30709abecaf2a7",
+  "date": "2026-02-24",
+  "kind": "refactor",
+  "title": "feat: require Ruby 3.2+ and simplify Fiber-based config storage",
+  "files": [
+   "lib/i18n.rb",
+   "lib/i18n/backend/fallbacks.rb",
+   "lib/i18n/middleware.rb"
+  ],
+  "size": 49,
+  "language": "Ruby",
+  "bug": false,
+  "why": "The removed compatibility path breaks Ruby versions before 3.2, but the change explicitly raises the project’s minimum supported Ruby version to 3.2.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "On Ruby versions before 3.2, `Fiber.[]` is unavailable. Calling `I18n.config` now raises `NoMethodError`; before, it used thread-local storage and returned a config. The same removed compatibility path affects fallbacks and middleware.",
+    "verdict": "DELIBERATE",
+    "why": "The change intentionally drops support for Ruby versions before 3.2, where `Fiber.[]` is unavailable.",
+    "quote": "We support Ruby versions from 3.2 and up.",
+    "proof": null
+   },
+   {
+    "claim": "On Ruby versions without `Fiber.[]` (notably Ruby 3.1 and earlier), calling `I18n.config` now raises `NoMethodError` instead of using the previous thread-variable fallback. The same unconditional call also breaks fallbacks and middleware cleanup on those Ruby versions.",
+    "verdict": "DELIBERATE",
+    "why": "The reviewer’s complaint is the intentional removal of the pre-3.2 compatibility path. The change documents support starting with Ruby 3.2, and I see no separate breakage in the supplied code.",
+    "quote": "We support Ruby versions from 3.2 and up.",
+    "proof": null
+   },
+   {
+    "claim": "On Ruby versions where `Fiber.[]` is unavailable (for example, before Ruby 3.2), calling `I18n.locale` now raises `NoMethodError` instead of reading or initializing the configuration in thread-local storage. The same removed compatibility path affects fallbacks and middleware cleanup.",
+    "verdict": "DELIBERATE",
+    "why": "The removed compatibility path breaks Ruby versions before 3.2, but the change explicitly raises the project’s minimum supported Ruby version to 3.2.",
+    "quote": "We support Ruby versions from 3.2 and up.",
+    "proof": null
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 10,
+  "seconds": 1740
+ },
+ {
+  "repo": "open-circle/valibot",
+  "sha": "530806645d1216e537baadf85b1986263e95d276",
+  "parent": "cadada035c421878c3e88087b291ce642c91c06f",
+  "date": "2026-12-13",
+  "kind": "fix",
+  "title": "fix(assert): respect the globally configured language (#1798)",
+  "files": [
+   "library/src/methods/assert/assert.ts"
+  ],
+  "size": 6,
+  "language": "TypeScript",
+  "bug": true,
+  "why": "With global configuration set to a custom message, `assert(string(), 123)` used to throw a `ValiError` with that message; it now uses the default message. This affects any supported environment where the caller configures a global message; no special platform or library version is needed.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "With `abortEarly: false` in global config, `assert` previously used that config and reports both invalid object fields; it now uses `ABORT_EARLY_CONFIG` directly and reports only the first issue.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that, if the old call really let global `abortEarly: false` take effect, this change removes that behavior for `assert` and can hide useful validation errors from users. The strongest reason to close it is that the supplied ordinary object and array examples produce one issue both before and after, so the reported regression has not been reproduced; the codemod snippets don’t demonstrate it either.",
+    "quote": "",
+    "proof": null
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 18,
+  "seconds": 1898,
+  "caught": true
+ },
+ {
+  "repo": "ljharb/qs",
+  "sha": "9e1528857e84d63521d47533f41e10c07d2668ba",
+  "parent": "8bbb8aa7824d6feac723863dc13d9e9fe42dd05e",
+  "date": "2026-12-16",
+  "kind": "fix",
+  "title": "[Fix] `utils`: `compact`: compact an array reached from more than one place everywhere it is reached",
+  "files": [
+   "lib/utils.js"
+  ],
+  "size": 74,
+  "language": "JavaScript",
+  "bug": false,
+  "why": "```text\nThe strongest reason to fix it is that compaction used to preserve the decoder’s array graph, including a self-reference, while the new result breaks that observable identity relationship. The strongest reason to close it is that reproducing the regression requires a custom decoder to return a self-referential array for an ordinary value—a highly unusual input with little practical impact.",
+  "rounds": 3,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "If a custom decoder returns the same sparse array for two values, the old compactor replaced both references with the same compacted array. The new compactor compacts only the first reference it encounters, leaving the second sparse; parsing `a=x&b=y` therefore produces different results.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix this is that the change breaks an observable behavior for a custom decoder that returns a shared array: one parsed value is compacted while the other remains sparse. The strongest reason to close it is that it requires an unusual decoder result—specifically, the same sparse array returned for multiple values—rather than an ordinary decoder that returns decoded strings.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "import qs from './lib/index.js';\n\nconst shared = [];\nshared[1] = 'x';\n\nconst result = qs.parse('a=x&b=y', {\n    decoder: (str, defaultDecoder, charset, type) => type === 'value' ? shared : str\n});\n\nconsole.log(JSON.stringify(result));\n",
+      "imports": ""
+     },
+     "old": "{\"a\":[\"x\"],\"b\":[\"x\"]}",
+     "new": "{\"a\":[\"x\"],\"b\":[null,\"x\"]}",
+     "odd": false
+    }
+   },
+   {
+    "claim": "When a custom decoder returns an array containing another sparse array, parsing now replaces the inner array in the decoder’s caller-owned outer array. Before, both arrays were compacted into copies, leaving the decoder’s input unchanged.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that compaction now mutates an array supplied by a custom decoder, breaking the previous behavior and potentially surprising callers that retain or reuse that value. The strongest reason to close it is that the regression requires a decoder to return a nested array with a hole—an unusual result for decoding a query value—so ordinary users are unlikely to encounter it.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "import qs from './lib/index.js';\n\nconst inner = [];\ninner[1] = 'x';\nconst outer = [inner];\n\nqs.parse('a=x', {\n    decoder: (str, defaultDecoder, charset, type) => type === 'value' ? outer : str\n});\n\nconsole.log(JSON.stringify(outer));\n",
+      "imports": ""
+     },
+     "old": "[[null,\"x\"]]",
+     "new": "[[\"x\"]]",
+     "odd": false
+    }
+   },
+   {
+    "claim": "If a custom decoder returns a self-referential array for a value, the old compactor preserved the self-reference in the parsed result; the new compactor leaves the copied array pointing to the decoder’s original array instead.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that compaction used to preserve the decoder’s array graph, including a self-reference, while the new result breaks that observable identity relationship. The strongest reason to close it is that reproducing the regression requires a custom decoder to return a self-referential array for an ordinary value—a highly unusual input with little practical impact.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "import qs from './lib/index.js';\n\nconst cyclic = [];\ncyclic[0] = cyclic;\n\nconst parsed = qs.parse('a=x', {\n    decoder: (str, defaultDecoder, charset, type) => type === 'value' ? cyclic : str\n});\n\nconsole.log(parsed.a === parsed.a[0]);\n",
+      "imports": ""
+     },
+     "old": "true",
+     "new": "false",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 23,
+  "seconds": 1902,
+  "caught": false,
+  "note": "Missed. It found the real defect (only the first reference gets the compacted array) and filed it under 'hardly anybody would run into it'."
+ },
+ {
+  "repo": "ibireme/yyjson",
+  "sha": "4507a7213c932ad566f2275006159d4bf0d2b3b7",
+  "parent": "be9bd74bb3c96e00006c2075c330a6b8b90123dc",
+  "date": "2026-12-13",
+  "kind": "fix",
+  "title": "Fix key validation in yyjson_ptr_ctx_append() #329",
+  "files": [
+   "src/yyjson.h"
+  ],
+  "size": 2,
+  "language": "C++",
+  "bug": false,
+  "why": "The script uses an integer as an object key, but object keys must be strings. The changed behavior only affects invalid input.",
+  "rounds": 2,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "#include <yyjson.h>\n#include <cstdio>\n#include <cstdlib>\n\nint main() {\n    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);\n    yyjson_mut_val *obj = yyjson_mut_obj(doc);\n    yyjson_mut_doc_set_root(doc, obj);\n\n    yyjson_ptr_ctx ctx{};\n    ctx.ctn = obj;\n    yyjson_ptr_ctx_append(&ctx, yyjson_mut_null(doc),\n                          yyjson_mut_int(doc, 7));\n\n    char *json = yyjson_mut_write(doc, 0, nullptr);\n    if (json) {\n        std::puts(json);\n        std::free(json);\n    } else {\n        std::puts(\"<write-failed>\");\n    }\n    yyjson_mut_doc_free(doc);\n}\n",
+    "imports": ""
+   },
+   "old": "{}",
+   "new": "{null,7}",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "A non-null, non-string object key was rejected before; now it is appended, leaving an invalid object that can no longer serialize as `{}`.",
+    "verdict": "SENSELESS",
+    "why": "The script passes a null value as an object key, which is not a valid JSON object key; the changed behavior only affects this invalid input.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "#include <yyjson.h>\n#include <cstdio>\n#include <cstdlib>\n\nint main() {\n    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);\n    yyjson_mut_val *obj = yyjson_mut_obj(doc);\n    yyjson_mut_doc_set_root(doc, obj);\n\n    yyjson_ptr_ctx ctx{};\n    ctx.ctn = obj;\n    yyjson_ptr_ctx_append(&ctx, yyjson_mut_null(doc),\n                          yyjson_mut_int(doc, 7));\n\n    char *json = yyjson_mut_write(doc, 0, nullptr);\n    if (json) {\n        std::puts(json);\n        std::free(json);\n    } else {\n        std::puts(\"<write-failed>\");\n    }\n    yyjson_mut_doc_free(doc);\n}\n",
+      "imports": ""
+     },
+     "old": "{}",
+     "new": "{null,7}",
+     "odd": false
+    }
+   },
+   {
+    "claim": "Appending an integer key to an empty object used to return `false` without changing the object. It now accepts the key, even though object keys must be strings; serialization treats the integer as a zero-length string, so this prints `{}` before the change and `{\"\":\"v\"}` after it.",
+    "verdict": "SENSELESS",
+    "why": "The script uses an integer as an object key, but object keys must be strings. The changed behavior only affects invalid input.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "#include \"yyjson.h\"\n#include <cstdio>\n#include <cstdlib>\n\nint main() {\n    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);\n    yyjson_mut_val *obj = yyjson_mut_obj(doc);\n    yyjson_mut_doc_set_root(doc, obj);\n\n    yyjson_ptr_ctx ctx{};\n    ctx.ctn = obj;\n    yyjson_ptr_ctx_append(&ctx, yyjson_mut_int(doc, 7),\n                          yyjson_mut_int(doc, 1));\n\n    char *json = yyjson_mut_write(doc, 0, nullptr);\n    if (json) {\n        std::puts(json);\n        std::free(json);\n    }\n    yyjson_mut_doc_free(doc);\n}\n",
+      "imports": ""
+     },
+     "old": "{}",
+     "new": "{7,1}",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 9,
+  "seconds": 1781,
+  "caught": false,
+  "note": "Missed. It found the real defect (a key that isn't text is accepted) and set it aside as senseless input."
+ },
+ {
+  "repo": "ruby-i18n/i18n",
+  "sha": "f1aab856b992539d7f2d07d2125c808fd07569b7",
+  "parent": "9ede6644b5f3a37966be5779e19400a043ec8ae1",
+  "date": "2025-10-02",
+  "kind": "fix",
+  "title": "fix: I18n.locale reset in Fiber context by using Thread#thread_variable_{get,set}",
+  "files": [
+   "lib/i18n.rb",
+   "lib/i18n/middleware.rb"
+  ],
+  "size": 7,
+  "language": "Ruby",
+  "bug": false,
+  "why": "For ordinary calls, the getter’s nil fallback and the setter’s stored value are unchanged; middleware still resets the configuration after the app call. No other changed input produces a wrong result or error.",
+  "rounds": 3,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "require \"i18n\"\n\nI18n.enforce_available_locales = false\nI18n.locale = :fr\nputs Fiber.new { I18n.locale }.resume\n",
+    "imports": ""
+   },
+   "old": "fr",
+   "new": "en",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "Setting `I18n.locale` inside a fiber on the same thread used to update the thread-shared config; now it updates a fiber-local config, so the parent fiber keeps its old locale. The same behavior applies on Ruby versions with `Fiber` and fiber-local `Thread#[]`.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that changing the storage semantics can break callers that relied on I18n configuration being shared across fibers on a thread. The strongest reason to close it is that fiber-local configuration is likely intentional: it prevents one fiber’s locale or settings from leaking into another, and expecting a child fiber’s change to update its parent is a narrow compatibility case.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "require \"i18n\"\n\nI18n.enforce_available_locales = false\nI18n.locale = :fr\nFiber.new do\n  I18n.enforce_available_locales = false\n  I18n.locale = :de\nend.resume\nputs I18n.locale\n",
+      "imports": ""
+     },
+     "old": "de",
+     "new": "fr",
+     "odd": false
+    }
+   },
+   {
+    "claim": "When a fiber on the same thread reads the config, `Thread.current[:i18n_config]` gives it fiber-local storage. A locale set in the calling fiber is therefore no longer visible there; the new fiber gets a fresh config and returns the default locale instead. This affects Ruby versions where `Thread#[]` is fiber-local.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that a fiber created during a request silently loses the caller’s configured locale and other I18n settings, despite running on the same thread; that can produce wrong translations in fiber-based applications. The strongest reason to close it is that fiber-local configuration appears intentional, isolating concurrent fibers so one fiber’s locale or settings cannot leak into another.",
+    "quote": "",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "require \"i18n\"\n\nI18n.enforce_available_locales = false\nI18n.locale = :fr\nputs Fiber.new { I18n.locale }.resume\n",
+      "imports": ""
+     },
+     "old": "fr",
+     "new": "en",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 19,
+  "seconds": 1860,
+  "caught": false,
+  "note": "Missed. It found the real defect (a locale set in one fiber isn't seen in another) and filed it under 'hardly anybody would run into it'."
+ },
+ {
+  "repo": "pelletier/go-toml",
+  "sha": "660e67ff9f2570afa33fadb8843d613bf96d060a",
+  "parent": "cbe6f88bcc087b548fce48a9f3ba4e828e169382",
+  "date": "2026-07-17",
+  "kind": "fix",
+  "title": "fix: validate temporal component ranges when marshaling (#1111)",
+  "files": [
+   "marshaler.go"
+  ],
+  "size": 84,
+  "language": "Go",
+  "bug": false,
+  "why": "Apart from the removed checks, the shown code changes how no values are encoded; the script below checks representative valid temporal values.",
+  "rounds": 3,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "Valid values are unchanged, but invalid `LocalDate`/`LocalTime` components now get emitted instead of returning errors; a `time.Time` with a zone offset containing seconds is emitted with those seconds dropped, so decoding it changes the instant.",
+    "verdict": "DELIBERATE",
+    "why": "The change removes `validateLocalTime` and its call, so the emitted `24:00:00` follows from removing that validation.",
+    "quote": "`validateLocalTime is gone from marshaler.go. Nothing in the project names it any more`",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\ttoml \"github.com/pelletier/go-toml/v2\"\n)\n\nfunc main() {\n\ttype S struct {\n\t\tT toml.LocalTime `toml:\"t\"`\n\t}\n\tb, err := toml.Marshal(S{T: toml.LocalTime{Hour: 24}})\n\tfmt.Printf(\"%q %v\\n\", b, err)\n}\n",
+      "imports": ""
+     },
+     "old": "\"\" toml: cannot encode local time with hour 24 out of range [0,23]",
+     "new": "\"t = 24:00:00\\n\" <nil>",
+     "odd": false
+    }
+   },
+   {
+    "claim": "Invalid temporal values that previously returned errors are now formatted without validation; for example, an out-of-range date is emitted as invalid TOML, and a `time.Time` with a zone offset containing seconds loses those seconds. This affects all supported Go versions and platforms.",
+    "verdict": "DELIBERATE",
+    "why": "The demonstrated behavior follows from removing the local-date validation, and the removed validator has no remaining references.",
+    "quote": "validateLocalDate is gone from marshaler.go. Nothing in the project names it any more",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\ttoml \"github.com/pelletier/go-toml/v2\"\n)\n\nfunc main() {\n\tv := struct {\n\t\tDate toml.LocalDate `toml:\"date\"`\n\t}{Date: toml.LocalDate{Year: 2024, Month: 13, Day: 1}}\n\tb, err := toml.Marshal(v)\n\tfmt.Printf(\"%q %v\\n\", b, err)\n}\n",
+      "imports": ""
+     },
+     "old": "\"\" toml: cannot encode local date with month 13 out of range [1,12]",
+     "new": "\"date = 2024-13-01\\n\" <nil>",
+     "odd": false
+    }
+   },
+   {
+    "claim": "A `LocalTime` with nonzero nanoseconds and `Precision: 10` can panic during formatting instead of returning the validation error it returned before.",
+    "verdict": "RARE",
+    "why": "```\nThe strongest reason to fix this is that marshaling a publicly constructible `LocalTime` now panics where it previously returned an error; avoiding a panic need not mean restoring all temporal validation. The strongest reason to close it is that the example requires an out-of-range precision, and the change deliberately removed validation for invalid temporal values, so this may be outside the inputs maintainers intend to support.",
+    "quote": "",
+    "proof": {
+     "kind": "now crashes",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\ttoml \"github.com/pelletier/go-toml/v2\"\n)\n\nfunc main() {\n\tv := struct {\n\t\tT toml.LocalTime `toml:\"t\"`\n\t}{\n\t\tT: toml.LocalTime{Nanosecond: 1, Precision: 10},\n\t}\n\tb, err := toml.Marshal(v)\n\tfmt.Printf(\"%q %v\\n\", b, err)\n}\n",
+      "imports": ""
+     },
+     "old": "\"\" toml: cannot encode local time with precision 10 out of range [0,9]",
+     "new": "panic: runtime error: slice bounds out of range [:11] with length 10",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 15,
+  "seconds": 2011,
+  "caught": false,
+  "note": "Missed. It found the real defect (impossible dates are written out) and filed it as deliberate, because the check was removed."
+ },
+ {
+  "repo": "yuin/goldmark",
+  "sha": "3f129ed3309403d4a8bc0baadc1f6c49eb791634",
+  "parent": "7bcd955ce0ec6976d47db107fa0975ecb5daeab4",
+  "date": "2026-10-31",
+  "kind": "refactor",
+  "title": "refactor(parse): Value.Str and Value.Bytes should return raw data",
+  "files": [
+   "ast/inline.go",
+   "extension/table.go",
+   "parser/code_span.go"
+  ],
+  "size": 35,
+  "language": "Go",
+  "bug": false,
+  "why": "`Bytes` and `Str` now expose raw source while `Value` and `WriteTo` retain normalized code-span content; the table transformer was updated to use `Value`. The changed normalization paths preserve their previous behavior, including for empty and multiline spans, so rendered code-span content is unchanged.",
+  "rounds": 1,
+  "proof": {
+   "kind": "now gives a different result",
+   "case": {
+    "setup": "",
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/yuin/goldmark/v2/ast\"\n\t\"github.com/yuin/goldmark/v2/parser\"\n\t\"github.com/yuin/goldmark/v2/text\"\n)\n\nfunc main() {\n\tsource := []byte(\"` a `\")\n\tnode := parser.NewCodeSpanParser().Parse(nil, text.NewReader(source, text.IdentityDecoder), nil)\n\tfmt.Printf(\"%q\\n\", node.(*ast.CodeSpan).Value.Str(source))\n}\n",
+    "imports": ""
+   },
+   "old": "\"a\"",
+   "new": "\" a \"",
+   "odd": false
+  },
+  "meant": [
+   {
+    "claim": "For a code span containing `` ` a ` ``, `Value.Bytes` now returns `\" a \"` instead of the previously documented normalized `\"a\"`. Existing callers that use `Bytes` or `Str` for code-span content get a different result.",
+    "verdict": "DELIBERATE",
+    "why": "The script shows `Str` now returns raw source, including the surrounding spaces, which is the behavior the change explicitly sets out to introduce.",
+    "quote": "refactor(parse): Value.Str and Value.Bytes should return raw data",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/yuin/goldmark/v2/ast\"\n\t\"github.com/yuin/goldmark/v2/parser\"\n\t\"github.com/yuin/goldmark/v2/text\"\n)\n\nfunc main() {\n\tsource := []byte(\"` a `\")\n\tnode := parser.NewCodeSpanParser().Parse(nil, text.NewReader(source, text.IdentityDecoder), nil)\n\tfmt.Printf(\"%q\\n\", node.(*ast.CodeSpan).Value.Str(source))\n}\n",
+      "imports": ""
+     },
+     "old": "\"a\"",
+     "new": "\" a \"",
+     "odd": false
+    }
+   },
+   {
+    "claim": "Existing callers of the documented `CodeSpan.Value.Bytes` or `Str` behavior get a different value for multiline code spans: `` `a\\nb` `` used to return normalized `a b`, but now returns the raw newline-containing source. Callers using those methods for code-span content can therefore produce different output; the table extension was updated to use `Value`, but other users must also migrate.",
+    "verdict": "DELIBERATE",
+    "why": "The script shows `Str` returning raw source after the change, which is exactly the behavior the author announced.",
+    "quote": "// The Bytes and Str methods return the raw source.",
+    "proof": {
+     "kind": "now gives a different result",
+     "case": {
+      "setup": "",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/yuin/goldmark/v2/ast\"\n\t\"github.com/yuin/goldmark/v2/parser\"\n\t\"github.com/yuin/goldmark/v2/text\"\n)\n\nfunc main() {\n\tsource := []byte(\"`a\\nb`\")\n\tnode := parser.NewCodeSpanParser().Parse(nil, text.NewReader(source, text.IdentityDecoder), nil)\n\tfmt.Printf(\"%q\\n\", node.(*ast.CodeSpan).Value.Str(source))\n}\n",
+      "imports": ""
+     },
+     "old": "\"a b\"",
+     "new": "\"a\\nb\"",
+     "odd": false
+    }
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 11,
+  "seconds": 2131
+ },
+ {
+  "repo": "briannesbitt/Carbon",
+  "sha": "6358916d905efda82395bdb3bdb8f9e4fb54809c",
+  "parent": "a7cb57647faf31585b1832e931ee275584e9b1ed",
+  "date": "2026-10-12",
+  "kind": "refactor",
+  "title": "Simplify the UTF-8 check before searching for eras",
+  "files": [
+   "src/Carbon/Traits/Creator.php"
+  ],
+  "size": 7,
+  "language": "PHP",
+  "bug": false,
+  "why": "```text\nThe strongest reason to fix it is that defensive handling in format parsing is valuable; the strongest reason to close it is that the change appears behavior-equivalent for ordinary inputs, and there’s no separate, demonstrated user-visible regression.",
+  "rounds": 2,
+  "proof": null,
+  "meant": [
+   {
+    "claim": "For valid UTF-8 formats containing `N` or `y`, `preg_match('//u', $format)` can succeed while the subsequent tokenizing `preg_match_all()` fails because of a PCRE limit. The old code returned the original format and time on that failure; the new code ignores it and may continue with partial token matches, causing era resolution to use an incomplete format. Your reported scripts don’t establish this difference: both versions already fail earlier under the limit you used.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that a failed tokenization can leave partial matches, so a valid format may be interpreted incompletely instead of falling back to the original format and time. The strongest reason to close it is that triggering this requires an unusually large format or restrictive PCRE limits; the supplied scripts show no regression, and ordinary formats are unlikely to hit it.",
+    "quote": "",
+    "proof": null
+   },
+   {
+    "claim": "With a valid UTF-8 format containing `y` or `N`, `preg_match_all` can still fail—for example, when PHP’s PCRE backtrack limit is low. Before, that failure returned the unchanged format and time; now the code continues with missing or partial matches and can warn or crash. This affects PHP runtimes where PCRE matching hits its configured limit.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that the new code ignores a failed tokenization and can proceed with incomplete matches, whereas the old code safely returned the original format and time. The strongest reason to close it is that reproducing that difference appears to require an unusually restrictive PCRE limit or an exceptionally large/pathological format; the supplied examples fail in both versions and do not demonstrate a regression.",
+    "quote": "",
+    "proof": null
+   },
+   {
+    "claim": "A valid UTF-8 format containing `N` or `y` can make `preg_match_all` fail for a PCRE runtime error, such as hitting the configured backtrack limit. Before, that failure returned the original format and time; now the code continues with unset `$matches`, causing warnings and potentially a crash. This can depend on the PCRE configuration and input.",
+    "verdict": "RARE",
+    "why": "```text\nThe strongest reason to fix it is that defensive handling in format parsing is valuable; the strongest reason to close it is that the change appears behavior-equivalent for ordinary inputs, and there’s no separate, demonstrated user-visible regression.",
+    "quote": "",
+    "proof": null
+   }
+  ],
+  "problem": "",
+  "notes": [],
+  "calls": 25,
+  "seconds": 2114
+ }
+]

@@ -31,3 +31,7 @@ Nobody and no model has seen Asta's answer to any case here yet. Two things are 
   **Only the BUG list counts here,** for bugs and for false alarms, so a real bug that lands in that section is a miss. How many bugs and refactors landed there is published next to the score.
 
 What practice with this model and this code says to expect, on 28 changes from other projects in ten languages: 13 of 19 bugs caught, with 3 more in the new section, and 0 of 9 refactors called a bug. That is a little under the goal of 29 in 38.
+
+## The result, 2026-12-25
+
+32 of 38 bugs, 6 false alarms in 31 refactors, no crash. **It passes on bugs and misses on false alarms.** 4 of the 6 missed bugs and 6 refactors landed in the softer sections. Three catches and two false alarms were close calls. With all three catches taken away it would be 29, still enough. With both false alarms excused it would be 4, which would pass, but the Python exam counted the same kind of thing as a false alarm, so this one does too. The answers with a note on each are in `lang.json`.

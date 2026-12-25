@@ -6,9 +6,35 @@ Each exam ran once, on projects Asta had never been run on, with the cases and t
 |---|---|---|---|---|
 | second exam | Gemini 4 Hydrogen | 36 of 36 | 3 of 15 | missed on false alarms, by one |
 | third exam | Gemini 4 Hydrogen | 20 of 20 | 7 of 25 | missed on false alarms |
-| newest exam | GPT-6 Luna | 23 of 30 | 7 of 29 | missed on both |
+| fourth exam | GPT-6 Luna | 23 of 30 | 7 of 29 | missed on both |
+| language exam | GPT-6 Luna | 32 of 38 | 6 of 31 | passed on bugs, missed on false alarms |
 
-## The newest exam
+## The language exam
+
+The first exam outside Python: 38 fixes turned backwards and 31 refactors from 20 projects Asta had never been run on, from CsvHelper and pugixml to jsoup and valibot. The cases and the rules ([`results/lang_rule.md`](../results/lang_rule.md)) were committed first, and it ran once, on Dec 24 and 25, 2026. I read every catch and every flag next to the real commit.
+
+| | bugs caught | refactors wrongly flagged |
+|---|---|---|
+| C and C++ | 7 of 8 | 2 of 7 |
+| C# | 4 of 4 | 1 of 3 |
+| Go | 3 of 4 | 1 of 3 |
+| Java | 3 of 4 | 0 of 4 |
+| JavaScript | 3 of 4 | 0 of 3 |
+| PHP | 4 of 4 | 0 of 4 |
+| Ruby | 2 of 4 | 0 of 3 |
+| Rust | 3 of 3 | 0 of 1 |
+| TypeScript | 3 of 3 | 2 of 3 |
+| **all** | **32 of 38** | **6 of 31** |
+
+The goal was at least 29 bugs and at most 4 false alarms. It passed on bugs and **missed on false alarms**. 25 of the 32 come with a script that shows the bug, and nothing crashed. With so few cases per language, the rows only show that none of them is broken.
+
+In 4 of the 6 misses Asta had found the exact defect and then talked itself out of it: two went to "hardly anybody would run into it", one to "looks deliberate" and one to "senseless input". 6 refactors ended up in those sections too, so they save false alarms and cost bugs. In the other two it flagged the wrong thing. Once that was only the version number, while the fix was for a pattern that can hang.
+
+Three of the six false alarms are wrong. The other three are true but don't matter much. One of those is still in CLI11 today: an `IsMember` check called on its own accepts an empty string since a cleanup. The command line isn't affected, so I counted it against Asta.
+
+Three catches were close calls. Every answer is in [`results/lang.json`](../results/lang.json), with a note on each of these.
+
+## The fourth exam
 
 30 bugs and 29 refactors from 25 projects Asta had never been run on, from aiohttp and celery to seaborn and wtforms. 24 of the bugs are fixes turned backwards. The other 6 are harder: commits that broke something by accident, played as they happened. The cases, the rules ([`results/exam4_rule.md`](../results/exam4_rule.md)) and the code were committed first, and it ran once. I read every catch and every flag next to the real commit.
 
