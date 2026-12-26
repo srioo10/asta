@@ -259,7 +259,7 @@ def taught(c, ch, old, git, pair, most=8, seconds=90):
 def projects(work, repos, python=sys.executable):
     """The real projects and what they need to run."""
     import wild
-    for w in ("pytest hypothesis", *(wild.PRACTISE_ON[r] for r in repos)): w and subprocess.run([python, "-m", "pip", "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project
+    for w in ("pytest hypothesis", *(wild.PRACTISE_ON[r] for r in repos)): w and subprocess.run([sys.executable, "-m", "pip", "--python", str(python), "install", "-q", *w.split()], check=False)      # one at a time, so a clash costs one project
     wild.SINCE = "2023-01-01"; work.mkdir(exist_ok=True)
     def clone(r): subprocess.run(["git", "clone", "-q", f"--shallow-since={wild.SINCE}", "--single-branch", f"https://github.com/{r}.git", str(work / r.split("/")[1])], check=True)
     with ThreadPoolExecutor(4) as ex: list(ex.map(clone, repos))
@@ -499,7 +499,7 @@ def rl(hours=3.2, group=8, batch=6):
     for s in (s for r in given("scores.json") for s in r if s["model"] == MODEL): won[s["id"]] = sum("win" in x["scripts"] for x in s["tries"]) / len(s["tries"])
     todo = [t for t in given("tasks.json")[0] if t["set"] in ("train", "train fix") and 0 < won.get(t["id"], 0) < .9]; print(len(todo), "bugs it sometimes gets", flush=True)      # no signal in ones it always or never gets
     python, ready = sys.executable, {}
-    if any("case" in t for t in todo): python = "/tmp/judge/bin/python"; subprocess.run([sys.executable, "-m", "venv", "/tmp/judge"], check=True); projects(work, sorted({t["repo"] for t in todo}), python)      # what the projects need could break the model's own packages
+    if any("case" in t for t in todo): python = "/tmp/judge/bin/python"; subprocess.run([sys.executable, "-m", "venv", "--without-pip", "/tmp/judge"], check=True); projects(work, sorted({t["repo"] for t in todo}), python)      # what the projects need could break the model's own packages
     else: fetch(work)
     tok = AutoTokenizer.from_pretrained(MODEL); m = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map={"": 0}), start, is_trainable=True); m.gradient_checkpointing_enable(); m.enable_input_require_grads(); m.config.use_cache = False; m.train()      # a loaded model sits in eval mode, and checkpointing only works while training
     ids_of = lambda t: list(tok.apply_chat_template([{"role": "user", "content": asked(t)}], add_generation_prompt=True, return_dict=False)); todo = [t for t in todo if "case" not in t or len(ids_of(t)) <= 3200]; print(len(todo), "of them short enough", flush=True)      # a longer one with its answer doesn't fit in a T4 while training
