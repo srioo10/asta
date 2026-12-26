@@ -17,3 +17,9 @@ The first round learned from small planted bugs, and only from the ones it could
 
 If it passes, both run once on the 50 bugs and 54 refactors of exams 3 and 4, with the search on top. Those were read by hand for the hosted model, but no model of Asta's own has seen them. The goal there: 5 more bugs than the search alone, at most 2 more refactors flagged.
 If it misses, the numbers go in here and the search stays without it.
+
+## How it went, 2026-12-27
+
+**It passed.** On the held-out projects the trained model shows the bug in 24 of 135 fixes, the untrained one in 12. That's twice as many (needed 1.5 times) and 12 more (needed 10). It flags 1 of 12 refactors, the untrained one 0, and 1 more was allowed. 12 of the 16 held-out refactors got a score.
+
+Next, once: exams 3 and 4 with the search on top.

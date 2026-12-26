@@ -244,12 +244,15 @@ def each(cases, work, out, python, how, sandbox=True, many=2):
     with ThreadPoolExecutor(many) as ex: list(ex.map(one, [c for c in cases if c["sha"] not in had]))
 
 
-def needs(): return sorted({w for v in REPOS.values() for w in v.split()} | {"pytest", "pytest-xdist", "hypothesis"})
+def needs(more=()): return sorted({w for v in {**REPOS, **dict(more)}.values() for w in v.split()} | {"pytest", "pytest-xdist", "hypothesis"})
 
 
 def search():
     import asta as b
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False); cases = [c for r in CASES for c in r["cases"]]
+    late = {c["repo"] for r in CASES for c in r["cases"]} & {*EXAM3, *EXAM4}
+    if late: [subprocess.run([sys.executable, "-m", "pip", "install", "-q", w], check=False) for w in needs({k: v for k, v in {**EXAM3, **EXAM4}.items() if k in late})]      # one by one, so a package that won't install doesn't take the others with it
+    else: subprocess.run([sys.executable, "-m", "pip", "install", "-q", *needs()], check=False)
+    cases = [c for r in CASES for c in r["cases"]]
     each(cases, Path("/tmp/wild"), Path("/kaggle/working/wild_search.json"), sys.executable, lambda pair, ch, new, st: b.check(pair, ch, new, 60, stats=st, cover=True), sandbox=False)
 
 
@@ -321,7 +324,7 @@ def table(wild, searched, out=None):
 
 def build(mode, out):
     here, out = Path(__file__).resolve().parent, Path(out); out.mkdir(parents=True, exist_ok=True); files = {f: (here / f).read_text() for f in ("asta.py", "runner.py")}
-    cases = [] if mode.startswith("mine") else json.loads((here / f"results/wild_{mode}.json").read_text())
+    cases = [] if mode.startswith("mine") else sum((json.loads((here / f"results/wild_{m}.json").read_text()) for m in (("exam3", "exam4") if mode == "exam34" else (mode,))), [])
     (out / "run.py").write_text(f"import pathlib, sys\nFILES = {files!r}\nCASES = {cases!r}\npathlib.Path('/tmp/b').mkdir(exist_ok=True); sys.path.insert(0, '/tmp/b')\nfor n, t in FILES.items(): (pathlib.Path('/tmp/b') / n).write_text(t)\n" + Path(__file__).read_text().split("\ndef build(")[0] + f"\n\n{dict(mine='mine()', mine2='mine(list(EXAM2))', minetrain='mine_training()').get(mode, 'search()')}\n")
     (out / "kernel-metadata.json").write_text(json.dumps({"id": "srioocode/" + (slug := "asta-wild" + f"-{mode}" * (mode != "mine")), "title": slug, "code_file": "run.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}))
 
