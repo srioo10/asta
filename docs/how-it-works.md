@@ -10,7 +10,7 @@ A difference has to show up again in fresh processes with another hash seed. Mem
 
 ## Other languages
 
-For Python, a search tries thousands of inputs without any model. For the other ten, the model writes small programs, and Asta builds both versions of the project and runs each program against both. C and C++ run with the address and undefined-behaviour checks on, so a read past the end shows up even when the output looks fine.
+For Python, a search tries thousands of inputs without any model. For the others, the model writes small programs, and Asta builds both versions of the project and runs each program against both. C and C++ run with the address and undefined-behaviour checks on, so a read past the end shows up even when the output looks fine.
 
 It uses the compilers you have, and says so if one is missing. Packages are fetched once, without running their install scripts, and everything after that runs without a network.
 

@@ -12,7 +12,7 @@ HERE, KEEP = Path(__file__).resolve().parent, Path.home() / ".cache/asta"
 TOOLS = KEEP / "tools"
 WORK = "/work"                                                              # both versions live at the same path, so a path in the output is no difference
 SKIP = r"(^|/)(node_modules|vendor|third_party|dist|build|target|\.git)/"
-TESTS = r"(?i)(^|/)(tests?|specs?|__tests__|testdata|testing|fixtures|examples?|bench(marks?|es)?|[\w.]+[.-]tests?)/|[._-](test|spec|bench)\.\w+$|(Tests?|Spec|TestCase)\.(java|kt|php|cs|scala)$|(^|/)test_[^/]*$"
+TESTS = r"(?i)(^|/)(t|xt|tests?|(?:common|jvm|js|native)test|specs?|__tests__|testdata|testing|fixtures|examples?|bench(marks?|es)?|[\w.]+[.-]tests?)/|[._-](test|spec|bench)\.\w+$|\.(t|bats)$|(Tests?|Spec|TestCase)\.(java|kt|php|cs|scala|swift)$|(^|/)test_[^/]*$"
 
 RULES = ("\n\nUse the library the way its users do. A script doesn't count if it changes or patches the library, reaches for something private, catches errors to hide them, or prints anything that's different on every run, like the time, a random number or an address.")
 
@@ -81,6 +81,8 @@ echo "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputT
 dotnet restore asta_script -v q -nologo -p:NuGetAudit=false"""
 JAVA_JARS = "$(find .asta-jars -name '*.jar' 2>/dev/null | tr '\\n' ':')"
 
+KOTLIN = "$(dirname $(dirname $(command -v kotlinc)))"
+
 NODE = dict(crash=r"^(?:Uncaught )?(\w*(?:Error|Exception))(?: \[\w+\])?: (.*)", run="node --no-warnings --enable-source-maps --import {hook} {script}", tools=("node",), manifest=("package.json",), env={"npm_config_cache": "/npm"}, caches=((lambda: KEEP / "npm", "/npm"),),
             fetch="[ -d node_modules ] || npm install --omit=dev --ignore-scripts --no-audit --no-fund --no-package-lock --legacy-peer-deps",
             defs=r"^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?|class|const|let|interface|type|enum)\s+(\w+)|^\s*(?:(?:public|private|protected|static|async|get|set|override|readonly)\s+)*(\w+)\s*\([^;]*\)\s*(?::[^{=]+)?\{\s*$|^(?:module\.)?exports\.(\w+)\s*=",
@@ -109,6 +111,20 @@ LANGS = [
     Lang("C#", (".cs",), "csharp", "asta_script/Program.cs", "It's a console program with top-level statements that references the project's library.", "dotnet /tmp/out/asta_script.dll",
          build="dotnet build asta_script --no-restore -v q -nologo -nodeReuse:false -p:UseSharedCompilation=false -p:TreatWarningsAsErrors=false -p:SignAssembly=false -o /work/.asta-out",
          fetch=CS_READY, compile="dotnet build asta_script --no-restore -p:SignAssembly=false -v q -nologo -nodeReuse:false -p:UseSharedCompilation=false -o /tmp/out", crash=r"^Unhandled exception\. (?:[\w.]+\.)?(\w+): (.*)", defs=r"^\s*(?:(?:public|protected|private|internal|static|sealed|abstract|virtual|override|async|partial|readonly)\s+)+(?:class|struct|interface|enum|record|[\w<>\[\],.?]+)\s+(\w+)", tools=("dotnet",), env={"DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_ROOT": lambda: next((d for _, d in homes(("dotnet",))), "/usr/lib/dotnet"), "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "DOTNET_CLI_HOME": "/tmp", "NUGET_PACKAGES": "/nuget", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1"}, caches=((lambda: Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget/packages")), "/nuget"),)),
+    Lang("Kotlin", (".kt",), "kotlin", "asta_script/AstaScript.kt", "It's a file with a top-level `fun main()`, no package line. It's compiled against the project's classes for the JVM, so import them.", f"java -ea -cp /tmp/out:.asta-out:{JAVA_JARS}:{KOTLIN}/lib/kotlin-stdlib.jar AstaScriptKt",
+         build=rf"""mkdir -p .asta-out; find . -path '*/src/*' \( -path '*/main/*' -o -path '*/commonMain/*' -o -path '*/jvmMain/*' \) \( -name '*.kt' -o -name '*.java' \) -not -name module-info.java > /tmp/src; [ -s /tmp/src ] || find . \( -name '*.kt' -o -name '*.java' \) -not -path '*/test/*' -not -path '*/tests/*' -not -path './asta_script/*' > /tmp/src
+grep -viE '/(buildSrc|[^/]*(samples?|examples?|tests?|benchmarks?)[^/]*)/' /tmp/src > /tmp/own; [ -s /tmp/own ] && mv /tmp/own /tmp/src
+c=$(grep /commonMain/ /tmp/src | grep 'kt$' | tr '\n' ','); kotlinc -nowarn -Xskip-prerelease-check ${{c:+-Xmulti-platform -Xcommon-sources=$c}} -d .asta-out -cp .:{JAVA_JARS} @/tmp/src; rc=$?; grep 'java$' /tmp/src > /tmp/java && {{ javac -nowarn -proc:none -d .asta-out -cp .asta-out:{JAVA_JARS}:{KOTLIN}/lib/kotlin-stdlib.jar @/tmp/java || rc=$?; }}; exit $rc""",
+         compile=f"kotlinc -nowarn -Xskip-prerelease-check -d /tmp/out -cp .asta-out:{JAVA_JARS} asta_script/AstaScript.kt", crash=r'^Exception in thread "[^"]*" (?:[\w.$]+\.)?([\w$]+)(?:: (.*))?', defs=r"^\s*(?:(?:public|protected|private|internal|open|abstract|final|override|inline|suspend|operator|infix|tailrec|data|sealed|value|enum|annotation|companion|const|lateinit)\s+)*(?:fun\s+(?:<[^>]+>\s+)?(?:[\w<>?,. ]+\.)?(\w+)|(?:class|interface|object|val|var)\s+(\w+))",
+         manifest=("pom.xml", "build.gradle", "build.gradle.kts"), tools=("kotlinc", "javac", "java"), env={"JAVA_TOOL_OPTIONS": "-Xmx2g"}),
+    Lang("Swift", (".swift",), "swift", "asta_script/main.swift", "It's a file with top-level code, linked with the package's own modules, so import them by name. `@testable import` works too.", "/tmp/asta-script",
+         build="swift build --disable-sandbox --skip-update -j 4", fetch="swift package resolve --disable-sandbox",
+         compile=r"b=$(swift build --disable-sandbox --skip-update --show-bin-path 2>/dev/null); swiftc -suppress-warnings -I $b/Modules -I $b $(find $b .build/checkouts -name module.modulemap 2>/dev/null | sed 's/^/-Xcc -fmodule-map-file=/') asta_script/main.swift $(find $b/ -name '*.o' | grep -viE 'tests?\.build/|plugin') -o /tmp/asta-script", crash=r"(Fatal error)(?:: (.*))?", defs=r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|static|class|final|mutating|override|convenience|required|indirect|nonisolated)\s+)*(?:func|class|struct|enum|protocol|extension|actor|var|let)\s+(\w+)", manifest=("Package.swift",), tools=("swift", "swiftc")),
+    Lang("Dart", (".dart",), "dart", "asta_script.dart", "It's a file with a `main()` at the top of the package. Import the library the way its users do, like 'package:name/name.dart'.", "dart {script}", fetch="dart pub get --no-example", env={"PUB_CACHE": "/pub", "DART_SUPPRESS_ANALYTICS": "true"}, caches=((lambda: KEEP / "pub", "/pub"),),
+         crash=r"^(Unhandled exception):\n(.*)", bad=r"Error: (?:Couldn't resolve|Not found|Error when reading)|^\S+\.dart:\d+:\d+: Error: ", defs=r"^\s*(?:(?:abstract|final|sealed|base|static|external|const|late|mixin)\s+)*(?:(?:class|mixin|enum|extension|typedef)\s+(\w+)|(?:[\w<>?,\[\] ]+\s+)?(?:get\s+)?(\w+)\s*(?:\([^;]*|=>.*)$)", manifest=("pubspec.yaml",), tools=("dart",)),
+    Lang("Lua", (".lua",), "lua", "asta_script.lua", "It's run from the top of the project, with ./, ./src, ./lib and ./lua on the path, so `require` the library the way its users do.", "lua {script}", crash=r"^lua\S*: (?:[^\n]*?:\d+: )?()(.*)", bad=r"module '[^']+' not found", defs=r"^\s*(?:local\s+)?function\s+(?:[\w.]+[.:])?(\w+)|^\s*(?:local\s+)?(?:[\w.]+\.)?(\w+)\s*=\s*function", tools=("lua",), env={"LUA_PATH": ";".join(f"./{d}?{e}" for d in ("", "src/", "lib/", "lua/") for e in (".lua", "/init.lua")) + ";;"}),
+    Lang("Bash", (".sh", ".bash"), "bash", "asta_script.sh", "It's a bash script run from the top of the project. `source` a file to call its functions, or run it the way its users do. Nothing outside the project is there except the usual command line tools.", "bash {script}", crash=r"^[^\n]*?line \d+: ()(.*)", defs=r"^\s*(?:function\s+)?([\w:.-]+)\s*\(\s*\)|^\s*function\s+([\w:.-]+)", bad=r"asta_script\.sh: line \d+: \S+: No such file or directory", tools=("bash",)),
+    Lang("Perl", (".pl", ".pm"), "perl", "asta_script.pl", "It's run from the top of the project with ./lib on the path, so `use` the module the way its users do.", "perl -Ilib {script}", crash=r"^()(.*) at \S+ line \d+", defs=r"^\s*(?:sub|package)\s+([\w:]+)", bad=r"Can't locate \S+ in @INC|^syntax error|had compilation errors", tools=("perl",)),
 ]
 LIMIT = 10
 
@@ -174,7 +190,7 @@ def prepare(tree, lang, extra=()):
         said = ""
         if lang.fetch and (not lang.manifest or any((Path(tree) / m).exists() for m in lang.manifest)): 
             with FETCH: sh([*box(lang, tree, write=True, net=True), *extra, "/bin/sh", "-c", lang.fetch], 300)      # one at a time, they share a cache
-        if lang.name == "Java": jars(Path(tree))
+        if lang.name in ("Java", "Kotlin"): jars(Path(tree))
         if lang.build: code, out, err = sh([*box(lang, tree, write=True), *extra, "/bin/sh", "-c", lang.build], 900); said = "" if code == 0 else (err + out)[-1500:] or "the build failed"
         BUILT[str(tree), lang.build] = said; return said
 
@@ -196,6 +212,9 @@ def from_central(tree):
             seen.add(a); at = f"{g.replace('.', '/')}/{a}/{v}/{a}-{v}"; jar = keep / f"{a}-{v}.jar"
             if not jar.exists() and (got := text(at + ".jar")): jar.write_bytes(got)
             if deep < 3: needs(text(at + ".pom"), deep + 1)
+    for p in tree.rglob("*"):                                                 # Gradle: only what's written out as group:name:version
+        if p.name in ("build.gradle", "build.gradle.kts") and not re.search(TESTS, p.relative_to(tree).as_posix()):
+            for g, a, v in re.findall(r"(?m)^\s*(?:api|implementation|compileOnly)\b.*?[\"']([\w.-]+):([\w.-]+):(\d[\w.-]*)[\"']", p.read_text(errors="replace")): needs(f"<p><dependencies><dependency><groupId>{g}</groupId><artifactId>{a}</artifactId><version>{v}</version></dependency></dependencies></p>".encode(), 0)
     for p in [p for p in tree.rglob("pom.xml") if not re.search(TESTS, p.relative_to(tree).as_posix())][:20]: needs(p.read_bytes(), 0)
 
 

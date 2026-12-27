@@ -14,7 +14,7 @@ before: SpecifierSet: <SpecifierSet('!=2.0,===1.0')>
 now:    InvalidRequirement: Expected comma (within version specifier), semicolon (after version specifier) or end
 ```
 
-It works on Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, C#, Ruby and PHP. It also times both versions, so it tells you when a change made something slower.
+It works on 17 languages: Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, C#, Ruby, PHP, Kotlin, Swift, Dart, Lua, Bash and Perl. It also times both versions, so it tells you when a change made something slower.
 
 ## Try it
 
@@ -59,6 +59,7 @@ It reads your answer the next time something similar comes up. It also keeps the
 
 - It can only check code it can build and run.
 - It can't always tell if you changed something on purpose.
+- Kotlin, Swift, Dart, Lua, Bash and Perl are new. Each finds a planted bug, but they haven't been through an exam, and Kotlin projects that build for several platforms often don't build yet.
 - Outside Python it needs a model, and each language only had 4 to 15 test cases.
 - A review takes a bit over a minute.
 
