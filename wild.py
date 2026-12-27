@@ -199,6 +199,7 @@ def copies(c, work):
     git = work / c["repo"].split("/")[1]; d = work / "cases" / f"{git.name}-{c['sha'][:8]}"
     if not git.exists(): subprocess.run(["git", "clone", "-q", f"--shallow-since={SINCE}", "--single-branch", f"https://github.com/{c['repo']}.git", str(git)], check=True)
     if not d.exists():
+        if any(subprocess.run(["git", "-C", str(git), "cat-file", "-e", r + "^{tree}"], capture_output=True).returncode for r in (c["sha"], c["parent"])): subprocess.run(["git", "-C", str(git), "fetch", "-q", "--depth=2", "origin", c["sha"], c["parent"]], check=True)      # older than the clone goes back, or on a side branch
         for side, ref in (("old", c["sha"]), ("new", c["parent"])) if c["kind"] == "fix" else (("old", c["parent"]), ("new", c["sha"])): b.export(git, ref, d / side)
         for f in b.git(git, "diff", "--name-only", "--no-renames", c["parent"], c["sha"]).splitlines() if c["kind"] in ("fix", "refactor") else ():      # tests, docs and changelogs are the ones of the changed side in both, so they can't tell a fix played backwards from a refactor
             if f.endswith(".py") and not is_test(f): continue

@@ -22,4 +22,14 @@ If it misses, the numbers go in here and the search stays without it.
 
 **It passed.** On the held-out projects the trained model shows the bug in 24 of 135 fixes, the untrained one in 12. That's twice as many (needed 1.5 times) and 12 more (needed 10). It flags 1 of 12 refactors, the untrained one 0, and 1 more was allowed. 12 of the 16 held-out refactors got a score.
 
-Next, once: exams 3 and 4 with the search on top.
+**Then it missed the goal.** Exams 3 and 4, once, with the search on top. All 104 cases ran:
+
+| | Bugs shown, of 50 | Refactors flagged, of 54 |
+|---|---|---|
+| Search alone | 14 | 11 |
+| Untrained model + search | 15 | 11 |
+| Trained model + search | 16 | 11 |
+
+Two more bugs than the search alone, and the goal was five. The refactors were fine, none more. The untrained model gets one of those two extra bugs as well, so the training is worth one bug here. Without the search the trained model shows 5 of the 50 and the untrained one 2. All but one of the 5 are bugs the search finds anyway.
+
+So it did learn something, and not enough to matter: the search stays without it.
